@@ -2,6 +2,7 @@
 用 Python 3.10+ 运行。默认验证主线，传入 --share 0.5 可试不同传伤假设。
 此文件针对本局固定阵容和已经记录的选择，不含任何游戏连接、点击或识别功能。
 """
+from copy import deepcopy
 from pathlib import Path
 import sys, json, random, math, argparse
 sys.dont_write_bytecode=True
@@ -73,9 +74,8 @@ paths={'上':[(8,4),(7,4),(7,3),(6,3),(5,3),(4,3),(3,3),(2,3),(2,2),(2,1),(1,1),
 
 bonds={v['name']:v for v in d['bonds']}
 def fields(n):return ops[n].get('bonds',[])
-def skill(n):
- ss=ops[n]['unit']['skills']
- return next((k for k in ss if k['default']),ss[-1]if ss else {'index':0,'name':'常规攻击'})
+# 复盘沿用当局记录的技能名称和 inputs.skills 数值，避免当前账号换技能后改写历史。
+recorded_skills={u['name']:u['skill'] for z in record['rounds'] for u in z['roster']}
 def cost(n):return gear[n]['basePrice'] if n in gear else allcards[n].price
 def tag(n):return str(n)+'·'+str(cost(n))if n else '空'
 def label(u):return u['name']+('★' if u['elite'] else '')+'#'+str(u['id'])
@@ -154,7 +154,7 @@ def itname(o):return o['item']+('★'if o['plus']else '')
 def addunit(n):
  global serial,bag,horn
  serial+=1;k=ops[n].get('upgradeCopies',3)
- v={'id':serial,'name':n,'xy':None,'elite':False,'copies':1,'gear':[],'skill':skill(n)['name'],'tier':allcards[n].tier}
+ v={'id':serial,'name':n,'xy':None,'elite':False,'copies':1,'gear':[],'skill':recorded_skills[n],'tier':allcards[n].tier}
  same=sorted([u for u in army if u['name']==n and not u['elite']],key=lambda u:not u['xy'])
  if len(same)==k-1:
   v.update(xy=same[0]['xy'],copies=k,elite=True)
@@ -636,7 +636,10 @@ if __name__=='__main__':
  if args.share==record['transferAssumption']:
   # 对照所有逐只入场与结算、站位、装备、技能时刻和操作流水。
   for row in results:
-   expected=record['rounds'][row['round']-1]
+   expected=deepcopy(record['rounds'][row['round']-1])
+   # 原始复盘快照包含旧版敌人说明，只排除这一展示字段，其余仍逐项比对。
+   for panel in expected['battle']['stats'].values():
+    panel.pop('traits',None)
    assert all(json.loads(json.dumps(v))==expected[k] for k,v in row.items()),row['round']
   assert len(results)==len(record['rounds'])
   assert json.loads(json.dumps(logs))==record['events']

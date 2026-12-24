@@ -20,6 +20,27 @@ SAMPLE_WORDS = ("乌萨斯", "维多利亚", "塔露拉", "艾雅法拉", "博�
 def normalize(s):
     return re.sub(r'[\s“”‘’「」【】()（）·.。]+', "", unicodedata.normalize("NFKC", s)).casefold()
 
+def equipped_text(skill):
+    if not skill:
+        return ""
+    def pair(values):
+        return "/".join(map(str, values))
+    if skill["cd"] is not None:
+        charge = "CD " + pair(skill["cd"]) + " 秒"
+    elif "spCost" in skill:
+        charge = skill["recovery"] + "回复 " + pair(skill["spCost"]) + " 技力"
+    else:
+        charge = "被动"
+    if "ammo" in skill:
+        duration = pair(skill["ammo"]) + " 发弹药"
+    elif skill.get("infiniteFrom") == 1:
+        duration = "常驻"
+    else:
+        duration = "瞬发" if not any(skill["duration"]) else "持续 " + pair(skill["duration"]) + " 秒"
+        if skill.get("infiniteFrom") == 2:
+            duration += "，二次起常驻"
+    return f'  S{skill["index"]} {skill["name"]}  {charge}  {duration}'
+
 def make_index(data):
     index = {}
     def insert(label, name, text):
@@ -31,12 +52,12 @@ def make_index(data):
             n = r["unit"]["name"]
             ds = "、".join(r.get("bonds", []))
             if key == "operators":
-                ds = f'{r["tier"]}阶  {ds}  初始特质 {r["traits"][0]}'
+                ds = f'{r["tier"]}阶  {ds}'
             elif key == "customCandidates":
                 ds = "推定盟约 " + ds
             else:
                 ds = r["unit"]["profession"] + "·" + r["unit"]["branch"]
-            insert(label, n, ds)
+            insert(label, n, ds + equipped_text(r["unit"].get("skill")))
     index[normalize("阿米娅")] = index[normalize("阿米娅（医疗）")]
     for e in data["equipment"]:
         insert("装备", e["name"], " → ".join(e["effects"]))

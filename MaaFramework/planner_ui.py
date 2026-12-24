@@ -1,5 +1,7 @@
 """本地回合面板，无需网络、模拟器或额外安装包。"""
 import json
+from functools import lru_cache
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 import planner as p
@@ -8,6 +10,18 @@ from shop_ui import ShopView
 
 INK,BLUE,MUTED,BG,WHITE,ACCENT="#163346","#0a6474","#4e697b","#eef3f6","#ffffff","#114e62"
 FONT="Microsoft YaHei UI"
+
+NOTES_PATH = Path(__file__).resolve().parents[1] / "数据/卫戍协议_V3_1_1_辅助.json"
+
+
+@lru_cache(maxsize=1)
+def read_notes():
+    """仅在用户勾选显示说明时读取，推演和导出始终使用主文件。"""
+    notes = json.loads(NOTES_PATH.read_bytes())
+    if any(notes['meta'][k] != p.DB['meta'][k] for k in ('versionId','dataId','schema')):
+        raise ValueError("辅助资料与当前版本不匹配")
+    return notes['enemies']
+
 
 def label(host,text="",**kw):
     return ttk.Label(host,text=text,**kw)
@@ -232,6 +246,8 @@ class Window:
         label(row,"名称、编号或类型    ").pack(side="left")
         ttk.Entry(row,textvariable=self.keyword).pack(side="left",expand=True,fill="x",padx=(0,5))
         self.keyword.trace_add("write",lambda *_:self.lookup())
+        self.show_notes=tk.BooleanVar(value=False)
+        ttk.Checkbutton(row,text="显示说明",variable=self.show_notes,command=self.select_enemy).pack(side="left",padx=5)
         ttk.Button(row,text="加入本轮",command=lambda:self.add(self.seen)).pack(side="left")
         ttk.Button(row,text="加入下轮",command=lambda:self.add(self.preview)).pack(side="left",padx=4)
         self.catalog=grid(box,[PANEL[0],("g","所属 / 用途",119)]+PANEL[2:],11)
@@ -289,8 +305,12 @@ class Window:
             if v.get("immune"):
                 zh={'stun':'晕眩','silence':'沉默','sleep':'沉睡','frozen':'冻结','levitate':'浮空','disarmedCombat':'缴械','feared':'恐惧','palsy':'麻痹','attract':'牵引','teleport':'传送','groundBound':'束地','isolate':'隔离'}
                 text+="\n免疫    "+"、".join(zh.get(t,t) for t in v["immune"])
-            if v.get("traits"):
-                text+="\n"+"\n".join(v["traits"])
+            if self.show_notes.get():
+                try:
+                    remarks=read_notes().get(k,{}).get("traits",[])
+                    text+="\n"+("\n".join(remarks) or "该敌人没有额外说明。")
+                except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                    text+="\n未找到匹配的辅助资料，数值推演仍可使用。"
         self.details.configure(state="normal")
         self.details.delete("1.0","end");self.details.insert("end",text)
         self.details.configure(state="disabled")
@@ -362,7 +382,7 @@ class Window:
             plan=p.Planner(self.mode.get(),[t for t,v in self.tags.items()if v.get()],self.boss.get(),self.hidden.get(),self.single.get(),int(self.players.get()) if self.players.get() else None)
             self.plan=plan
             fill(self.gtable,[(x['round'],x['effect'],f"×{x['hp']:.8f}",f"×{x['atk']:.8f}",f"+{x.get('aspdAdd',0)}",f"+{x.get('speedMul',1)-1:.0%}",x['seconds'])for x in plan.growth()],self.r-1)
-            self.source.configure(text=plan.cfg["evidence"]+"。R15 仅在隐秘核心触发后进入。")
+            self.source.configure(text="R15 仅在隐秘核心触发后进入。倍率依据与引用见数据目录中的辅助文件。")
             self.lookup()
             observed={i:t for i,t in self.history.items()if i<self.r and t}
             self.log.configure(text="已计入历史  "+("、".join("R"+str(i) for i in sorted(observed)) or "无"))

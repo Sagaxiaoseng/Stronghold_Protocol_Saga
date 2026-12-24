@@ -258,7 +258,7 @@ class Planner:
         result=dict(base,id=k,name=u["name"],hp=rounded(rawhp),atk=rounded(rawatk),
                     hpExact=float(rawhp),atkExact=float(rawatk),hpMul=float(hp),atkMul=float(atk),
                     fly=u["fly"],rank=u["rank"],boss=bool(leader),damage=u.get("damage",[]),
-                    traits=u.get("traits",[]),immune=u.get("immune",[]),overridden=bool(patch))
+                    immune=u.get("immune",[]),overridden=bool(patch))
         if self.mode==COOP:
             result.update(baseSpeed=base["speed"],baseAspd=base["aspd"],
                           aspdAdd=aspd,aspd=base["aspd"]+aspd,
