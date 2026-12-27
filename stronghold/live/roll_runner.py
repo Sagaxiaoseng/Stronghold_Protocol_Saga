@@ -131,6 +131,7 @@ class RollSession:
         # 普通买入经余额与售空复核后才更新阵容，装备、合成和不确定状态结束批次。
         started=time.perf_counter()
         p=prepare(state,order)
+        order=p["orders"]
         self.key=f"R{p['round']:02d}_"+str(time.time_ns())
         (self.folder/(self.key+".json")).write_text(
             json.dumps(dict(state=state,plan=p),ensure_ascii=False,indent=1),encoding="utf8")

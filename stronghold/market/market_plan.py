@@ -147,7 +147,7 @@ def compact(o):
         ans["bounties"] = [{k:x[k] for k in ("name","risk","goldCap","advice","duel")}
                            for x in o["bounty"]["choices"]]
     ans.update(focus=eco["focus"],next=eco["next"],notes=eco["notes"],offers=[])
-    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","foundation","windOption","pivot","stackPlan","vision"):
+    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","fundPlan","foundation","windOption","pivot","stackPlan","vision"):
         if k in eco:
             ans[k]=eco[k]
     if eco.get("courtyard"):
@@ -232,7 +232,7 @@ def compact(o):
                 goals=route["shortlist"],fullBudgetBuy=round(route["shortBuy"],4),
                 pair=round(route["complete"],4),sixDirect=round(route["sixDirect"],4)))
         budget = eco["budget"]
-        if ans["next"]["op"] in ("buy","roll","upgrade","hold"):
+        if not eco.get("fundPlan") and ans["next"]["op"] in ("buy","roll","upgrade","hold"):
             ranked = [(x["value"],x["name"]) for x in ans["offers"]
                       if x["cost"]<=budget["coins"]-budget["reserve"] and not x.get("defer")]
             ranked += [(x["net"],f"{x['level']}本刷新") for x in ans["routes"] if x["net"] is not None and not x["defer"]]

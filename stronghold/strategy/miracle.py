@@ -8,7 +8,7 @@ from math import ceil
 from stronghold.core.board import OPS, RULES, shop, planner
 from stronghold.market.market_guards import vision_guard, sixth_cost
 from stronghold.strategy.operator_traits import capped, CAP_SOURCES
-from stronghold.strategy.miracle_opening import ALLOWED, opening, command_info, command_action, fund_opening
+from stronghold.strategy.miracle_opening import ALLOWED, FUND, opening, command_info, command_action, fund_opening
 
 BASE = json.loads((CALIBRATION/"奇迹基线.json").read_bytes())
 ROWS = {row[0]: row for row in BASE["rounds"]}
@@ -443,6 +443,15 @@ def decide_miracle(s, combat):
         return choose("check",guard["message"])
     if combat.get("economy",{}).get("recoverVision"):
         return choose(**combat["economy"]["next"])
+    # 不让历史奇迹等级表覆盖按当前商店做的开局决定，含核价与收尾保护。
+    if opening(s)==FUND and r<=4 and lv<=3 and "coins" in s:
+        eco=combat.get("economy")
+        if eco is None:
+            from stronghold.market.economy import evaluate
+            eco=evaluate(s,combat)
+        if lv==1 or eco.get("fundPlan") or s.get("eliteChoices") or s.get("gearChoices"):
+            result["next"]=eco["next"]
+            return result
     opening_step=fund_opening(s)
     if opening_step and s.get("remainingSeconds",99)>2 and not s.get("setupPending"):
         return choose(**opening_step)

@@ -87,7 +87,7 @@ def score(p, key, r, *, verdict="宽裕", life=None, capabilities=None):
                 advice="避选" if skip else "可选" if risk < 35 and verdict=="宽裕" else "核对克制")
 
 
-def rank(p, choices, r, **context):
+def rank(p, choices, r, *, covered=(), **context):
     # 先守住风险档位。同档内每多 1 金上限最多抵 2 分，避免多轮高价挤掉稳妥选项。
     rows, unknown = [], []
     for choice in ([choices] if isinstance(choices,str) else choices):
@@ -96,7 +96,14 @@ def rank(p, choices, r, **context):
         except ValueError as exc:
             unknown.append(str(exc))
             continue
-        rows.append(score(p, key, r, **context))
+        x=score(p, key, r, **context)
+        # 阵容已达标的三金加入可复核候选，保留逐敌风险和硬性克制缺口。
+        if (r==3 and key in covered and x["enemy"]!=CATAPULT and x["tier"]!="极高"
+                and not any(t.startswith("缺") or t=="阻挡数不足" for t in x["reasons"])):
+            x["reasons"].append("在场阵容达到三金输出参考线，仍需核对机制")
+            if x["advice"]=="避选":
+                x["advice"]="核对克制"
+        rows.append(x)
     rows.sort(key=lambda x: (x["advice"] == "避选", ("低","中","高","极高").index(x["tier"]),
                              x["risk"]-2*min(4,x["goldCap"]), x["risk"]))
     best = rows[0] if rows else None

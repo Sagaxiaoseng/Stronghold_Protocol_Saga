@@ -510,8 +510,12 @@ def plan(s, *, combat_only=False):
         out["enemyMix"] = ratings.enemy_mix(options,profile,r)
         return out,branch
     if s.get("bounties"):
+        covered=()
+        if r==3 and miracle.opening(s)==miracle.FUND:
+            from stronghold.combat.early_bounty import covered_offers
+            covered=covered_offers(s,out)
         out["bounty"] = bounty.rank(p,s["bounties"],r,verdict=base["verdict"],
-                                    life=s["life"],capabilities=s.get("capabilities"))
+                                    life=s["life"],capabilities=s.get("capabilities"),covered=covered)
     if base["verdict"]!=SAFE and r<14 and not missing:
         alt = repair(board,units,loads)
         moves = {f"{a['name']}#{a['uid']}":a["pos"] for u,a in zip(units,alt) if u["pos"]!=a["pos"]}

@@ -27,8 +27,8 @@ def opening(state):
 
 
 def fund_opening(s):
-    """小贾有足够开局资金就先上二本，最迟 R2 处理。升级前不花掉预算。"""
-    if opening(s)!=FUND or s.get("level")!=1 or s.get("round") not in (1,2):
+    """只处理读店前的指令和 R1 提前升级预算。R2 以后由 fund_plan 比较实际店面。"""
+    if opening(s)!=FUND or s.get("level") not in (1,2) or s.get("round") not in (1,2,3,4):
         return None
     cash=s.get("coins")
     if type(cash) is int:
@@ -36,18 +36,15 @@ def fund_opening(s):
         if command:
             return dict(op="command",**command)
     cost=s.get("upgradeCost")
-    due=s["round"]==2
+    if s["round"]!=1 or s["level"]!=1:
+        return None
     if type(cost) is not int or cost<0 or type(cash) is not int:
-        if due:
-            return dict(op="check",text="小贾 R2 先核对升二本实价和余额，暂停 D 牌")
         return None
     left=cash-cost-s.get("upgradeReserve",0)
     # R1 留一次刷新及两张 2 费首发的位置。已买的首发不再重复预留。
     need=1+2*max(0,2-len(s.get("roster",())))
-    if not due and left<need:
+    if left<need:
         return None
-    if left<0:
-        return dict(op="check",text=f"小贾 R2 优先升二本，还缺 {-left} 费，核对预留、基金和可卖闲牌，先不刷新")
     return dict(op="upgrade",level=2,cost=cost,
                 text=f"小贾 R{s['round']} 花 {cost} 费上二本，上本后余 {cash-cost} 费，重读商店再选牌")
 

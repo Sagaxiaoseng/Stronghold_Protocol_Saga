@@ -3,7 +3,8 @@ from stronghold.core.board import OPS,RULES,shop,planner
 from stronghold.strategy.ratings import Ratings,counts,activated
 from stronghold.market.economy import pairs
 from stronghold.market.offer_value import gear_score, orb_review
-from stronghold.strategy.miracle import fee, MEMBERS
+from stronghold.strategy.miracle import fee, market, MEMBERS
+from stronghold.market import fund_plan
 from stronghold.market.market_guards import vision_guard, before_merge
 from stronghold.market.roll_targets import update_targets, reweight
 from stronghold.strategy.lineup_value import hire_trade, copy_target, hire_increment, pending_hire
@@ -30,6 +31,9 @@ def prepare(s,orders,*,previous=None):
     for k in ("floor","reserve","rolls","free"):
         if type(orders.get(k,0))!=int or orders.get(k,0)<0:
             raise ValueError("预算与次数必须为非负整数")
+    if s.get("upgradeReserve"):
+        reserve=shop.whole(s.get("upgradeReserve",0),"预留费用")
+        orders=dict(orders,reserve=max(orders.get("reserve",0),reserve))
     if orders.get("reserve",0)>s["coins"] or orders.get("rolls",0)>30:
         raise ValueError("超出本轮预算或刷新上限")
     if type(orders.get("maxBuys",1))!=int or not 1<=orders.get("maxBuys",1)<=6:
@@ -61,7 +65,7 @@ def prepare(s,orders,*,previous=None):
     if "transferTargets" in orders:
         state["transferTargets"]=orders["transferTargets"]
     forecast,_=estimate(state,combat_only=True)
-    combat={k:forecast[k] for k in ("verdict","mass","enemyMix","cases","flags","agilityWarning") if k in forecast}
+    combat={k:forecast[k] for k in ("verdict","mass","enemyMix","cases","coverage","flags","agilityWarning") if k in forecast}
     if orders.get("enemy"):
         combat["enemyMix"].update(orders["enemy"])
     if "risk" in orders:
@@ -144,6 +148,9 @@ def prepare(s,orders,*,previous=None):
                       score=points,reason=raw.get("defer",""),target=raw.get("target"),
                       recruit=offer,merge=False,firstPart=False,openingPick=False)
     book=sale_values(q,weights)
+    fund=None
+    if fund_plan.applies(state):
+        fund=fund_plan.prepare(state,combat,market(state),q,weights=weights)
     unknown_hires=(orders.get("dynamicTargets",True) and not q.danger and s.get("hires") is None
                    and bool(hire_increment(q.field,q.active,0)) and len(q.bench)<RULES["maxDeck"])
     return dict(mode=state["mode"],actualDifficulty=s.get("actualDifficulty"),
@@ -154,7 +161,7 @@ def prepare(s,orders,*,previous=None):
                 closing=bool(s.get("endTurn") or s.get("setupPending")),
                 vision=guard,orbReview=orb_review(q) if lv==6 and weights.get("缪尔赛思")!=0 else None,
                 five=q.five if r<14 and state.get("transferTargets")!={} and weights.get("缪尔赛思")!=0 else None,
-                openingStep=fund_opening(s),
+                openingStep=fund_opening(s),fundContext=fund,
                 custom=s.get("custom",{}),maxBoard=s.get('maxBoard',8),occupied=len(q.field),
                 bench=len(q.bench),free=orders.get("free",0))
 
@@ -275,7 +282,7 @@ def decide(plan,obs,rolls=0,*,preview=False):
         any(obs.get(k)!=plan[k] for k in ("round","life","level","coins"))):
         return dict(op="review",why="画面、回合或余额变化")
     step=plan.get("openingStep")
-    if step and (plan["round"]==2 or step["op"]!="upgrade"):
+    if step and step["op"]!="upgrade":
         # D 牌脚本只负责刷新和买牌，基金、升级和核价交回上层。
         return dict(op="review",why=step["text"])
     store=names(obs.get("store") or [])
@@ -320,6 +327,23 @@ def decide(plan,obs,rolls=0,*,preview=False):
             if sale:
                 return sale
         return lock or dict(op="review",why="收尾锁店目标已变化")
+    # 持牌评分可复用，但每次刷新后都要重新比较现货与升级，不能沿用上一店的动作。
+    ctx=plan.get("fundContext")
+    if ctx and not repair:
+        stock=[a for a in available if a["kind"]=="unit" and (a["model"] is None or a["score"]>=low)]
+        move,_=fund_plan.choose(ctx,stock,cash,plan["free"],rolls=rolls,frozen=obs.get("frozen"))
+        if move and move["op"]=="buy":
+            card=next(a for a in stock if a["slot"]==move["slot"])
+            # 动态策略可以建议补对子，仍须遵守本批自动购买名单。
+            if card["model"] is None or card["score"]<high:
+                return dict(card,op="review",why=move["text"])
+            available=[card]
+        elif move and move["op"]=="freeze":
+            if order.get("autoFreeze",True) and obs.get("frozen") is not True:
+                return dict(op="freeze",name=move["name"],slot=move["slot"],why=move["text"])
+            return dict(op="review",why=move["text"])
+        elif move and move["op"]!="roll":
+            return dict(op="stop" if move["op"]=="hold" else "review",why=move["text"])
     if repair and not step:
         # 没有明确高权值的修复卡只停下复核，不扩大自动买入名单。
         card=min(repair,key=lambda a:(a["cost"],-a["score"]))

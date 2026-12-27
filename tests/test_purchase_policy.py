@@ -18,16 +18,16 @@ RISK=dict(verdict="高危",mass={"高危":1},flags=["折射机制"])
 
 
 class FundOpening(unittest.TestCase):
-    def test_rolls_and_deadline(self):
+    def test_rolls_and_risk(self):
         for roll in range(1,7):
             s=state(round=1,level=1,coins=4+roll,upgradeCost=5,store=["灰喉","角峰","杰克"])
             self.assertEqual(evaluate(s,SAFE)["next"]["op"]=="upgrade",roll==6)
         for protocol in ("小贾斯汀","私募基金","band_fund"):
             s=state("镜匠 卡达 幽灵鲨",round=2,level=1,coins=5,upgradeCost=4,
                     protocol=protocol,store=["灰喉","镜匠","灰喉","盟约之币"])
-            for combat in (SAFE,RISK):
-                action=evaluate(s,combat)["next"]
-                self.assertEqual((action["op"],action["level"],action["cost"]),("upgrade",2,4))
+            action=evaluate(s,SAFE)["next"]
+            self.assertEqual((action["op"],action["level"],action["cost"]),("upgrade",2,4))
+            self.assertEqual(evaluate(s,RISK)["next"]["name"],"镜匠")
             self.assertIsNone(fund_opening(dict(s,level=2)))
             self.assertIsNone(fund_opening(dict(s,protocol="夕")))
             self.assertIsNone(fund_opening(dict(s,protocol="缪尔赛思")))
@@ -38,15 +38,15 @@ class FundOpening(unittest.TestCase):
 
     def test_budget_and_missing_price(self):
         s=state("镜匠 卡达",round=2,level=1,coins=5,upgradeCost=4,store=["霜叶"])
-        self.assertEqual(evaluate(s,SAFE)["next"]["op"],"upgrade")
-        for d in (dict(upgradeCost=None),dict(coins=3),dict(upgradeReserve=2)):
-            self.assertEqual(evaluate(dict(s,**d),SAFE)["next"]["op"],"check")
+        for d in ({},dict(upgradeCost=None),dict(coins=3),dict(upgradeReserve=2)):
+            action=evaluate(dict(s,**d),SAFE)["next"]
+            self.assertEqual((action["op"],action["name"]),("buy","霜叶"))
+        self.assertEqual(evaluate(dict(s,upgradeReserve=4),SAFE)["next"]["op"],"freeze")
         self.assertEqual(evaluate(dict(s,remainingSeconds=0),SAFE)["next"]["op"],"wait")
         self.assertEqual(evaluate(dict(s,remainingSeconds=2),SAFE)["next"]["op"],"hold")
         p=prepare(s,dict(round=2,weights={"霜叶":100},rolls=3))
         result=decide(p,dict(s,screen="shop",actualDifficulty=16,store=["盟约之币","霜叶","灰喉","角峰"]))
-        self.assertEqual(result["op"],"review")
-        self.assertIn("上二本",result["why"])
+        self.assertEqual((result["op"],result["name"]),("buy","霜叶"))
 
     def test_miracle_and_summary(self):
         s=state("镜匠 卡达 幽灵鲨",round=2,level=1,coins=5,upgradeCost=4,

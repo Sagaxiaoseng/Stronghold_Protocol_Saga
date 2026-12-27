@@ -7,6 +7,7 @@ from stronghold.strategy.miracle import MEMBERS, fee, market, offer_name
 from stronghold.strategy.miracle_opening import FUND, opening, fund_opening
 from stronghold.strategy.ratings import Ratings, OPENING
 from stronghold.market.market_plan import comparison
+from stronghold.market import fund_plan
 from stronghold.market.offer_value import gear_score, value, GOLD, trade_value
 from stronghold.strategy.lineup_value import hire_trade, copy_target, pending_hire
 from stronghold.strategy.opening_roster import with_opening
@@ -483,7 +484,9 @@ def evaluate(s, combat):
     uncertain = combat["mass"].get("高危",0)>=.2
     opening_step=fund_opening(s)
     manual_reserve = shop.whole(s.get("upgradeReserve",0),"预留费用")
-    reserve = min(cash, max(manual_reserve,3 if (danger or uncertain) and not opening_step else 0))
+    # 小贾 R2 可以把补强预算直接花在合适的现货上，手动预留仍为硬约束。
+    early = fund_plan.applies(s) and lv==1
+    reserve = min(cash, max(manual_reserve,3 if (danger or uncertain) and not opening_step and not early else 0))
     choices = routes(s,pool,goals,reserve)
     now = choices[0]
     result = dict(targets=goals, pairs=pair, routes=choices, offers=[], notes=[],
@@ -651,7 +654,7 @@ def evaluate(s, combat):
         return finish("freeze",copy+"，冻结整店",name="塞雷娅")
     if s.get("endTurn"):
         return finish("hold","收尾先核对锁店状态与全员站位")
-    if (opening_step and (r==2 or opening_step["op"]=="command")
+    if (opening_step and opening_step["op"]=="command"
             and s.get("remainingSeconds",99)>2 and not s.get("setupPending")):
         return finish(**opening_step)
     if s.get("store") is None:
@@ -763,6 +766,12 @@ def evaluate(s, combat):
         if recruit["seek"] in visible or recruit["total"]>cash-reserve:
             priority_buys=[v for v in priority_buys if v[2]!=item["slot"]]
             item["defer"]="先拿店内目标或留足购买费"
+    ctx=fund_plan.prepare(s,combat,pool,ratings)
+    if ctx:
+        action,info=fund_plan.choose(ctx,result["offers"],cash-manual_reserve,free,frozen=s.get("frozen"))
+        if action:
+            result["fundPlan"]=info
+            return finish(**action)
     # 和分档 D 牌使用相同的开局首张名单，模型指定目标、保命和预留费用仍优先。
     if r<=2 and not (s.get("target") or s.get("targets")) and (not danger or not ratings.field):
         first=[a for a in result["offers"] if a.get("rating",{}).get("openingPick")
@@ -779,6 +788,17 @@ def evaluate(s, combat):
     if (r==1 and lv==2 and opening(s)==FUND and s.get("openingRolled") is False
             and cash-via_roll>=4 and not s["roster"] and not strong):
         return finish("roll","开局已升二，D 一次后买能上场的前排和输出",cost=via_roll)
+    if (r==1 and lv==1 and opening(s)==FUND and not danger and not sale
+            and not (s.get("target") or s.get("targets") or s.get("frozen"))
+            and not any(v[0]>=80 for v in priority_buys)):
+        # 低基金开局先铺第二名能接敌的前排，最后一金可换一次找锁店目标的机会。
+        fronts=[a for a in result["offers"] if a.get("rating") and not a.get("defer")
+                and a["cost"]<=cash-manual_reserve and "补前排" in a["rating"]["reasons"]]
+        if len(s["roster"])==1 and fronts:
+            front=max(fronts,key=lambda a:a["rating"]["combat"])
+            return finish("buy",f"先补{front['name']}守路",name=front["name"],slot=front["slot"],cost=front["cost"])
+        if cash-manual_reserve==1 and len(s["roster"])>=2 and not lock and not priority_buys:
+            return finish("roll","余 1 金看新店，先核对强牌和对子再冻结",cost=via_roll)
     if danger:
         urgent = [a for a in result["offers"] if "rating" in a and a["cost"]<=cash
                   and not a.get("defer") and not a["rating"]["breaks"] and a["rating"]["combat"]>=65

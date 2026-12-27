@@ -50,7 +50,7 @@ def thin(out):
     nxt=out["next"]
     op=nxt["op"]
     action={k:nxt[k] for k in ("op","name","slot","cost","target","level","orbs") if k in nxt}
-    if not nxt.get("name") and op not in ("roll","upgrade"):
+    if out.get("fundPlan") or (not nxt.get("name") and op not in ("roll","upgrade")):
         action["why"]=nxt["text"][:56]
     if op in ("roll","upgrade"):
         routes=out.get("routes",[])
@@ -66,7 +66,7 @@ def thin(out):
     offer=next((a for a in out.get("offers",[]) if a["name"]==nxt.get("name")
                 and ("slot" not in nxt or a["slot"]==nxt["slot"])),None)
     if offer:
-        action["score"]=offer["score"]
+        action["score"]=out.get("fundPlan",{}).get("pickScore",offer["score"])
         if offer.get("hireTrade") and op=="check":
             action["hireTrade"]=offer["hireTrade"]
         for k in ("use","replace","target"):
@@ -91,6 +91,9 @@ def small(s,out,issues=(),difficulty=None):
         info["line"]=line
     choice,offer=thin(out)
     info.update(risk=out["risk"],**choice)
+    ready=(out.get("fundPlan") or {}).get("bounty")
+    if ready:
+        info["r3Bounty"]={k:ready[k] for k in ("score","front","ready")}
     vision=out.get("vision",{})
     if vision.get("message"):
         info["vision"]=vision["message"]
