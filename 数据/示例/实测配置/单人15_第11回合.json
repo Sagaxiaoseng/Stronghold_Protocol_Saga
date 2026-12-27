@@ -1,0 +1,170 @@
+{
+  "mode": "个人20",
+  "bans": [
+    "萨尔贡",
+    "谢拉格",
+    "叙拉古",
+    "伊比利亚",
+    "阿戈尔",
+    "精准",
+    "远见",
+    "奇迹",
+    "突袭",
+    "不屈"
+  ],
+  "custom": {
+    "赤刃明霄陈": 5,
+    "莫菲丝": 5,
+    "维什戴尔": 6,
+    "新约能天使": 6
+  },
+  "round": 11,
+  "level": 5,
+  "life": 13,
+  "coins": 12,
+  "active": {
+    "精准": 3,
+    "灵巧": 3,
+    "坚守": 2,
+    "助力": 2,
+    "远见": 2,
+    "独行": 1,
+    "绝技": 1
+  },
+  "layers": {
+    "助力": 107,
+    "灵巧": 48,
+    "精准": 47,
+    "坚守": 54,
+    "远见": 6
+  },
+  "roster": [
+    {
+      "name": "夏栎",
+      "elite": false,
+      "uid": 1,
+      "pos": null
+    },
+    {
+      "name": "承曦格雷伊",
+      "elite": false,
+      "uid": 2,
+      "pos": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "水灯心",
+      "elite": false,
+      "uid": 3,
+      "pos": [
+        3,
+        1
+      ]
+    },
+    {
+      "name": "罗比菈塔",
+      "elite": true,
+      "uid": 4,
+      "pos": [
+        4,
+        1
+      ]
+    },
+    {
+      "name": "华法琳",
+      "elite": false,
+      "uid": 5,
+      "pos": [
+        1,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "截云",
+      "elite": true,
+      "uid": 6,
+      "pos": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "折光",
+      "elite": false,
+      "uid": 7,
+      "pos": [
+        3,
+        3
+      ]
+    },
+    {
+      "name": "车尔尼",
+      "elite": false,
+      "uid": 8,
+      "pos": [
+        4,
+        3
+      ]
+    },
+    {
+      "name": "承曦格雷伊",
+      "elite": false,
+      "uid": 9,
+      "pos": null
+    },
+    {
+      "name": "老鲤",
+      "elite": false,
+      "uid": 10,
+      "pos": null
+    },
+    {
+      "name": "黍",
+      "elite": false,
+      "uid": 11,
+      "pos": null
+    },
+    {
+      "name": "星源",
+      "elite": false,
+      "uid": 12,
+      "pos": [
+        2,
+        1
+      ]
+    },
+    {
+      "name": "凯瑟琳",
+      "elite": false,
+      "uid": 13,
+      "pos": null
+    }
+  ],
+  "upgradeCost": 11,
+  "map": "m11",
+  "protocol": "小贾斯汀",
+  "types": [
+    "隐匿",
+    "元素"
+  ],
+  "boss": "矩兽",
+  "store": null,
+  "commandReady": false,
+  "gearChoices": [
+    "驮兽储蓄罐",
+    "双模机械臂",
+    "拟态物质"
+  ],
+  "targets": [
+    "赤刃明霄陈",
+    "风絮",
+    "华法琳",
+    "塞雷娅",
+    "夕",
+    "缪尔赛思",
+    "锏"
+  ]
+}

@@ -1,0 +1,244 @@
+"""备战决策摘要。最多刷新三次，看到结果后可买一件或继续。"""
+from functools import lru_cache
+
+from stronghold.core.board import shop
+from stronghold.strategy.miracle import fee
+from stronghold.market.offer_value import GOLD, gear_score, value, trade_value
+from stronghold.strategy.ratings import Ratings
+
+DEPTH = 3
+
+
+def distribution(pool, level, items, wallet):
+    """按效用降序累计命中率并作差，得到一店能买到的最佳正效用的分布。"""
+    slots = pool.rows[level-1]
+    total = sum(pool.counts[:level])
+    locked = pool.counts[level-1] if pool.guarantee else 0
+    gear = {n:shop.gear_capacity(n)-pool.gear_held[n]
+            for n,x in shop.GEAR.items() if x["tier"]<=level}
+    gear_total = sum(gear.values())
+    count = top = equipment = 0
+    last, probs = 0., []
+    for item in items:
+        if item["cost"]>wallet or item["value"]<=0:
+            continue
+        n = item["name"]
+        if n in gear:
+            equipment += gear[n]
+        else:
+            card = pool.cards[n]
+            count += card.remaining
+            if card.tier==level:
+                top += card.remaining
+        missed = 1-shop.at_least_one(gear_total,equipment,slots["itemCount"])
+        if locked:
+            # 保底没中时先扣去一张非目标，再算其余普通栏位。
+            missed *= 0 if top==locked else (1-top/locked)*(
+                1-shop.at_least_one(total-1,count,slots["charChessCount"]-1))
+        else:
+            missed *= 1-shop.at_least_one(total,count,slots["charChessCount"])
+        p = 1-missed
+        if p>last:
+            probs.append((item["value"],p-last))
+            last = p
+    return probs
+
+
+def search_value(pool, level, items, cash, free, depth=DEPTH):
+    """冻结阵容和评分，只让钱包和免费次数变化。未买回池，最多买一件即停。"""
+    @lru_cache(None)
+    def table(wallet):
+        return distribution(pool, level, items, wallet)
+
+    @lru_cache(None)
+    def roll(wallet, tickets, left):
+        charge = 0 if tickets else shop.PAY
+        after = wallet-charge
+        if after<0 or not left:
+            return 0.
+        def draw(new_tickets):
+            cont = max(0., roll(after,new_tickets,left-1))
+            return cont + sum(p*max(0.,gain-cont) for gain,p in table(after))
+        if tickets>1:
+            ev = draw(tickets-1)
+        else:
+            ev = (1-pool.rebate)*draw(0)+pool.rebate*draw(1)
+        return ev-GOLD*charge
+
+    if not free and cash<shop.PAY:
+        return None
+    return round(roll(cash,free,depth),2)
+
+
+def rated(name, score, cost, **kwargs):
+    return dict(name=name,cost=cost,score=score,value=value(score,cost),**kwargs)
+
+
+def catalogue(s, pool, q, level, pairs):
+    from stronghold.strategy.lineup_value import hire_trade
+    items = []
+    for n,c in pool.cards.items():
+        if not c.remaining or c.tier>level:
+            continue
+        x = q.next_copy(n)
+        if x.get("excluded"):
+            continue
+        price = fee(n,c.price,s["layers"].get("远见",0))
+        cycle=hire_trade(q,n,price,s.get("coins",0)) if n not in pairs and not (s.get("target") or s.get("targets")) else None
+        if cycle and (x.get("defer") or trade_value(cycle)>value(x["buyScore"],price)):
+            # 先付全价。回收的 1 金只影响比较价值，不增加可支付的预算。
+            item=rated(n,cycle["score"],price,delta=0,use="买卖复核",why=[cycle["why"]],hireTrade=cycle)
+            item["value"]=trade_value(cycle)
+            items.append(item)
+            continue
+        if x.get("defer"):
+            continue
+        items.append(rated(n,x["buyScore"],price,delta=x["focusDelta"],use=x["use"],
+                           replace=x["replace"],why=x["reasons"][:4],link=x["layers"]["link"],
+                           linkDelta=x["linkDelta"],routeDelta=x["routeDelta"]))
+    for n,c in shop.GEAR.items():
+        if c["tier"]>level or shop.gear_capacity(n)<=pool.gear_held[n]:
+            continue
+        g = gear_score(n,q,pairs,c["basePrice"])
+        items.append(rated(n,g["buyScore"],c["basePrice"],delta=g["focusDelta"],
+                           target=g["target"],why=g["reason"]))
+    return sorted(items,key=lambda x:(-x["value"],x["cost"],x["name"]))
+
+
+def comparison(s, combat, pool, q, pairs, routes):
+    """同一回合不计未来回合的上本收益。目标名单用于展示，期望分覆盖所有可购买商品。"""
+    free = s.get("free",0)
+    out = []
+    for route in routes:
+        lv, wallet, upgrade = (route[k] for k in ("level","wallet","upgrade"))
+        local = q if lv==s["level"] else Ratings(dict(s,level=lv),combat)
+        items = catalogue(s,pool,local,lv,pairs)
+        ev = search_value(pool,lv,items,wallet,free)
+        can_buy = wallet-(0 if free else shop.PAY)
+        good = [x for x in items if x["value"]>0 and x["cost"]<=can_buy]
+        units = [x for x in good if x["name"] in pool.cards]
+        equips = [x for x in good if x["name"] in shop.GEAR]
+        more = [x for x in units if pool.cards[x["name"]].tier>s["level"]]
+        focus = sorted((x for x in items if x["name"] in pool.cards and x["delta"]>0),
+                       key=lambda x:(-x["delta"],-x["value"]))
+        out.append(dict(level=lv,upgrade=upgrade,wallet=wallet,
+                        net=round(ev-GOLD*upgrade,2) if ev is not None else None,
+                        cards=units[:5],gear=equips[:2],new=more[:3],focus=focus[:3]))
+    return out
+
+
+def compact(o):
+    """给 LLM 的小摘要。不传整份干员表、全量持牌特质或敌人数据库。"""
+    eco = o.get("economy")
+    ans = dict(round=o["round"],life=o["life"],risk=o["verdict"],flags=o["flags"],
+               action=o["action"],income=o.get("target"))
+    if "precisionPace" in o:
+        ans["precisionPace"]=o["precisionPace"]
+    if "agilityWarning" in o:
+        ans["agilityWarning"]=o["agilityWarning"]
+    if "supportCheck" in o:
+        ans["supportCheck"]=o["supportCheck"]
+    if "bossPosition" in o:
+        from stronghold.combat.boss_position import brief
+        ans["bossPosition"]=brief(o["bossPosition"])
+    if not eco:
+        return ans
+    if "bounty" in o:
+        ans["bounties"] = [{k:x[k] for k in ("name","risk","goldCap","advice","duel")}
+                           for x in o["bounty"]["choices"]]
+    ans.update(focus=eco["focus"],next=eco["next"],notes=eco["notes"],offers=[])
+    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","foundation","windOption","pivot","stackPlan","vision"):
+        if k in eco:
+            ans[k]=eco[k]
+    if eco.get("courtyard"):
+        ans["courtyard"]=eco["courtyard"]
+    if eco.get("routePlan"):
+        ans["routePlan"] = eco["routePlan"]
+    if "miracle" in o:
+        ans["next"] = o["miracle"]["next"]
+    detail = o.get("detail",{})
+    if detail.get("loss") or detail.get("bossWin") is False or detail.get("qualify") is False:
+        ans["next"] = dict(op="defend",text=o["action"])
+    for x in eco["offers"]:
+        v = x.get("rating") or x.get("gear")
+        if not v:
+            continue
+        row = rated(x["name"],v["buyScore"],x["cost"],delta=v["focusDelta"],
+                    slot=x["slot"],why=v.get("reasons",v.get("reason")))
+        if "rating" in x:
+            if v["layers"].get("capExtra"):
+                row["capExtra"]=v["layers"]["capExtra"]
+                row["capAt"]=v["layers"]["capAt"]
+            row.update(use=v["use"],replace=v["replace"],link=v["layers"]["link"],
+                       combat=v["combat"],partners=v["partners"],linkDelta=v["linkDelta"],routeDelta=v["routeDelta"],
+                       acquire=v["layers"]["acquire"],gain=v["layers"]["gain"])
+            for key in ("benchmark","frenzy","excluded","swapPlan","hireOutlook","transfer","supportPlan","pairPlan","outputFactor","openingDelta"):
+                if v.get(key) is not None:
+                    row[key]=v[key]
+        else:
+            row.update(target=v["target"])
+            if v.get("recruit"):
+                row["recruit"]=v["recruit"]
+            if v.get("transfer"):
+                row["transfer"]=v["transfer"]
+        if x.get("defer"):
+            row["defer"]=x["defer"]
+        if x.get("hireTrade"):
+            row.update(hireTrade=x["hireTrade"],score=x["hireTrade"]["score"],value=x["value"],
+                       use="买卖复核",why=[x["hireTrade"]["why"]],replace=None)
+        ans["offers"].append(row)
+    if "gearChoices" in eco:
+        ans["gearChoices"]=eco["gearChoices"]
+    if "recruitGear" in eco:
+        ans["recruitGear"]=eco["recruitGear"]
+    if "salePlan" in eco:
+        ans["salePlan"]=eco["salePlan"]
+    if "comparison" in eco:
+        first = eco["comparison"][0]
+        needs = []
+        for goal in eco["focus"]:
+            if goal["need"]==0:
+                needs.append(goal["name"]+"已达标")
+            elif not goal["active"]:
+                needs.append(f"{goal['name']}差{goal['nextAt']-goal['members']}人点亮"
+                             if goal["nextAt"] else f"核对{goal['name']}激活状态")
+            else:
+                needs.append(f"{goal['name']}还差{goal['need']}层" if goal["need"] else "继续叠"+goal["name"])
+        if ans["next"]["op"]=="defend":
+            needs.insert(0,"先保住本轮，暂停追层")
+        elif o["round"]>=14:
+            needs.insert(0,"首领先保输出和生存")
+        boss=o.get("bossPosition",{})
+        if "agilityWarning" in o:
+            needs.insert(0,o["agilityWarning"]+"，保留射程和治疗，检查换位")
+        if boss.get("uncovered"):
+            needs.insert(0,"先检查治疗盲区 "+"、".join(boss["uncovered"]))
+        if any(n in boss.get("coStun",[]) for n in boss.get("priority",[])+boss.get("lowPriority",[])):
+            needs.insert(0,"先将医疗移出预估点名的九格，同时保持对主力的治疗")
+        ans["objective"] = needs or ["按本轮战力缺口和已亮盟约选牌"]
+        ans["protect"] = [x["name"] for x in sorted(eco["held"],key=lambda v:-v["focusDelta"])
+                          if x["focusDelta"]>0 and (x["atRisk"] or x["layers"]["gain"])][:4]
+        keep=eco.get("vision",{}).get("keep",[])
+        core=eco.get("stackPlan",{}).get("core")
+        ans["protect"]=list(dict.fromkeys(([core] if core else [])+keep+ans["protect"]))[:4]
+        ans.update(budget=eco["budget"],searchDepth=DEPTH,goldWeight=GOLD,passScore=0,
+                   focusPicks=[{k:v[k] for k in ("name","score","delta","cost","value")} for v in first["focus"]],
+                   targets=first["cards"],equipment=first["gear"],routes=[])
+        for item,route in zip(eco["comparison"],eco["routes"]):
+            ans["routes"].append(dict(level=item["level"],upgrade=item["upgrade"],
+                wallet=item["wallet"],net=item["net"],defer=item.get("defer",False),
+                levelDelta=item.get("levelDelta",0),sixPenalty=route.get("sixPenalty",0),
+                new=[{k:x[k] for k in ("name","cost","score","value")} for x in item["new"]],
+                goals=route["shortlist"],fullBudgetBuy=round(route["shortBuy"],4),
+                pair=round(route["complete"],4),sixDirect=round(route["sixDirect"],4)))
+        budget = eco["budget"]
+        if ans["next"]["op"] in ("buy","roll","upgrade","hold"):
+            ranked = [(x["value"],x["name"]) for x in ans["offers"]
+                      if x["cost"]<=budget["coins"]-budget["reserve"] and not x.get("defer")]
+            ranked += [(x["net"],f"{x['level']}本刷新") for x in ans["routes"] if x["net"] is not None and not x["defer"]]
+            ranked.append((0,"不购买"))
+            ranked.sort(reverse=True)
+            if len(ranked)>1 and ranked[0][0]-ranked[1][0]<=GOLD:
+                ans["closeChoices"] = [dict(option=n,value=v) for v,n in ranked[:3]
+                                       if ranked[0][0]-v<=GOLD]
+    return ans

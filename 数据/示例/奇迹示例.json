@@ -1,0 +1,144 @@
+{
+  "strategy": "奇迹",
+  "protocol": "小贾斯汀",
+  "currentCommand": "意志鼓舞",
+  "mode": "联机终极",
+  "map": "m10",
+  "round": 15,
+  "life": 16,
+  "level": 6,
+  "coins": 7,
+  "free": 1,
+  "remainingSeconds": 110,
+  "bans": [
+    "维多利亚",
+    "谢拉格",
+    "叙拉古",
+    "卡西米尔",
+    "伊比利亚",
+    "迅捷",
+    "助力",
+    "奇迹",
+    "突袭",
+    "不屈"
+  ],
+  "active": {
+    "奇迹": 2,
+    "投资人": 3,
+    "远见": 2,
+    "灵巧": 2,
+    "奥术": 2
+  },
+  "layers": {
+    "奇迹": 339,
+    "投资人": 107,
+    "远见": 314,
+    "灵巧": 447,
+    "奥术": 910
+  },
+  "roster": [
+    {
+      "uid": 1,
+      "name": "云迹",
+      "pos": [
+        4,
+        3
+      ],
+      "elite": true
+    },
+    {
+      "uid": 2,
+      "name": "佩佩",
+      "pos": [
+        5,
+        3
+      ],
+      "elite": false
+    },
+    {
+      "uid": 3,
+      "name": "Mon3tr",
+      "pos": [
+        5,
+        4
+      ],
+      "elite": false
+    },
+    {
+      "uid": 4,
+      "name": "渡桥",
+      "pos": null,
+      "elite": false
+    },
+    {
+      "uid": 5,
+      "name": "锡人",
+      "pos": null,
+      "elite": false
+    },
+    {
+      "uid": 6,
+      "name": "山",
+      "pos": null,
+      "elite": false
+    },
+    {
+      "uid": 7,
+      "name": "可露希尔",
+      "pos": null,
+      "elite": false
+    },
+    {
+      "uid": 8,
+      "name": "复奏",
+      "pos": null,
+      "elite": false
+    },
+    {
+      "uid": 9,
+      "name": "艾雅法拉",
+      "pos": [
+        4,
+        4
+      ],
+      "elite": true
+    },
+    {
+      "uid": 10,
+      "name": "薇薇安娜",
+      "pos": [
+        3,
+        4
+      ],
+      "elite": false
+    },
+    {
+      "uid": 11,
+      "name": "空弦",
+      "pos": null,
+      "elite": false
+    }
+  ],
+  "store": [
+    {
+      "slot": 2,
+      "name": "复奏"
+    },
+    {
+      "slot": 3,
+      "name": "异客"
+    },
+    {
+      "slot": 4,
+      "name": "伊桑"
+    },
+    {
+      "slot": 5,
+      "name": "陨星"
+    },
+    {
+      "slot": 6,
+      "name": "逻各斯"
+    }
+  ]
+}

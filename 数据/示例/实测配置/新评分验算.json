@@ -1,0 +1,585 @@
+{
+  "R11": [
+    {
+      "name": "风絮",
+      "base": 59.6,
+      "combat": 80.2,
+      "stack": 40.0,
+      "bond": 63.2,
+      "swapPlan": {
+        "incoming": "黍",
+        "uid": 11,
+        "out": "车尔尼",
+        "outUid": 8,
+        "pos": [
+          4,
+          3
+        ],
+        "candidate": [
+          3,
+          1
+        ]
+      },
+      "hireOutlook": {
+        "known": null,
+        "includingPurchase": 1,
+        "additional": 3,
+        "possible": {
+          "炎": 8,
+          "聚合": 8
+        },
+        "bonus": 12.2
+      },
+      "transfer": null,
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "炎": 1,
+          "聚合": 1
+        },
+        "extra": 0,
+        "bonus": 0.0
+      },
+      "outputFactor": 2.9925,
+      "strong": false,
+      "linkDelta": 0.0,
+      "partners": [],
+      "routeDelta": 8,
+      "plainScore": 72.7,
+      "plainBuyScore": 47.7,
+      "focusDelta": 15.7,
+      "score": 88.4,
+      "buyScore": 63.4,
+      "bonus": 31.704,
+      "penalty": 56.7,
+      "elite": false,
+      "unlocks": [
+        "炎",
+        "聚合"
+      ],
+      "breaks": [
+        "坚守",
+        "独行"
+      ],
+      "use": "替换上场",
+      "replace": "水灯心",
+      "layers": {
+        "acquire": {},
+        "gain": {
+          "炎": 2,
+          "聚合": 2
+        },
+        "link": null,
+        "phase": "休整末",
+        "support": 0
+      },
+      "reasons": [
+        "后续雇佣预期+12.2",
+        "点亮或升档炎、聚合",
+        "失去或降档坚守、独行",
+        "炎灵巧候选+8",
+        "联动上场黍换下车尔尼",
+        "目标+15.7（炎点亮）"
+      ],
+      "bench": {
+        "unlocks": [],
+        "layers": {
+          "acquire": {},
+          "gain": {},
+          "link": null,
+          "phase": "",
+          "support": 0
+        },
+        "buyScore": 6.0
+      }
+    },
+    {
+      "name": "霍尔海雅",
+      "base": 53.7,
+      "combat": 71.9,
+      "stack": 58.7,
+      "bond": 34.5,
+      "swapPlan": null,
+      "hireOutlook": null,
+      "transfer": null,
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 5,
+        "aim": [
+          2,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 5
+        },
+        "extra": 3,
+        "bonus": 10.3
+      },
+      "outputFactor": 2.6291,
+      "strong": false,
+      "linkDelta": 10.3,
+      "partners": [
+        "华法琳"
+      ],
+      "routeDelta": 4,
+      "plainScore": 73.2,
+      "plainBuyScore": 61.1,
+      "focusDelta": 3.2,
+      "score": 76.4,
+      "buyScore": 64.3,
+      "bonus": 0,
+      "penalty": 12.1,
+      "elite": false,
+      "unlocks": [],
+      "breaks": [],
+      "use": "替换上场",
+      "replace": "承曦格雷伊",
+      "layers": {
+        "acquire": {},
+        "gain": {
+          "精准": 8
+        },
+        "link": null,
+        "phase": "开技能",
+        "support": 0
+      },
+      "reasons": [
+        "与华法琳联动+10.3",
+        "四合院候选+4",
+        "目标+3.2（精准配合）"
+      ],
+      "bench": {
+        "unlocks": [],
+        "layers": {
+          "acquire": {},
+          "gain": {},
+          "link": null,
+          "phase": "",
+          "support": 0
+        },
+        "buyScore": 8.2
+      }
+    },
+    {
+      "name": "空弦",
+      "base": 46.9,
+      "combat": 75.2,
+      "stack": 61.9,
+      "bond": 32.8,
+      "swapPlan": null,
+      "hireOutlook": null,
+      "transfer": null,
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 7,
+        "aim": [
+          2,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 7,
+          "远见": 7
+        },
+        "extra": 12,
+        "bonus": 15.0
+      },
+      "outputFactor": 2.6291,
+      "strong": false,
+      "linkDelta": 15.0,
+      "partners": [
+        "华法琳"
+      ],
+      "routeDelta": 0.0,
+      "plainScore": 75.9,
+      "plainBuyScore": 63.8,
+      "focusDelta": 6.3,
+      "score": 82.2,
+      "buyScore": 70.1,
+      "bonus": 0,
+      "penalty": 12.1,
+      "elite": false,
+      "unlocks": [],
+      "breaks": [],
+      "use": "替换上场",
+      "replace": "承曦格雷伊",
+      "layers": {
+        "acquire": {},
+        "gain": {
+          "精准": 3,
+          "远见": 3,
+          "灵巧": 3
+        },
+        "link": "华法琳",
+        "phase": "下轮身前",
+        "support": 0
+      },
+      "reasons": [
+        "下轮身前配合华法琳",
+        "与华法琳联动+15",
+        "目标+6.3（灵巧配合、精准配合）"
+      ],
+      "bench": {
+        "unlocks": [],
+        "layers": {
+          "acquire": {},
+          "gain": {},
+          "link": null,
+          "phase": "",
+          "support": 0
+        },
+        "buyScore": 13.1
+      }
+    },
+    {
+      "name": "夕",
+      "base": 52.8,
+      "combat": 78.1,
+      "stack": 24.4,
+      "bond": 20.2,
+      "swapPlan": {
+        "incoming": "黍",
+        "uid": 11,
+        "out": "车尔尼",
+        "outUid": 8,
+        "pos": [
+          4,
+          3
+        ],
+        "candidate": [
+          3,
+          1
+        ]
+      },
+      "hireOutlook": {
+        "known": null,
+        "includingPurchase": 1,
+        "additional": 2,
+        "possible": {
+          "炎": 6
+        },
+        "bonus": 5.0
+      },
+      "transfer": null,
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "炎": 1
+        },
+        "extra": 0,
+        "bonus": 0.4
+      },
+      "outputFactor": 2.9925,
+      "strong": false,
+      "linkDelta": 0.4,
+      "partners": [
+        "华法琳"
+      ],
+      "routeDelta": 8,
+      "plainScore": 57.0,
+      "plainBuyScore": 24.8,
+      "focusDelta": 15.7,
+      "score": 72.7,
+      "buyScore": 40.5,
+      "bonus": 24.504,
+      "penalty": 56.7,
+      "elite": false,
+      "unlocks": [
+        "炎"
+      ],
+      "breaks": [
+        "坚守",
+        "独行"
+      ],
+      "use": "替换上场",
+      "replace": "水灯心",
+      "layers": {
+        "acquire": {},
+        "gain": {
+          "炎": 2
+        },
+        "link": null,
+        "phase": "休整末",
+        "support": 0
+      },
+      "reasons": [
+        "密集波次群攻",
+        "后续雇佣预期+5.0",
+        "点亮或升档炎",
+        "失去或降档坚守、独行",
+        "与华法琳联动+0.4",
+        "炎灵巧候选+8",
+        "联动上场黍换下车尔尼",
+        "目标+15.7（炎点亮）"
+      ],
+      "bench": {
+        "unlocks": [],
+        "layers": {
+          "acquire": {},
+          "gain": {},
+          "link": null,
+          "phase": "",
+          "support": 0
+        },
+        "buyScore": 6.0
+      }
+    },
+    {
+      "name": "缪尔赛思",
+      "base": 13.5,
+      "combat": 65.4,
+      "stack": 0,
+      "bond": 0,
+      "swapPlan": null,
+      "hireOutlook": null,
+      "transfer": {
+        "bonus": 2,
+        "reason": "当前没有可直接搭配的转职材料与空位"
+      },
+      "supportPlan": null,
+      "outputFactor": 2.6291,
+      "strong": false,
+      "linkDelta": 0.0,
+      "partners": [],
+      "routeDelta": 0.0,
+      "plainScore": 30.7,
+      "plainBuyScore": 6.6,
+      "focusDelta": 0.0,
+      "score": 30.7,
+      "buyScore": 6.6,
+      "bonus": 2,
+      "penalty": 26.1,
+      "elite": false,
+      "unlocks": [],
+      "breaks": [
+        "独行"
+      ],
+      "use": "替换上场",
+      "replace": "水灯心",
+      "layers": {
+        "acquire": {},
+        "gain": {},
+        "link": null,
+        "phase": "",
+        "support": 0
+      },
+      "reasons": [
+        "转职球+2，当前没有可直接搭配的转职材料与空位",
+        "失去或降档独行"
+      ],
+      "bench": {
+        "unlocks": [],
+        "layers": {
+          "acquire": {},
+          "gain": {},
+          "link": null,
+          "phase": "",
+          "support": 0
+        },
+        "buyScore": 2.0
+      }
+    },
+    {
+      "name": "承曦格雷伊",
+      "base": 21.3,
+      "combat": 81.8,
+      "stack": 0,
+      "bond": 29.5,
+      "swapPlan": null,
+      "hireOutlook": null,
+      "transfer": null,
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": [
+          2,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 1,
+          "灵巧": 1
+        },
+        "extra": 0,
+        "bonus": 0.0
+      },
+      "outputFactor": 2.6291,
+      "strong": false,
+      "linkDelta": 0.0,
+      "partners": [],
+      "routeDelta": 0.0,
+      "plainScore": 45.8,
+      "plainBuyScore": 72.8,
+      "focusDelta": 4.0,
+      "score": 49.8,
+      "buyScore": 76.8,
+      "bonus": 27,
+      "penalty": 0,
+      "elite": true,
+      "unlocks": [],
+      "breaks": [],
+      "use": "可上场",
+      "replace": null,
+      "layers": {
+        "acquire": {},
+        "gain": {},
+        "link": null,
+        "phase": "",
+        "support": 0
+      },
+      "reasons": [
+        "密集波次群攻",
+        "可合成精锐",
+        "附带装备",
+        "目标+4（灵巧配合、精准配合）"
+      ]
+    }
+  ],
+  "炎": [
+    {
+      "layers": 0,
+      "operator": "仇白",
+      "multiplier": 1.23,
+      "combat": 72.6
+    },
+    {
+      "layers": 50,
+      "operator": "仇白",
+      "multiplier": 1.68,
+      "combat": 79.1
+    },
+    {
+      "layers": 100,
+      "operator": "仇白",
+      "multiplier": 2.13,
+      "combat": 82.3
+    },
+    {
+      "layers": 200,
+      "operator": "仇白",
+      "multiplier": 3.03,
+      "combat": 85.6
+    },
+    {
+      "layers": 300,
+      "operator": "仇白",
+      "multiplier": 3.93,
+      "combat": 87.4
+    },
+    {
+      "layers": 400,
+      "operator": "仇白",
+      "multiplier": 4.83,
+      "combat": 88.5
+    }
+  ],
+  "转职": [
+    {
+      "inventory": [],
+      "result": {
+        "bonus": 2,
+        "reason": "当前没有可直接搭配的转职材料与空位"
+      }
+    },
+    {
+      "inventory": [
+        "炎国短刀"
+      ],
+      "result": {
+        "bonus": 25.4,
+        "target": "车尔尼",
+        "uid": 3,
+        "bond": "炎",
+        "material": "炎国短刀",
+        "unlock": true,
+        "reason": "车尔尼配炎国短刀转炎，可点亮或升档"
+      }
+    },
+    {
+      "inventory": [
+        "炎国短刀",
+        "变形同构体"
+      ],
+      "result": {
+        "bonus": 0,
+        "reason": "已有未使用的转职球，先分配现有材料"
+      }
+    }
+  ],
+  "华法琳": [
+    {
+      "seconds": 17,
+      "plan": {
+        "unit": "华法琳",
+        "casts": 2,
+        "aim": [
+          1,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 2
+        },
+        "extra": 2,
+        "bonus": 7.7
+      }
+    },
+    {
+      "seconds": 42,
+      "plan": {
+        "unit": "华法琳",
+        "casts": 5,
+        "aim": [
+          1,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 5
+        },
+        "extra": 4,
+        "bonus": 11.4
+      }
+    },
+    {
+      "seconds": 65,
+      "plan": {
+        "unit": "华法琳",
+        "casts": 7,
+        "aim": [
+          1,
+          2
+        ],
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "精准": 7
+        },
+        "extra": 6,
+        "bonus": 13.2
+      }
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "bans": [
+    "乌萨斯",
+    "萨尔贡",
+    "莱塔尼亚",
+    "伊比利亚",
+    "阿戈尔",
+    "助力",
+    "远见",
+    "奇迹",
+    "突袭",
+    "聚合"
+  ],
+  "custom": {
+    "赤刃明霄陈": 5,
+    "莫菲丝": 5,
+    "维什戴尔": 6,
+    "新约能天使": 6
+  },
+  "protocol": "小贾斯汀",
+  "map": "m03",
+  "mode": "个人20",
+  "types": [
+    "飞行",
+    "复苏"
+  ],
+  "route": "四合院",
+  "layers": {
+    "精准": 169,
+    "灵巧": 121,
+    "远见": 79,
+    "谢拉格": 66,
+    "奥术": 34,
+    "聚合": 1,
+    "奇迹": 30,
+    "炎": 18
+  },
+  "roster": [
+    {
+      "name": "迷迭香",
+      "uid": 1,
+      "elite": false,
+      "pos": [
+        3,
+        1
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "霍尔海雅",
+      "uid": 2,
+      "elite": false,
+      "pos": [
+        4,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "华法琳",
+      "uid": 3,
+      "elite": true,
+      "pos": [
+        3,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "圣聆初雪",
+      "uid": 4,
+      "elite": false,
+      "pos": [
+        6,
+        2
+      ],
+      "facing": "右",
+      "equipment": [
+        "坚守盾牌"
+      ]
+    },
+    {
+      "name": "空弦",
+      "uid": 5,
+      "elite": true,
+      "pos": [
+        4,
+        3
+      ],
+      "facing": "右",
+      "equipment": [
+        "动能单手弩",
+        "谢拉格不融冰"
+      ]
+    },
+    {
+      "name": "凛御银灰",
+      "uid": 6,
+      "elite": false,
+      "pos": [
+        6,
+        1
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "锏",
+      "uid": 7,
+      "elite": false,
+      "pos": [
+        6,
+        3
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "维什戴尔",
+      "uid": 8,
+      "pos": [
+        5,
+        1
+      ],
+      "elite": false,
+      "facing": "右"
+    },
+    {
+      "name": "历阵锐枪芬",
+      "uid": 9,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "迷迭香",
+      "uid": 10,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "隐德来希",
+      "uid": 11,
+      "elite": true,
+      "pos": null
+    },
+    {
+      "name": "魔王",
+      "uid": 12,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "塞雷娅",
+      "uid": 13,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "逻各斯",
+      "uid": 14,
+      "elite": false,
+      "pos": null
+    }
+  ],
+  "life": 13,
+  "store": [],
+  "hires": 0,
+  "brief": true,
+  "bondGoals": {
+    "精准": null,
+    "灵巧": null,
+    "谢拉格": null
+  },
+  "targets": [],
+  "round": 14,
+  "level": 6,
+  "coins": 0,
+  "free": 0,
+  "opened": [
+    [
+      5,
+      3
+    ],
+    [
+      6,
+      3
+    ]
+  ],
+  "boss": "胄",
+  "limit": 120,
+  "active": {
+    "奥术": 2,
+    "灵巧": 2,
+    "精准": 3,
+    "绝技": 2,
+    "谢拉格": 3,
+    "远见": 3
+  }
+}

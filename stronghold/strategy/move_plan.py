@@ -1,0 +1,79 @@
+"""固定目标阵型的最短调位。动作按移动、互换、调入、撤回和转向计。"""
+from functools import lru_cache
+
+
+def shortest(board,roster,target,limit=8):
+    """两人可互换，整备区无固定槽位，换位保留朝向，部署时选择方向。"""
+    units={u["uid"]:u for u in roster}
+    wanted={tuple(u["pos"]):u["uid"] for u in target}
+    goal={u["uid"]:tuple(u["pos"]) for u in target}
+    start={tuple(u["pos"]):u["uid"] for u in roster if u.get("pos")}
+    if (len(units)!=len(roster) or len(wanted)!=len(target) or len(goal)!=len(target)
+            or len(start)!=sum(bool(u.get("pos")) for u in roster)
+            or len(goal)>limit or any(i not in units or not board.legal(units[i],p) for i,p in goal.items())):
+        raise ValueError("目标位置或编号不合法")
+    def frozen(state):
+        return tuple(sorted(state.items()))
+
+    facing={u["uid"]:u.get("facing") or "右" for u in target}
+    turns={i for i in goal if units[i].get("pos") and units[i].get("facing")!=facing[i]}
+
+    @lru_cache(None)
+    def solve(key):
+        now=dict(key)
+        if now==wanted:
+            return len(turns),()
+        loc={i:p for p,i in key}
+        choices=[]
+        for dest,uid in wanted.items():
+            other=now.get(dest)
+            if other==uid:
+                continue
+            src=loc.get(uid)
+            if src is None and other is None and len(now)>=limit:
+                continue
+            if other is not None and src is not None and not board.legal(units[other],src):
+                continue
+            # 每一步至少归位一人。可以同时归位两人时优先完成互换。
+            nxt=now.copy()
+            if src is not None:
+                del nxt[src]
+                if other is not None:
+                    nxt[src]=other
+            nxt[dest]=uid
+            op=("swap" if src else "replace") if other is not None else ("move" if src else "deploy")
+            choices.append((int(other is not None and goal.get(other)==src),nxt,(op,uid,src,dest,other)))
+        for src,uid in key:
+            if uid not in goal and src not in wanted:
+                nxt=now.copy()
+                del nxt[src]
+                choices.append((0,nxt,("bench",uid,src,None,None)))
+        best=None
+        for _,nxt,step in sorted(choices,key=lambda x:-x[0]):
+            tail=solve(frozen(nxt))
+            if tail is not None:
+                # 换下后再调入的在场成员可在部署时一起选朝向，无需单独转向。
+                cost=tail[0]+1-int(step[2] is None and step[1] in turns)
+                if best is None or cost<best[0]:
+                    best=cost,(step,*tail[1])
+        return best
+
+    route=solve(frozen(start))
+    if route is None:
+        raise ValueError("当前格限制下不能直接调位，需核对临时空位")
+    steps=[]
+    deployed=set()
+    for op,uid,src,dest,other in route[1]:
+        step=dict(op=op,uid=uid,name=units[uid]["name"],src=src,dest=dest)
+        if other is not None:
+            step.update(other=other,otherName=units[other]["name"])
+        if src is None:
+            deployed.add(uid)
+            step["facing"]=facing[uid]
+        steps.append(step)
+    for uid,dest in goal.items():
+        if uid not in deployed and uid in turns:
+            steps.append(dict(op="turn",uid=uid,name=units[uid]["name"],dest=dest,facing=facing[uid]))
+    if len(steps)!=route[0]:
+        raise ValueError("调位步数校验失败")
+    return steps

@@ -1,0 +1,723 @@
+{
+  "seed": 20261223,
+  "maps": [
+    [
+      "m02",
+      50
+    ],
+    [
+      "m03",
+      50
+    ],
+    [
+      "m04",
+      50
+    ],
+    [
+      "m05",
+      50
+    ],
+    [
+      "m06",
+      50
+    ],
+    [
+      "m09",
+      10
+    ],
+    [
+      "m10",
+      50
+    ],
+    [
+      "m11",
+      50
+    ],
+    [
+      "m12",
+      10
+    ]
+  ],
+  "grid": [
+    [
+      {
+        "x": 1,
+        "y": 4,
+        "tile": "工事",
+        "deploy": false
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "tile": "工事",
+        "deploy": false
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "tile": "工事",
+        "deploy": false
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "tile": "通道",
+        "deploy": false
+      }
+    ],
+    [
+      {
+        "x": 1,
+        "y": 3,
+        "tile": "围栏",
+        "deploy": true
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "tile": "源石",
+        "deploy": true
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 6,
+        "y": 3,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 7,
+        "y": 3,
+        "tile": "通道",
+        "deploy": false
+      }
+    ],
+    [
+      {
+        "x": 1,
+        "y": 2,
+        "tile": "围栏",
+        "deploy": true
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "tile": "源石",
+        "deploy": true
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 6,
+        "y": 2,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 7,
+        "y": 2,
+        "tile": "通道",
+        "deploy": false
+      }
+    ],
+    [
+      {
+        "x": 1,
+        "y": 1,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 3,
+        "y": 1,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 5,
+        "y": 1,
+        "tile": "禁区",
+        "deploy": false
+      },
+      {
+        "x": 6,
+        "y": 1,
+        "tile": "道路",
+        "deploy": true
+      },
+      {
+        "x": 7,
+        "y": 1,
+        "tile": "道路",
+        "deploy": true
+      }
+    ]
+  ],
+  "inputs": {
+    "economy": {
+      "income": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ]
+    },
+    "spRounds": [
+      3,
+      9,
+      11
+    ],
+    "combatTimeLimit": {
+      "1": 45,
+      "2": 45,
+      "3": 55,
+      "4": 55,
+      "5": 55,
+      "6": 70,
+      "7": 85,
+      "8": 85,
+      "9": 95,
+      "10": 95,
+      "11": 115,
+      "12": 115,
+      "13": 115,
+      "14": null,
+      "15": null
+    },
+    "skills": {
+      "华法琳": [
+        {
+          "spData": {
+            "spCost": 4,
+            "initSp": 0
+          },
+          "duration": 0.0
+        },
+        {
+          "spData": {
+            "spCost": 4,
+            "initSp": 0
+          },
+          "duration": 0.0
+        }
+      ],
+      "卡涅利安": [
+        {
+          "spData": {
+            "spCost": 28,
+            "initSp": 1
+          },
+          "duration": 21.0
+        },
+        {
+          "spData": {
+            "spCost": 28,
+            "initSp": 5
+          },
+          "duration": 21.0
+        }
+      ],
+      "哈洛德": [
+        {
+          "spData": {
+            "spCost": 35,
+            "initSp": 15
+          },
+          "duration": 25.0
+        },
+        {
+          "spData": {
+            "spCost": 30,
+            "initSp": 18
+          },
+          "duration": 25.0
+        }
+      ],
+      "复奏": [
+        {
+          "spData": {
+            "spCost": 13,
+            "initSp": 0
+          },
+          "duration": -1.0
+        },
+        {
+          "spData": {
+            "spCost": 12,
+            "initSp": 0
+          },
+          "duration": -1.0
+        }
+      ],
+      "妮芙": [
+        {
+          "spData": {
+            "spCost": 14,
+            "initSp": 6
+          },
+          "duration": -1.0
+        },
+        {
+          "spData": {
+            "spCost": 12,
+            "initSp": 9
+          },
+          "duration": -1.0
+        }
+      ],
+      "承曦格雷伊": [
+        {
+          "spData": {
+            "spCost": 29,
+            "initSp": 0
+          },
+          "duration": -1.0
+        },
+        {
+          "spData": {
+            "spCost": 25,
+            "initSp": 0
+          },
+          "duration": -1.0
+        }
+      ],
+      "折光": [
+        {
+          "spData": {
+            "spCost": 37,
+            "initSp": 15
+          },
+          "duration": 35.0
+        },
+        {
+          "spData": {
+            "spCost": 35,
+            "initSp": 20
+          },
+          "duration": 35.0
+        }
+      ],
+      "止颂": [
+        {
+          "spData": {
+            "spCost": 45,
+            "initSp": 25
+          },
+          "duration": 20.0
+        },
+        {
+          "spData": {
+            "spCost": 40,
+            "initSp": 30
+          },
+          "duration": 20.0
+        }
+      ],
+      "灰喉": [
+        {
+          "spData": {
+            "spCost": 34,
+            "initSp": 12
+          },
+          "duration": 17.0
+        },
+        {
+          "spData": {
+            "spCost": 30,
+            "initSp": 15
+          },
+          "duration": 20.0
+        }
+      ],
+      "纯烬艾雅法拉": [
+        {
+          "spData": {
+            "spCost": 70,
+            "initSp": 40
+          },
+          "duration": 50.0
+        },
+        {
+          "spData": {
+            "spCost": 60,
+            "initSp": 40
+          },
+          "duration": 50.0
+        }
+      ],
+      "艾雅法拉": [
+        {
+          "spData": {
+            "spCost": 80,
+            "initSp": 40
+          },
+          "duration": 15.0
+        },
+        {
+          "spData": {
+            "spCost": 80,
+            "initSp": 55
+          },
+          "duration": 15.0
+        }
+      ],
+      "蕾缪安": [
+        {
+          "spData": {
+            "spCost": 42,
+            "initSp": 29
+          },
+          "duration": -1.0
+        },
+        {
+          "spData": {
+            "spCost": 38,
+            "initSp": 32
+          },
+          "duration": -1.0
+        }
+      ],
+      "车尔尼": [
+        {
+          "spData": {
+            "spCost": 34,
+            "initSp": 6
+          },
+          "duration": 20.0
+        },
+        {
+          "spData": {
+            "spCost": 30,
+            "initSp": 10
+          },
+          "duration": 20.0
+        }
+      ],
+      "镜匠": [
+        {
+          "spData": {
+            "spCost": 55,
+            "initSp": 35
+          },
+          "duration": 35.0
+        },
+        {
+          "spData": {
+            "spCost": 50,
+            "initSp": 35
+          },
+          "duration": 35.0
+        }
+      ],
+      "陨星": [
+        {
+          "spData": {
+            "spCost": 4,
+            "initSp": 0
+          },
+          "duration": 0.0
+        },
+        {
+          "spData": {
+            "spCost": 3,
+            "initSp": 0
+          },
+          "duration": 0.0
+        }
+      ],
+      "霜叶": [
+        {
+          "spData": {
+            "spCost": 54,
+            "initSp": 0
+          },
+          "duration": 25.0
+        },
+        {
+          "spData": {
+            "spCost": 50,
+            "initSp": 0
+          },
+          "duration": 25.0
+        }
+      ],
+      "青枳": [
+        {
+          "spData": {
+            "spCost": 38,
+            "initSp": 14
+          },
+          "duration": 0.0
+        },
+        {
+          "spData": {
+            "spCost": 35,
+            "initSp": 20
+          },
+          "duration": 0.0
+        }
+      ],
+      "黑键": [
+        {
+          "spData": {
+            "spCost": 14,
+            "initSp": 0
+          },
+          "duration": -1.0
+        },
+        {
+          "spData": {
+            "spCost": 13,
+            "initSp": 0
+          },
+          "duration": -1.0
+        }
+      ]
+    },
+    "effects": {
+      "enemyeffect_1": "无人机护障·P·战术特训",
+      "enemyeffect_2": "法术大师A2·多轮战术特训",
+      "enemyeffect_3_2": "法术大师A2·悬赏",
+      "enemyeffect_3_3": "元核孽生者·悬赏",
+      "enemyeffect_3_4": "山海众头目·悬赏",
+      "enemyeffect_3_2_e": "“萨科塔之眼”·悬赏",
+      "enemyeffect_3_3_e": "幽灵组长·悬赏",
+      "enemyeffect_3_4_e": "重装防御者·悬赏",
+      "enemyeffect_3_5_e": "重弩突袭者·悬赏",
+      "enemyeffect_4": "山海众头目·多轮悬赏",
+      "enemyeffect_5_1": "源石虫·特训",
+      "enemyeffect_5": "鸭爵·悬赏",
+      "enemyeffect_6": "高普尼克·悬赏",
+      "enemyeffect_7": "流泪小子·悬赏",
+      "enemyeffect_8": "圆仔·悬赏",
+      "enemyeffect_b_1": "碎骨·悬赏",
+      "enemyeffect_b_2": "萨卡兹百夫长·悬赏",
+      "enemyeffect_b_3": "弑君者·悬赏",
+      "enemyeffect_b_4": "泥岩·悬赏",
+      "enemyeffect_b_5": "腐败骑士·悬赏",
+      "enemyeffect_b_6": "凋零骑士·悬赏",
+      "enemyeffect_b_7": "“遗弃者”·悬赏",
+      "enemyeffect_b_8": "喷气人·悬赏",
+      "enemyeffect_b_9": "杰斯顿·威廉姆斯·悬赏",
+      "enemyeffect_b_10": "W·悬赏",
+      "enemyeffect_b_11": "“鼠王”·悬赏",
+      "enemyeffect_b_12": "“庞贝”·悬赏",
+      "enemyeffect_b_13": "大鲍勃·悬赏",
+      "enemyeffect_b_14": "“自在”·悬赏",
+      "enemyeffect_b_15": "锏·悬赏",
+      "enemyeffect_b_16": "扎罗，“狼之主”·悬赏",
+      "enemyeffect_b_17": "“墓碑”·悬赏",
+      "enemyeffect_b_18": "迷路的巨像·悬赏",
+      "enemyeffect_b_19": "澪·悬赏",
+      "enemyeffect_b_20": "“巨大的丑东西”·悬赏",
+      "enemyeffect_b_21": "“复仇者”·悬赏",
+      "enemyeffect_b_22": "“邪魔的利刃”·悬赏",
+      "enemyeffect_b_23": "陷落雪祀·悬赏",
+      "enemyeffect_b_24": "纠缠藤蔓·悬赏",
+      "enemyInitial_1": "多轮悬赏 · 假想敌：蚀裂",
+      "enemyInitial_2": "多轮悬赏 · 假想敌：淤困",
+      "enemyInitial_3": "多轮悬赏 · 假想敌：骨刺",
+      "enemyInitial_4": "多轮悬赏 · 假想敌：黑云",
+      "enemyInitial_5": "多轮悬赏 · 假想敌：再生",
+      "enemyInitial_6": "多轮悬赏 · 假想敌：镜膜",
+      "enemyeffect_10_1": "战术特训·飞行I",
+      "enemyeffect_10_2": "战术特训·飞行II",
+      "enemyeffect_10_3": "战术特训·飞行III",
+      "enemyeffect_10_4": "悬赏·飞行I",
+      "enemyeffect_10_5": "悬赏·飞行II",
+      "enemyeffect_10_6": "悬赏·飞行II",
+      "enemyeffect_11_1": "战术特训·频次I",
+      "enemyeffect_11_2": "战术特训·频次II",
+      "enemyeffect_11_3": "战术特训·频次III",
+      "enemyeffect_11_4": "悬赏·频次I",
+      "enemyeffect_11_5": "悬赏·频次II",
+      "enemyeffect_11_6": "悬赏·频次III",
+      "enemyeffect_12_1": "战术特训·损伤I",
+      "enemyeffect_12_2": "战术特训·损伤II",
+      "enemyeffect_12_3": "战术特训·损伤III",
+      "enemyeffect_12_4": "悬赏·损伤I",
+      "enemyeffect_12_5": "悬赏·损伤II",
+      "enemyeffect_12_6": "悬赏·损伤III",
+      "enemyeffect_12_9": "悬赏·损伤II",
+      "enemyeffect_13_1": "战术特训·持续I",
+      "enemyeffect_13_2": "战术特训·持续II",
+      "enemyeffect_13_3": "战术特训·持续III",
+      "enemyeffect_13_4": "悬赏·持续I",
+      "enemyeffect_13_5": "悬赏·持续II",
+      "enemyeffect_13_6": "悬赏·持续III",
+      "enemyeffect_13_9": "悬赏·飞行II",
+      "enemyeffect_14_1": "战术特训·隐匿I",
+      "enemyeffect_14_2": "战术特训·隐匿II",
+      "enemyeffect_14_3": "战术特训·隐匿III",
+      "enemyeffect_14_4": "悬赏·隐匿I",
+      "enemyeffect_14_5": "悬赏·隐匿I",
+      "enemyeffect_14_6": "悬赏·隐匿III",
+      "enemyeffect_15_1": "战术特训·折射I",
+      "enemyeffect_15_2": "战术特训·折射II",
+      "enemyeffect_15_3": "战术特训·折射III",
+      "enemyeffect_15_4": "悬赏·折射I",
+      "enemyeffect_15_5": "悬赏·折射II",
+      "enemyeffect_15_6": "悬赏·折射III",
+      "enemyeffect_16_1": "悬赏·特异III",
+      "enemyeffect_16_2": "悬赏·特异III",
+      "enemyeffect_16_3": "悬赏·特异III",
+      "enemyeffect_16_4": "悬赏·特异III",
+      "enemyeffect_16_5": "悬赏·特异III",
+      "enemyeffect_16_6": "悬赏·特异III",
+      "enemyeffect_16_7": "悬赏·特异III",
+      "enemyeffect_16_8": "悬赏·特异III",
+      "enemyeffect_16_9": "悬赏·特异II",
+      "enemyeffect_16_10": "悬赏·特异II",
+      "enemyeffect_16_11": "悬赏·损伤I",
+      "enemyeffect_16_12": "悬赏·特异I",
+      "enemyeffect_16_13": "悬赏·特异III",
+      "enemyeffect_10_7": "悬赏·飞行I",
+      "enemyeffect_10_8": "悬赏·飞行II",
+      "enemyeffect_11_7": "悬赏·频次I",
+      "enemyeffect_11_8": "悬赏·频次II",
+      "enemyeffect_12_7": "悬赏·损伤II",
+      "enemyeffect_12_8": "悬赏·损伤II",
+      "enemyeffect_13_7": "悬赏·持续I",
+      "enemyeffect_13_8": "悬赏·持续II",
+      "enemyeffect_14_7": "悬赏·隐匿I",
+      "enemyeffect_14_8": "悬赏·隐匿II",
+      "enemyeffect_15_7": "悬赏·折射II",
+      "enemyeffect_15_8": "悬赏·折射II",
+      "enemyeffect_17_1": "悬赏·特异I",
+      "enemyeffect_17_2": "悬赏·特异I",
+      "enemyeffect_17_3": "悬赏·特异I",
+      "enemyeffect_17_4": "悬赏·特异II",
+      "enemyeffect_17_5": "悬赏·特异II",
+      "enemyeffect_17_6": "悬赏·特异III",
+      "enemyeffect_17_7": "悬赏·特异III",
+      "enemyeffect_18_1": "悬赏·损伤I",
+      "enemyeffect_18_2": "悬赏·特异I",
+      "enemyeffect_18_3": "悬赏·特异I",
+      "enemyeffect_18_4": "悬赏·特异II",
+      "enemyeffect_18_5": "悬赏·特异II",
+      "enemyeffect_18_6": "悬赏·损伤III",
+      "enemyeffect_18_7": "悬赏·特异III",
+      "enemyeffect_19_1": "悬赏·特异I",
+      "enemyeffect_19_2": "悬赏·特异I",
+      "enemyeffect_19_3": "悬赏·折射I",
+      "enemyeffect_19_4": "悬赏·飞行II",
+      "enemyeffect_19_5": "悬赏·特异II",
+      "enemyeffect_19_6": "悬赏·损伤III",
+      "enemyeffect_20_1": "悬赏·持续I",
+      "enemyeffect_20_2": "悬赏·频次I",
+      "enemyeffect_20_3": "悬赏·特异I",
+      "enemyeffect_20_4": "悬赏·特异II",
+      "enemyeffect_20_5": "悬赏·损伤II",
+      "enemyeffect_20_6": "悬赏·损伤III",
+      "enemyeffect_20_7": "悬赏·特异II"
+    },
+    "aux": [
+      "精准",
+      "迅捷",
+      "灵巧",
+      "坚守",
+      "助力",
+      "远见",
+      "奇迹",
+      "突袭",
+      "不屈",
+      "聚合",
+      "奥术"
+    ]
+  },
+  "recorded_skills": {
+    "霜叶": "凝冰枪刃",
+    "镜匠": "“多面镜”",
+    "灰喉": "回流",
+    "复奏": "直到终曲",
+    "折光": "热处理变色",
+    "陨星": "霰射弹头",
+    "青枳": "冲锋号令·γ型",
+    "卡涅利安": "食噬之印",
+    "车尔尼": "曲惊四座",
+    "黑键": "荒芜回响",
+    "哈洛德": "重症优先",
+    "止颂": "苦修破誓",
+    "蕾缪安": "礼炮·强制追思",
+    "华法琳": "紧急包扎",
+    "承曦格雷伊": "晨曦信标",
+    "艾雅法拉": "火山",
+    "纯烬艾雅法拉": "火山回响",
+    "妮芙": "怵然震爆"
+  }
+}

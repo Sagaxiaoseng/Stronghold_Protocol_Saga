@@ -1,0 +1,737 @@
+{
+  "炎": {
+    "round": 9,
+    "life": 13,
+    "risk": "临界",
+    "flags": [
+      "信息不全"
+    ],
+    "action": "先拿风絮，缺治疗，后续雇佣预期+6.1，点亮或升档炎，目标+20.6（炎点亮）",
+    "income": {
+      "end": [
+        135,
+        148
+      ],
+      "gain": [
+        135,
+        148
+      ],
+      "need": [
+        135,
+        148
+      ],
+      "gap": 351
+    },
+    "focus": [
+      {
+        "name": "炎",
+        "members": 2,
+        "active": false,
+        "nextAt": 3,
+        "current": 30,
+        "goal": 100,
+        "need": 70
+      }
+    ],
+    "next": {
+      "op": "buy",
+      "text": "先拿风絮，缺治疗，后续雇佣预期+6.1，点亮或升档炎，目标+20.6（炎点亮）",
+      "name": "风絮",
+      "cost": 3,
+      "slot": 2
+    },
+    "notes": [],
+    "offers": [
+      {
+        "name": "随身身份牌",
+        "cost": 1,
+        "score": 2.6,
+        "value": -35.4,
+        "delta": 0,
+        "slot": 1,
+        "why": "无匹配的转职需求，跳过付费装备",
+        "target": null,
+        "defer": "无匹配的转职需求，跳过付费装备"
+      },
+      {
+        "name": "风絮",
+        "cost": 3,
+        "score": 100,
+        "value": 56,
+        "delta": 20.6,
+        "slot": 2,
+        "why": [
+          "缺治疗",
+          "后续雇佣预期+6.1",
+          "点亮或升档炎",
+          "目标+20.6（炎点亮）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 79.7,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {
+          "炎": 10
+        },
+        "hireOutlook": {
+          "known": 4,
+          "includingPurchase": 5,
+          "additional": 3,
+          "possible": {
+            "炎": 16
+          },
+          "bonus": 6.1
+        },
+        "outputFactor": 1.5
+      },
+      {
+        "name": "黑键",
+        "cost": 3,
+        "score": 63.3,
+        "value": 19.3,
+        "delta": -0.5,
+        "slot": 3,
+        "why": [
+          "点亮或升档莱塔尼亚",
+          "目标-0.5（非主线叠层）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 71.1,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {
+          "莱塔尼亚": 6
+        },
+        "outputFactor": 1.6
+      },
+      {
+        "name": "慕斯",
+        "cost": 2,
+        "score": 28.8,
+        "value": -12.2,
+        "delta": -0.2,
+        "slot": 4,
+        "why": [
+          "目标-0.2（非主线叠层）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 57.7,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {},
+        "outputFactor": 1.0
+      },
+      {
+        "name": "凯瑟琳",
+        "cost": 3,
+        "score": 24.7,
+        "value": -19.3,
+        "delta": 0.0,
+        "slot": 5,
+        "why": [
+          "附带装备，按实际转职需求另评"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 36.3,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {},
+        "outputFactor": 1.0
+      },
+      {
+        "name": "锡人",
+        "cost": 3,
+        "score": 15.9,
+        "value": -28.1,
+        "delta": 0.0,
+        "slot": 6,
+        "why": [],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 24.5,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {
+          "投资人": 4
+        },
+        "gain": {},
+        "outputFactor": 1.0
+      }
+    ],
+    "objective": [
+      "炎差1人点亮"
+    ],
+    "protect": [],
+    "budget": {
+      "level": 5,
+      "coins": 16,
+      "reserve": 0,
+      "free": 0
+    },
+    "searchDepth": 3,
+    "goldWeight": 3,
+    "passScore": 0,
+    "focusPicks": [
+      {
+        "name": "风絮",
+        "score": 100,
+        "delta": 20.6,
+        "cost": 3,
+        "value": 56
+      },
+      {
+        "name": "黍",
+        "score": 93.4,
+        "delta": 19.9,
+        "cost": 4,
+        "value": 46.4
+      },
+      {
+        "name": "拜松",
+        "score": 86.7,
+        "delta": 15.7,
+        "cost": 2,
+        "value": 45.7
+      }
+    ],
+    "targets": [
+      {
+        "name": "风絮",
+        "cost": 3,
+        "score": 100,
+        "value": 56,
+        "delta": 20.6,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "后续雇佣预期+6.1",
+          "点亮或升档炎",
+          "目标+20.6（炎点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "黍",
+        "cost": 4,
+        "score": 93.4,
+        "value": 46.4,
+        "delta": 19.9,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "点亮或升档炎",
+          "目标+19.9（炎点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "拜松",
+        "cost": 2,
+        "score": 86.7,
+        "value": 45.7,
+        "delta": 15.7,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "点亮或升档坚守、炎",
+          "目标+15.7（炎点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "华法琳",
+        "cost": 3,
+        "score": 82.5,
+        "value": 38.5,
+        "delta": 0.0,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "叠层核心，优先对准频繁开技的干员",
+          "点亮或升档灵巧",
+          "身前配合仇白"
+        ],
+        "link": "仇白",
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "纯烬艾雅法拉",
+        "cost": 4,
+        "score": 81.2,
+        "value": 34.2,
+        "delta": -0.7,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "点亮或升档莱塔尼亚",
+          "目标-0.7（非主线叠层）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      }
+    ],
+    "equipment": [],
+    "routes": [
+      {
+        "level": 5,
+        "upgrade": 0,
+        "wallet": 16,
+        "net": 21.43,
+        "defer": false,
+        "levelDelta": 0,
+        "new": [],
+        "goals": [
+          "风絮",
+          "黍",
+          "拜松",
+          "华法琳",
+          "纯烬艾雅法拉"
+        ],
+        "fullBudgetBuy": 0.9114,
+        "pair": 0.0,
+        "sixDirect": 0.0
+      },
+      {
+        "level": 6,
+        "upgrade": 6,
+        "wallet": 10,
+        "net": 4.09,
+        "defer": false,
+        "levelDelta": 0,
+        "new": [
+          {
+            "name": "夕",
+            "cost": 4,
+            "score": 93.4,
+            "value": 46.4
+          },
+          {
+            "name": "魔王",
+            "cost": 4,
+            "score": 80.5,
+            "value": 33.5
+          },
+          {
+            "name": "锏",
+            "cost": 4,
+            "score": 74.2,
+            "value": 27.2
+          }
+        ],
+        "goals": [
+          "风絮",
+          "夕",
+          "黍",
+          "拜松",
+          "华法琳"
+        ],
+        "fullBudgetBuy": 0.6884,
+        "pair": 0.0,
+        "sixDirect": 0.85
+      }
+    ]
+  },
+  "莱塔尼亚": {
+    "round": 9,
+    "life": 13,
+    "risk": "临界",
+    "flags": [
+      "信息不全"
+    ],
+    "action": "先拿黑键，点亮或升档莱塔尼亚，目标+18.9（莱塔尼亚点亮）",
+    "income": {
+      "end": [
+        135,
+        148
+      ],
+      "gain": [
+        135,
+        148
+      ],
+      "need": [
+        135,
+        148
+      ],
+      "gap": 351
+    },
+    "focus": [
+      {
+        "name": "莱塔尼亚",
+        "members": 2,
+        "active": false,
+        "nextAt": 3,
+        "current": 30,
+        "goal": 100,
+        "need": 70
+      }
+    ],
+    "next": {
+      "op": "buy",
+      "text": "先拿黑键，点亮或升档莱塔尼亚，目标+18.9（莱塔尼亚点亮）",
+      "name": "黑键",
+      "cost": 3,
+      "slot": 3
+    },
+    "notes": [],
+    "offers": [
+      {
+        "name": "随身身份牌",
+        "cost": 1,
+        "score": 2.6,
+        "value": -35.4,
+        "delta": 0,
+        "slot": 1,
+        "why": "无匹配的转职需求，跳过付费装备",
+        "target": null,
+        "defer": "无匹配的转职需求，跳过付费装备"
+      },
+      {
+        "name": "风絮",
+        "cost": 3,
+        "score": 82.0,
+        "value": 38.0,
+        "delta": -0.7,
+        "slot": 2,
+        "why": [
+          "缺治疗",
+          "后续雇佣预期+6.1",
+          "点亮或升档炎",
+          "目标-0.7（非主线叠层）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 79.7,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {
+          "炎": 10
+        },
+        "hireOutlook": {
+          "known": 4,
+          "includingPurchase": 5,
+          "additional": 3,
+          "possible": {
+            "炎": 16
+          },
+          "bonus": 6.1
+        },
+        "outputFactor": 1.5
+      },
+      {
+        "name": "黑键",
+        "cost": 3,
+        "score": 82.7,
+        "value": 38.7,
+        "delta": 18.9,
+        "slot": 3,
+        "why": [
+          "点亮或升档莱塔尼亚",
+          "目标+18.9（莱塔尼亚点亮）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 71.1,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {
+          "莱塔尼亚": 6
+        },
+        "outputFactor": 1.6
+      },
+      {
+        "name": "慕斯",
+        "cost": 2,
+        "score": 28.8,
+        "value": -12.2,
+        "delta": -0.2,
+        "slot": 4,
+        "why": [
+          "目标-0.2（非主线叠层）"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 57.7,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {},
+        "outputFactor": 1.0
+      },
+      {
+        "name": "凯瑟琳",
+        "cost": 3,
+        "score": 24.7,
+        "value": -19.3,
+        "delta": 0.0,
+        "slot": 5,
+        "why": [
+          "附带装备，按实际转职需求另评"
+        ],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 36.3,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {},
+        "gain": {},
+        "outputFactor": 1.0
+      },
+      {
+        "name": "锡人",
+        "cost": 3,
+        "score": 15.9,
+        "value": -28.1,
+        "delta": 0.0,
+        "slot": 6,
+        "why": [],
+        "use": "可上场",
+        "replace": null,
+        "link": null,
+        "combat": 24.5,
+        "partners": [],
+        "linkDelta": 0.0,
+        "routeDelta": 0.0,
+        "acquire": {
+          "投资人": 4
+        },
+        "gain": {},
+        "outputFactor": 1.0
+      }
+    ],
+    "objective": [
+      "莱塔尼亚差1人点亮"
+    ],
+    "protect": [
+      "地灵",
+      "车尔尼"
+    ],
+    "budget": {
+      "level": 5,
+      "coins": 16,
+      "reserve": 0,
+      "free": 0
+    },
+    "searchDepth": 3,
+    "goldWeight": 3,
+    "passScore": 0,
+    "focusPicks": [
+      {
+        "name": "纯烬艾雅法拉",
+        "score": 100,
+        "delta": 20.8,
+        "cost": 4,
+        "value": 53
+      },
+      {
+        "name": "黑键",
+        "score": 82.7,
+        "delta": 18.9,
+        "cost": 3,
+        "value": 38.7
+      },
+      {
+        "name": "折光",
+        "score": 85.0,
+        "delta": 16.8,
+        "cost": 3,
+        "value": 41.0
+      }
+    ],
+    "targets": [
+      {
+        "name": "纯烬艾雅法拉",
+        "cost": 4,
+        "score": 100,
+        "value": 53,
+        "delta": 20.8,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "点亮或升档莱塔尼亚",
+          "目标+20.8（莱塔尼亚点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "折光",
+        "cost": 3,
+        "score": 85.0,
+        "value": 41.0,
+        "delta": 16.8,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "点亮或升档精准、莱塔尼亚",
+          "目标+16.8（莱塔尼亚点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "黑键",
+        "cost": 3,
+        "score": 82.7,
+        "value": 38.7,
+        "delta": 18.9,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "点亮或升档莱塔尼亚",
+          "目标+18.9（莱塔尼亚点亮）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "华法琳",
+        "cost": 3,
+        "score": 82.5,
+        "value": 38.5,
+        "delta": 0.0,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "叠层核心，优先对准频繁开技的干员",
+          "点亮或升档灵巧",
+          "身前配合仇白"
+        ],
+        "link": "仇白",
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      },
+      {
+        "name": "风絮",
+        "cost": 3,
+        "score": 82.0,
+        "value": 38.0,
+        "delta": -0.7,
+        "use": "可上场",
+        "replace": null,
+        "why": [
+          "缺治疗",
+          "后续雇佣预期+6.1",
+          "点亮或升档炎",
+          "目标-0.7（非主线叠层）"
+        ],
+        "link": null,
+        "linkDelta": 0.0,
+        "routeDelta": 0.0
+      }
+    ],
+    "equipment": [],
+    "routes": [
+      {
+        "level": 5,
+        "upgrade": 0,
+        "wallet": 16,
+        "net": 21.01,
+        "defer": false,
+        "levelDelta": 0,
+        "new": [],
+        "goals": [
+          "纯烬艾雅法拉",
+          "折光",
+          "黑键",
+          "华法琳",
+          "风絮"
+        ],
+        "fullBudgetBuy": 0.94,
+        "pair": 0.0,
+        "sixDirect": 0.0
+      },
+      {
+        "level": 6,
+        "upgrade": 6,
+        "wallet": 10,
+        "net": 3.66,
+        "defer": false,
+        "levelDelta": 0,
+        "new": [
+          {
+            "name": "锏",
+            "cost": 4,
+            "score": 95.7,
+            "value": 48.7
+          },
+          {
+            "name": "魔王",
+            "cost": 4,
+            "score": 80.5,
+            "value": 33.5
+          },
+          {
+            "name": "夕",
+            "cost": 4,
+            "score": 72.1,
+            "value": 25.1
+          }
+        ],
+        "goals": [
+          "纯烬艾雅法拉",
+          "锏",
+          "折光",
+          "黑键",
+          "华法琳"
+        ],
+        "fullBudgetBuy": 0.6778,
+        "pair": 0.0,
+        "sixDirect": 0.85
+      }
+    ],
+    "closeChoices": [
+      {
+        "option": "黑键",
+        "value": 38.7
+      },
+      {
+        "option": "风絮",
+        "value": 38.0
+      }
+    ]
+  }
+}

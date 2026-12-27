@@ -1,0 +1,1007 @@
+{
+  "seed": 41635,
+  "perCase": 2500,
+  "trainShops": 20000,
+  "testShops": 20000,
+  "checkShops": 10000,
+  "combatLimit": 1.0,
+  "training": [
+    {
+      "weights": [
+        0,
+        0,
+        0
+      ],
+      "layers": 0.5345,
+      "combat": 37.96542,
+      "downside": 0.0,
+      "activation": 0.0601,
+      "spent": 2.08125,
+      "changed": 0.0
+    },
+    {
+      "weights": [
+        8,
+        4,
+        3
+      ],
+      "layers": 0.66685,
+      "combat": 38.35453,
+      "downside": 0.50897,
+      "activation": 0.07,
+      "spent": 2.08045,
+      "changed": 0.0479
+    },
+    {
+      "weights": [
+        12,
+        6,
+        5
+      ],
+      "layers": 0.73015,
+      "combat": 37.90856,
+      "downside": 1.13779,
+      "activation": 0.0737,
+      "spent": 2.0729,
+      "changed": 0.0755
+    },
+    {
+      "weights": [
+        16,
+        8,
+        0
+      ],
+      "layers": 0.8026,
+      "combat": 38.34786,
+      "downside": 0.6606,
+      "activation": 0.07575,
+      "spent": 2.1041,
+      "changed": 0.06665
+    },
+    {
+      "weights": [
+        16,
+        8,
+        7
+      ],
+      "layers": 0.81635,
+      "combat": 37.89204,
+      "downside": 1.27983,
+      "activation": 0.07695,
+      "spent": 2.0647,
+      "changed": 0.09135
+    },
+    {
+      "weights": [
+        20,
+        10,
+        7
+      ],
+      "layers": 0.84945,
+      "combat": 37.92821,
+      "downside": 1.38516,
+      "activation": 0.0796,
+      "spent": 2.065,
+      "changed": 0.1006
+    },
+    {
+      "weights": [
+        20,
+        6,
+        11
+      ],
+      "layers": 0.84395,
+      "combat": 37.76008,
+      "downside": 1.52761,
+      "activation": 0.0764,
+      "spent": 2.05415,
+      "changed": 0.1068
+    },
+    {
+      "weights": [
+        24,
+        12,
+        9
+      ],
+      "layers": 0.87035,
+      "combat": 37.89094,
+      "downside": 1.57792,
+      "activation": 0.0827,
+      "spent": 2.05705,
+      "changed": 0.1149
+    },
+    {
+      "weights": [
+        28,
+        14,
+        12
+      ],
+      "layers": 0.883,
+      "combat": 37.84319,
+      "downside": 1.71012,
+      "activation": 0.0837,
+      "spent": 2.0565,
+      "changed": 0.12445
+    },
+    {
+      "weights": [
+        32,
+        16,
+        15
+      ],
+      "layers": 0.8936,
+      "combat": 37.57158,
+      "downside": 2.0871,
+      "activation": 0.08515,
+      "spent": 2.04175,
+      "changed": 0.141
+    },
+    {
+      "weights": [
+        40,
+        20,
+        18
+      ],
+      "layers": 0.9224,
+      "combat": 37.62019,
+      "downside": 2.45171,
+      "activation": 0.08745,
+      "spent": 2.04215,
+      "changed": 0.1682
+    },
+    {
+      "weights": [
+        20,
+        12,
+        7
+      ],
+      "layers": 0.85375,
+      "combat": 37.96352,
+      "downside": 1.39213,
+      "activation": 0.08145,
+      "spent": 2.06515,
+      "changed": 0.1024
+    },
+    {
+      "weights": [
+        22,
+        11,
+        8
+      ],
+      "layers": 0.86095,
+      "combat": 37.89836,
+      "downside": 1.5318,
+      "activation": 0.08145,
+      "spent": 2.05775,
+      "changed": 0.11065
+    },
+    {
+      "weights": [
+        22,
+        12,
+        7
+      ],
+      "layers": 0.8618,
+      "combat": 38.0192,
+      "downside": 1.42641,
+      "activation": 0.0822,
+      "spent": 2.0685,
+      "changed": 0.10625
+    },
+    {
+      "weights": [
+        24,
+        12,
+        5
+      ],
+      "layers": 0.86645,
+      "combat": 38.04345,
+      "downside": 1.38759,
+      "activation": 0.0824,
+      "spent": 2.0693,
+      "changed": 0.1045
+    },
+    {
+      "weights": [
+        28,
+        14,
+        5
+      ],
+      "layers": 0.8788,
+      "combat": 38.01424,
+      "downside": 1.46305,
+      "activation": 0.08355,
+      "spent": 2.07,
+      "changed": 0.11015
+    },
+    {
+      "weights": [
+        28,
+        10,
+        3
+      ],
+      "layers": 0.87215,
+      "combat": 38.37014,
+      "downside": 1.02131,
+      "activation": 0.0812,
+      "spent": 2.0939,
+      "changed": 0.0968
+    },
+    {
+      "weights": [
+        32,
+        16,
+        5
+      ],
+      "layers": 0.88875,
+      "combat": 38.03357,
+      "downside": 1.54196,
+      "activation": 0.08515,
+      "spent": 2.0761,
+      "changed": 0.11705
+    },
+    {
+      "weights": [
+        36,
+        18,
+        5
+      ],
+      "layers": 0.89625,
+      "combat": 38.16992,
+      "downside": 1.65232,
+      "activation": 0.086,
+      "spent": 2.0948,
+      "changed": 0.1264
+    },
+    {
+      "weights": [
+        40,
+        20,
+        5
+      ],
+      "layers": 0.91625,
+      "combat": 38.19259,
+      "downside": 1.73707,
+      "activation": 0.08745,
+      "spent": 2.101,
+      "changed": 0.1335
+    },
+    {
+      "weights": [
+        32,
+        16,
+        3
+      ],
+      "layers": 0.8878,
+      "combat": 38.40611,
+      "downside": 1.13106,
+      "activation": 0.085,
+      "spent": 2.09965,
+      "changed": 0.1073
+    },
+    {
+      "weights": [
+        36,
+        18,
+        3
+      ],
+      "layers": 0.89515,
+      "combat": 38.55584,
+      "downside": 1.23779,
+      "activation": 0.086,
+      "spent": 2.11845,
+      "changed": 0.11685
+    },
+    {
+      "weights": [
+        40,
+        20,
+        3
+      ],
+      "layers": 0.9147,
+      "combat": 38.58613,
+      "downside": 1.31492,
+      "activation": 0.08745,
+      "spent": 2.1243,
+      "changed": 0.1237
+    },
+    {
+      "weights": [
+        16,
+        12,
+        1
+      ],
+      "layers": 0.818,
+      "combat": 38.36549,
+      "downside": 0.76813,
+      "activation": 0.0803,
+      "spent": 2.09045,
+      "changed": 0.07625
+    },
+    {
+      "weights": [
+        16,
+        16,
+        1
+      ],
+      "layers": 0.8232,
+      "combat": 38.44116,
+      "downside": 0.77412,
+      "activation": 0.0836,
+      "spent": 2.0901,
+      "changed": 0.07955
+    },
+    {
+      "weights": [
+        16,
+        20,
+        1
+      ],
+      "layers": 0.82305,
+      "combat": 38.45826,
+      "downside": 0.78516,
+      "activation": 0.08535,
+      "spent": 2.0888,
+      "changed": 0.0817
+    },
+    {
+      "weights": [
+        18,
+        18,
+        1
+      ],
+      "layers": 0.8455,
+      "combat": 38.45385,
+      "downside": 0.8487,
+      "activation": 0.0848,
+      "spent": 2.0878,
+      "changed": 0.08555
+    },
+    {
+      "weights": [
+        14,
+        22,
+        1
+      ],
+      "layers": 0.77885,
+      "combat": 38.47478,
+      "downside": 0.75244,
+      "activation": 0.0858,
+      "spent": 2.09405,
+      "changed": 0.0748
+    },
+    {
+      "weights": [
+        16,
+        18,
+        2
+      ],
+      "layers": 0.82555,
+      "combat": 38.44985,
+      "downside": 0.80611,
+      "activation": 0.0846,
+      "spent": 2.0899,
+      "changed": 0.08275
+    },
+    {
+      "weights": [
+        20,
+        15,
+        1
+      ],
+      "layers": 0.85275,
+      "combat": 38.4177,
+      "downside": 0.86699,
+      "activation": 0.0836,
+      "spent": 2.0911,
+      "changed": 0.0858
+    },
+    {
+      "weights": [
+        16,
+        12,
+        2
+      ],
+      "layers": 0.8189,
+      "combat": 38.35981,
+      "downside": 0.79687,
+      "activation": 0.0803,
+      "spent": 2.09085,
+      "changed": 0.07845
+    },
+    {
+      "weights": [
+        16,
+        18,
+        1
+      ],
+      "layers": 0.8243,
+      "combat": 38.45676,
+      "downside": 0.77615,
+      "activation": 0.08425,
+      "spent": 2.0895,
+      "changed": 0.0802
+    },
+    {
+      "weights": [
+        18,
+        16,
+        2
+      ],
+      "layers": 0.85075,
+      "combat": 38.44032,
+      "downside": 0.86703,
+      "activation": 0.0837,
+      "spent": 2.089,
+      "changed": 0.0866
+    },
+    {
+      "weights": [
+        12,
+        24,
+        1
+      ],
+      "layers": 0.75955,
+      "combat": 38.52091,
+      "downside": 0.72517,
+      "activation": 0.0872,
+      "spent": 2.09435,
+      "changed": 0.07445
+    },
+    {
+      "weights": [
+        12,
+        22,
+        2
+      ],
+      "layers": 0.7573,
+      "combat": 38.49494,
+      "downside": 0.73693,
+      "activation": 0.0857,
+      "spent": 2.09575,
+      "changed": 0.0751
+    },
+    {
+      "weights": [
+        12,
+        18,
+        3
+      ],
+      "layers": 0.75555,
+      "combat": 38.48822,
+      "downside": 0.75066,
+      "activation": 0.08435,
+      "spent": 2.09465,
+      "changed": 0.0761
+    },
+    {
+      "weights": [
+        15,
+        22,
+        1
+      ],
+      "layers": 0.7891,
+      "combat": 38.44392,
+      "downside": 0.78671,
+      "activation": 0.0858,
+      "spent": 2.0911,
+      "changed": 0.07645
+    }
+  ],
+  "selected": [
+    20,
+    15,
+    1
+  ],
+  "validation": [
+    {
+      "weights": [
+        0,
+        0,
+        0
+      ],
+      "layers": 0.71975,
+      "combat": 46.90312,
+      "downside": 0.0,
+      "activation": 0.02875,
+      "spent": 2.4075,
+      "changed": 0.0
+    },
+    {
+      "weights": [
+        8,
+        4,
+        3
+      ],
+      "layers": 0.81585,
+      "combat": 46.72895,
+      "downside": 0.59945,
+      "activation": 0.0372,
+      "spent": 2.4002,
+      "changed": 0.03465
+    },
+    {
+      "weights": [
+        12,
+        6,
+        5
+      ],
+      "layers": 0.8651,
+      "combat": 46.55248,
+      "downside": 0.97601,
+      "activation": 0.0403,
+      "spent": 2.41055,
+      "changed": 0.0565
+    },
+    {
+      "weights": [
+        16,
+        8,
+        0
+      ],
+      "layers": 0.88875,
+      "combat": 47.02779,
+      "downside": 0.53377,
+      "activation": 0.0425,
+      "spent": 2.4516,
+      "changed": 0.0438
+    },
+    {
+      "weights": [
+        16,
+        8,
+        7
+      ],
+      "layers": 0.8916,
+      "combat": 46.48422,
+      "downside": 1.28629,
+      "activation": 0.0425,
+      "spent": 2.41585,
+      "changed": 0.07395
+    },
+    {
+      "weights": [
+        20,
+        10,
+        7
+      ],
+      "layers": 0.9248,
+      "combat": 46.72183,
+      "downside": 1.40749,
+      "activation": 0.04535,
+      "spent": 2.43755,
+      "changed": 0.08675
+    },
+    {
+      "weights": [
+        20,
+        6,
+        11
+      ],
+      "layers": 0.90775,
+      "combat": 46.69148,
+      "downside": 1.48127,
+      "activation": 0.04175,
+      "spent": 2.43035,
+      "changed": 0.09385
+    },
+    {
+      "weights": [
+        24,
+        12,
+        9
+      ],
+      "layers": 0.94985,
+      "combat": 46.78661,
+      "downside": 1.60245,
+      "activation": 0.0476,
+      "spent": 2.45045,
+      "changed": 0.1033
+    },
+    {
+      "weights": [
+        28,
+        14,
+        12
+      ],
+      "layers": 0.97395,
+      "combat": 46.61909,
+      "downside": 1.89391,
+      "activation": 0.0499,
+      "spent": 2.4422,
+      "changed": 0.1208
+    },
+    {
+      "weights": [
+        32,
+        16,
+        15
+      ],
+      "layers": 1.0026,
+      "combat": 46.48576,
+      "downside": 2.26348,
+      "activation": 0.0552,
+      "spent": 2.4351,
+      "changed": 0.14565
+    },
+    {
+      "weights": [
+        40,
+        20,
+        18
+      ],
+      "layers": 1.0343,
+      "combat": 45.7773,
+      "downside": 3.16617,
+      "activation": 0.0572,
+      "spent": 2.41825,
+      "changed": 0.1771
+    },
+    {
+      "weights": [
+        20,
+        12,
+        7
+      ],
+      "layers": 0.93575,
+      "combat": 46.70757,
+      "downside": 1.43814,
+      "activation": 0.0473,
+      "spent": 2.43765,
+      "changed": 0.0886
+    },
+    {
+      "weights": [
+        22,
+        11,
+        8
+      ],
+      "layers": 0.9393,
+      "combat": 46.7356,
+      "downside": 1.53005,
+      "activation": 0.0464,
+      "spent": 2.4459,
+      "changed": 0.09705
+    },
+    {
+      "weights": [
+        22,
+        12,
+        7
+      ],
+      "layers": 0.94485,
+      "combat": 46.71558,
+      "downside": 1.52081,
+      "activation": 0.0474,
+      "spent": 2.4462,
+      "changed": 0.0949
+    },
+    {
+      "weights": [
+        24,
+        12,
+        5
+      ],
+      "layers": 0.94945,
+      "combat": 46.86314,
+      "downside": 1.43222,
+      "activation": 0.0476,
+      "spent": 2.45655,
+      "changed": 0.0916
+    },
+    {
+      "weights": [
+        28,
+        14,
+        5
+      ],
+      "layers": 0.97,
+      "combat": 46.80083,
+      "downside": 1.54287,
+      "activation": 0.0499,
+      "spent": 2.4561,
+      "changed": 0.0975
+    },
+    {
+      "weights": [
+        28,
+        10,
+        3
+      ],
+      "layers": 0.94945,
+      "combat": 46.93638,
+      "downside": 1.31299,
+      "activation": 0.0461,
+      "spent": 2.46405,
+      "changed": 0.0863
+    },
+    {
+      "weights": [
+        32,
+        16,
+        5
+      ],
+      "layers": 0.99665,
+      "combat": 46.83382,
+      "downside": 1.69333,
+      "activation": 0.0548,
+      "spent": 2.46935,
+      "changed": 0.1079
+    },
+    {
+      "weights": [
+        36,
+        18,
+        5
+      ],
+      "layers": 1.01525,
+      "combat": 46.79105,
+      "downside": 1.80699,
+      "activation": 0.0558,
+      "spent": 2.47735,
+      "changed": 0.11625
+    },
+    {
+      "weights": [
+        40,
+        20,
+        5
+      ],
+      "layers": 1.02755,
+      "combat": 46.74406,
+      "downside": 1.937,
+      "activation": 0.0567,
+      "spent": 2.48015,
+      "changed": 0.1222
+    },
+    {
+      "weights": [
+        32,
+        16,
+        3
+      ],
+      "layers": 0.99635,
+      "combat": 46.96682,
+      "downside": 1.50887,
+      "activation": 0.0547,
+      "spent": 2.4773,
+      "changed": 0.0999
+    },
+    {
+      "weights": [
+        36,
+        18,
+        3
+      ],
+      "layers": 1.0141,
+      "combat": 46.94061,
+      "downside": 1.61689,
+      "activation": 0.0558,
+      "spent": 2.48485,
+      "changed": 0.10835
+    },
+    {
+      "weights": [
+        40,
+        20,
+        3
+      ],
+      "layers": 1.029,
+      "combat": 46.8842,
+      "downside": 1.7559,
+      "activation": 0.0567,
+      "spent": 2.48835,
+      "changed": 0.1149
+    },
+    {
+      "weights": [
+        16,
+        12,
+        1
+      ],
+      "layers": 0.91325,
+      "combat": 46.88738,
+      "downside": 0.77925,
+      "activation": 0.0467,
+      "spent": 2.45015,
+      "changed": 0.0531
+    },
+    {
+      "weights": [
+        16,
+        16,
+        1
+      ],
+      "layers": 0.9317,
+      "combat": 46.89394,
+      "downside": 0.81995,
+      "activation": 0.0501,
+      "spent": 2.45015,
+      "changed": 0.0564
+    },
+    {
+      "weights": [
+        16,
+        20,
+        1
+      ],
+      "layers": 0.94455,
+      "combat": 46.84075,
+      "downside": 0.8818,
+      "activation": 0.0525,
+      "spent": 2.45005,
+      "changed": 0.05875
+    },
+    {
+      "weights": [
+        18,
+        18,
+        1
+      ],
+      "layers": 0.9444,
+      "combat": 47.01517,
+      "downside": 0.90032,
+      "activation": 0.05175,
+      "spent": 2.45825,
+      "changed": 0.0628
+    },
+    {
+      "weights": [
+        14,
+        22,
+        1
+      ],
+      "layers": 0.9446,
+      "combat": 46.80179,
+      "downside": 0.80219,
+      "activation": 0.053,
+      "spent": 2.4432,
+      "changed": 0.0546
+    },
+    {
+      "weights": [
+        16,
+        18,
+        2
+      ],
+      "layers": 0.9363,
+      "combat": 46.84081,
+      "downside": 0.89624,
+      "activation": 0.0512,
+      "spent": 2.44765,
+      "changed": 0.06005
+    },
+    {
+      "weights": [
+        20,
+        15,
+        1
+      ],
+      "layers": 0.94525,
+      "combat": 47.06543,
+      "downside": 0.9347,
+      "activation": 0.04985,
+      "spent": 2.4657,
+      "changed": 0.066
+    },
+    {
+      "weights": [
+        16,
+        12,
+        2
+      ],
+      "layers": 0.9119,
+      "combat": 46.85182,
+      "downside": 0.83643,
+      "activation": 0.0467,
+      "spent": 2.44795,
+      "changed": 0.0557
+    },
+    {
+      "weights": [
+        16,
+        18,
+        1
+      ],
+      "layers": 0.93765,
+      "combat": 46.87637,
+      "downside": 0.83907,
+      "activation": 0.0512,
+      "spent": 2.44985,
+      "changed": 0.05745
+    },
+    {
+      "weights": [
+        18,
+        16,
+        2
+      ],
+      "layers": 0.93595,
+      "combat": 46.99286,
+      "downside": 0.94177,
+      "activation": 0.05015,
+      "spent": 2.4572,
+      "changed": 0.06435
+    },
+    {
+      "weights": [
+        12,
+        24,
+        1
+      ],
+      "layers": 0.94005,
+      "combat": 46.787,
+      "downside": 0.77507,
+      "activation": 0.05375,
+      "spent": 2.44005,
+      "changed": 0.05265
+    },
+    {
+      "weights": [
+        12,
+        22,
+        2
+      ],
+      "layers": 0.9384,
+      "combat": 46.75704,
+      "downside": 0.824,
+      "activation": 0.053,
+      "spent": 2.43825,
+      "changed": 0.055
+    },
+    {
+      "weights": [
+        12,
+        18,
+        3
+      ],
+      "layers": 0.92655,
+      "combat": 46.74361,
+      "downside": 0.88119,
+      "activation": 0.0508,
+      "spent": 2.42475,
+      "changed": 0.05855
+    },
+    {
+      "weights": [
+        15,
+        22,
+        1
+      ],
+      "layers": 0.94705,
+      "combat": 46.7554,
+      "downside": 0.85286,
+      "activation": 0.053,
+      "spent": 2.44345,
+      "changed": 0.0565
+    }
+  ],
+  "check": [
+    {
+      "weights": [
+        0,
+        0,
+        0
+      ],
+      "layers": 1.2977,
+      "combat": 44.466,
+      "downside": 0.0,
+      "activation": 0.0352,
+      "spent": 2.1668,
+      "changed": 0.0
+    },
+    {
+      "weights": [
+        20,
+        15,
+        1
+      ],
+      "layers": 1.5453,
+      "combat": 45.19999,
+      "downside": 0.89417,
+      "activation": 0.0658,
+      "spent": 2.244,
+      "changed": 0.0672
+    }
+  ]
+}

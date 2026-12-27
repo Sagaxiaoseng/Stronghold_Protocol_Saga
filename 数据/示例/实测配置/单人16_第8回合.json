@@ -1,0 +1,179 @@
+{
+  "bans": [
+    "乌萨斯",
+    "萨尔贡",
+    "莱塔尼亚",
+    "伊比利亚",
+    "阿戈尔",
+    "助力",
+    "远见",
+    "奇迹",
+    "突袭",
+    "聚合"
+  ],
+  "custom": {
+    "赤刃明霄陈": 5,
+    "莫菲丝": 5,
+    "维什戴尔": 6,
+    "新约能天使": 6
+  },
+  "protocol": "小贾斯汀",
+  "map": "m03",
+  "mode": "个人20",
+  "types": [
+    "飞行",
+    "复苏"
+  ],
+  "route": "四合院",
+  "layers": {
+    "精准": 16,
+    "奇迹": 11,
+    "灵巧": 21,
+    "炎": 12,
+    "谢拉格": 5
+  },
+  "roster": [
+    {
+      "name": "灰喉",
+      "uid": 1,
+      "elite": true,
+      "pos": [
+        3,
+        2
+      ],
+      "facing": "右",
+      "equipment": [
+        "动能单手弩"
+      ]
+    },
+    {
+      "name": "雪猎",
+      "uid": 2,
+      "elite": false,
+      "pos": [
+        2,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "水灯心",
+      "uid": 3,
+      "elite": false,
+      "pos": [
+        5,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "华法琳",
+      "uid": 4,
+      "elite": false,
+      "pos": [
+        4,
+        2
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "安洁莉娜",
+      "uid": 5,
+      "elite": false,
+      "pos": [
+        4,
+        3
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "云迹",
+      "uid": 6,
+      "elite": false,
+      "pos": [
+        5,
+        4
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "仇白",
+      "uid": 7,
+      "elite": false,
+      "pos": [
+        4,
+        1
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "铃兰",
+      "uid": 8,
+      "elite": false,
+      "pos": [
+        3,
+        1
+      ],
+      "facing": "右"
+    },
+    {
+      "name": "野鬃",
+      "uid": 9,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "角峰",
+      "uid": 10,
+      "elite": false,
+      "pos": null
+    },
+    {
+      "name": "镜匠",
+      "uid": 11,
+      "elite": false,
+      "pos": null,
+      "equipment": [
+        "坚守盾牌"
+      ]
+    },
+    {
+      "name": "华法琳",
+      "uid": 12,
+      "elite": false,
+      "pos": null
+    }
+  ],
+  "life": 23,
+  "store": [
+    "蜂鸣器",
+    "安洁莉娜",
+    "蛇屠箱",
+    "瑕光",
+    "伊桑",
+    "耶拉"
+  ],
+  "hires": 0,
+  "brief": true,
+  "bondGoals": {
+    "精准": null,
+    "灵巧": null
+  },
+  "round": 8,
+  "level": 4,
+  "coins": 17,
+  "upgradeCost": 9,
+  "active": {
+    "灵巧": 4,
+    "聚合": 2,
+    "奇迹": 2,
+    "精准": 2,
+    "独行": 1
+  },
+  "opened": [
+    [
+      2,
+      2
+    ]
+  ]
+}

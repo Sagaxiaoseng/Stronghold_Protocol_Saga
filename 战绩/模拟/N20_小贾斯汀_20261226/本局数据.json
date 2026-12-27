@@ -1,0 +1,8260 @@
+{
+ "seed": 20261226,
+ "mode": "个人20",
+ "protocol": "小贾斯汀",
+ "stage": "m06",
+ "tiles": "###^m._ ##^=m=_ #^==m=_ .......",
+ "paths": {
+  "上": [
+   [
+    8,
+    4
+   ],
+   [
+    7,
+    4
+   ],
+   [
+    6,
+    4
+   ],
+   [
+    5,
+    4
+   ],
+   [
+    5,
+    3
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "下": [
+   [
+    8,
+    1
+   ],
+   [
+    7,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    1
+   ]
+  ]
+ },
+ "coreBans": [
+  "谢拉格",
+  "维多利亚",
+  "叙拉古",
+  "炎",
+  "阿戈尔"
+ ],
+ "extraBans": [
+  "奥术",
+  "坚守",
+  "不屈",
+  "奇迹",
+  "灵巧"
+ ],
+ "custom": {
+  "阿斯卡纶": 5,
+  "早露": 5,
+  "维什戴尔": 6,
+  "提丰": 6
+ },
+ "training": [
+  "元素",
+  "致命"
+ ],
+ "startLife": 23,
+ "result": "R11 生命耗尽",
+ "nBoards": 1733,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "特异",
+   "wave": "01",
+   "groups": [
+    {
+     "id": "enemy_1007_slime",
+     "name": "源石虫",
+     "count": 2,
+     "first": 3,
+     "spacing": 5,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "fixed",
+     "hp": 660,
+     "atk": 143,
+     "defense": 0,
+     "res": 0
+    },
+    {
+     "id": "enemy_1116_liprr",
+     "name": "普通囚犯",
+     "count": 2,
+     "first": 12,
+     "spacing": 3.0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 6600,
+     "atk": 308,
+     "defense": 60,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 1,
+    "effect": "攻坚装备XIV",
+    "hp": 1.2,
+    "atk": 1.1,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 2,
+   "price": 8,
+   "maxBoard": 8,
+   "rolls": 1,
+   "moneyIn": 9,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 23,
+   "hpOut": 21,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 4,
+     "balance": 4
+    },
+    {
+     "action": "私募基金",
+     "delta": 5,
+     "balance": 9,
+     "nextReady": 6
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 9,
+     "page": [
+      "艾丝黛尔",
+      "夏栎",
+      "地灵",
+      "坚守盾牌"
+     ],
+     "costs": [
+      2,
+      2,
+      2,
+      1
+     ],
+     "lv": 1,
+     "stock": {
+      "艾丝黛尔": 12,
+      "夏栎": 12,
+      "地灵": 12
+     },
+     "own": {}
+    },
+    {
+     "action": "升至2本",
+     "delta": -5,
+     "balance": 4
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 3,
+     "page": [
+      "真理",
+      "波登可",
+      "折光",
+      "灰喉",
+      "简易通讯机"
+     ],
+     "costs": [
+      1,
+      3,
+      3,
+      2,
+      2
+     ],
+     "lv": 2,
+     "stock": {
+      "真理": 14,
+      "波登可": 14,
+      "折光": 14,
+      "灰喉": 12
+     },
+     "own": {}
+    },
+    {
+     "action": "买 灰喉",
+     "delta": -2,
+     "balance": 1,
+     "slot": 4
+    },
+    {
+     "action": "入队 灰喉#1",
+     "delta": 0,
+     "balance": 1
+    },
+    {
+     "action": "买 真理",
+     "delta": -1,
+     "balance": 0,
+     "slot": 1
+    },
+    {
+     "action": "入队 真理#2",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 -→42右、真理#2 -→41右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {},
+   "before": {},
+   "start": {
+    "精准": 2
+   },
+   "gains": [
+    {
+     "phase": "获得",
+     "source": "灰喉#1",
+     "add": {
+      "精准": 2
+     }
+    }
+   ],
+   "delta": {
+    "精准": 2
+   },
+   "total": {
+    "精准": 2
+   },
+   "effective": 0,
+   "verdict": "临界",
+   "flags": [
+    "下路缺阻挡"
+   ],
+   "battle": {
+    "seconds": 22.75,
+    "limit": 45,
+    "loss": 2,
+    "timeout": 0,
+    "leaks": 2,
+    "killed": 2,
+    "cleared": 0,
+    "total": 4,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 3918,
+      "heal": 0,
+      "casts": 0,
+      "near": 2,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "2": {
+      "name": "真理",
+      "damage": 1817,
+      "heal": 0,
+      "casts": 0,
+      "near": 2,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "源石虫",
+      "time": 3,
+      "gate": "下",
+      "state": "击倒",
+      "end": 5.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "源石虫",
+      "time": 8,
+      "gate": "下",
+      "state": "击倒",
+      "end": 10.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "普通囚犯",
+      "time": 12.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 20.5,
+      "hpLeft": 3381
+     },
+     {
+      "name": "普通囚犯",
+      "time": 15.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 22.5,
+      "hpLeft": 5403
+     }
+    ]
+   },
+   "note": "基金摇出 5，升二本后刷新。灰喉和真理正好用完 3 费，灰喉先存 2 层精准。没有前排，两名普通囚犯进了蓝门。",
+   "positionTest": {
+    "board": "1/42 2/41",
+    "initial": "灰喉/42 真理/41",
+    "tested": 29,
+    "originalLoss": 2,
+    "originalLayers": 0,
+    "selectedLoss": 2,
+    "selectedLayers": 0
+   }
+  },
+  {
+   "round": 2,
+   "kind": "元素",
+   "wave": "02",
+   "groups": [
+    {
+     "id": "enemy_1305_mhslim",
+     "name": "灼热源石虫",
+     "count": 5,
+     "first": 3,
+     "spacing": 3.0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 1728,
+     "atk": 61,
+     "defense": 0,
+     "res": 0
+    },
+    {
+     "id": "enemy_1305_mhslim",
+     "name": "灼热源石虫",
+     "count": 5,
+     "first": 15,
+     "spacing": 4.2,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 1728,
+     "atk": 61,
+     "defense": 0,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 2,
+    "effect": "攻坚装备XIV",
+    "hp": 1.44,
+    "atk": 1.21,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 2,
+   "price": 7,
+   "maxBoard": 8,
+   "rolls": 2,
+   "moneyIn": 5,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 21,
+   "hpOut": 21,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 5,
+     "balance": 5
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 5,
+     "page": [
+      "真理",
+      "蓝毒",
+      "蓝毒",
+      "莎草",
+      "不屈弹射器"
+     ],
+     "costs": [
+      1,
+      3,
+      3,
+      3,
+      1
+     ],
+     "lv": 2,
+     "stock": {
+      "真理": 13,
+      "蓝毒": 14,
+      "莎草": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1
+     }
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 4,
+     "page": [
+      "夏栎",
+      "泡泡",
+      "蓝毒",
+      "铸铁",
+      "雪祀之衣"
+     ],
+     "costs": [
+      2,
+      3,
+      3,
+      3,
+      1
+     ],
+     "lv": 2,
+     "stock": {
+      "夏栎": 12,
+      "泡泡": 14,
+      "蓝毒": 14,
+      "铸铁": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1
+     }
+    },
+    {
+     "action": "买 泡泡",
+     "delta": -3,
+     "balance": 1,
+     "slot": 2
+    },
+    {
+     "action": "入队 泡泡#3",
+     "delta": 0,
+     "balance": 1
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 0,
+     "page": [
+      "星源",
+      "泡泡",
+      "深靛",
+      "真理",
+      "简易通讯机"
+     ],
+     "costs": [
+      3,
+      3,
+      2,
+      1,
+      2
+     ],
+     "lv": 2,
+     "stock": {
+      "星源": 14,
+      "泡泡": 13,
+      "深靛": 12,
+      "真理": 13
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1
+     }
+    },
+    {
+     "action": "布阵 泡泡#3 -→51右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {},
+   "before": {
+    "精准": 2
+   },
+   "start": {
+    "精准": 2
+   },
+   "gains": [],
+   "delta": {},
+   "total": {
+    "精准": 2
+   },
+   "effective": 0,
+   "verdict": "临界",
+   "flags": [
+    "元素机制"
+   ],
+   "battle": {
+    "seconds": 34.5,
+    "limit": 45,
+    "loss": 0,
+    "timeout": 0,
+    "leaks": 0,
+    "killed": 10,
+    "cleared": 0,
+    "total": 10,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 12500,
+      "heal": 0,
+      "casts": 1,
+      "near": 10,
+      "kills": 10,
+      "alive": true,
+      "deaths": 0
+     },
+     "2": {
+      "name": "真理",
+      "damage": 4089,
+      "heal": 0,
+      "casts": 0,
+      "near": 9,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "3": {
+      "name": "泡泡",
+      "damage": 691,
+      "heal": 0,
+      "casts": 0,
+      "near": 2,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "灼热源石虫",
+      "time": 3.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 6.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 6.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 9.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 9.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 12.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 12.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 15.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 15.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 19.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 15.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 20.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 19.2,
+      "gate": "下",
+      "state": "击倒",
+      "end": 23.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 23.4,
+      "gate": "下",
+      "state": "击倒",
+      "end": 26.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 27.6,
+      "gate": "下",
+      "state": "击倒",
+      "end": 31.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼热源石虫",
+      "time": 31.8,
+      "gate": "下",
+      "state": "击倒",
+      "end": 34.25,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "首店放过蓝毒对子，刷新买泡泡堵住 (5,1)。尾费再刷一次，没出现值得冻结的目标。这轮 10 只灼热源石虫全清。",
+   "positionTest": {
+    "board": "1/42 2/41 3/51",
+    "initial": "灰喉/42 真理/41 泡泡/51",
+    "tested": 31,
+    "originalLoss": 0,
+    "originalLayers": 0,
+    "selectedLoss": 0,
+    "selectedLayers": 0
+   }
+  },
+  {
+   "round": 3,
+   "kind": "致命",
+   "wave": "03",
+   "groups": [
+    {
+     "id": "enemy_1381_winman",
+     "name": "访问团新兵",
+     "count": 5,
+     "first": 6,
+     "spacing": 10.0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 8352,
+     "atk": 363,
+     "defense": 100,
+     "res": 0
+    },
+    {
+     "id": "enemy_1385_winbom",
+     "name": "“喷射罐”",
+     "count": 1,
+     "first": 18,
+     "spacing": 0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 14400,
+     "atk": 484,
+     "defense": 350,
+     "res": 50
+    },
+    {
+     "id": "enemy_1005_yokai",
+     "name": "妖怪",
+     "count": 1,
+     "first": 12,
+     "spacing": 0,
+     "route": -1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "赏",
+     "hp": 1152,
+     "atk": 0,
+     "defense": 50,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 3,
+    "effect": "无新增",
+    "hp": 1.44,
+    "atk": 1.21,
+    "seconds": 300
+   },
+   "event": {
+    "event": "悬赏",
+    "options": [
+     {
+      "name": "无胄盟清扫小队",
+      "risk": 57,
+      "gold": 2,
+      "rounds": 2
+     },
+     {
+      "name": "圣堂剑士",
+      "risk": 51,
+      "gold": 2,
+      "rounds": 2
+     },
+     {
+      "name": "妖怪",
+      "risk": 17,
+      "gold": 1,
+      "rounds": 2
+     }
+    ],
+    "pick": 3
+   },
+   "level": 2,
+   "price": 6,
+   "maxBoard": 8,
+   "rolls": 2,
+   "moneyIn": 6,
+   "unused": 0,
+   "reward": 1,
+   "pending": 3,
+   "hpIn": 21,
+   "hpOut": 19,
+   "logs": [
+    {
+     "action": "悬赏选 妖怪",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "基础收入",
+     "delta": 6,
+     "balance": 6
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 6,
+     "page": [
+      "波登可",
+      "泡泡",
+      "蓝毒",
+      "砾",
+      "见钱眼开玩偶"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      1
+     ],
+     "lv": 2,
+     "stock": {
+      "波登可": 14,
+      "泡泡": 13,
+      "蓝毒": 14,
+      "砾": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1
+     }
+    },
+    {
+     "action": "买 见钱眼开玩偶",
+     "delta": -1,
+     "balance": 5,
+     "slot": 5
+    },
+    {
+     "action": "入包 见钱眼开玩偶",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "使用 见钱眼开玩偶",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 4,
+     "page": [
+      "砾",
+      "铸铁",
+      "铸铁",
+      "艾丝黛尔",
+      "聚合急救箱"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "lv": 2,
+     "stock": {
+      "砾": 14,
+      "铸铁": 14,
+      "艾丝黛尔": 12
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1
+     }
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 3,
+     "page": [
+      "渡桥",
+      "夏栎",
+      "地灵",
+      "灰喉",
+      "维式重锤"
+     ],
+     "costs": [
+      3,
+      2,
+      2,
+      2,
+      1
+     ],
+     "lv": 2,
+     "stock": {
+      "渡桥": 14,
+      "夏栎": 12,
+      "地灵": 12,
+      "灰喉": 11
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1
+     }
+    },
+    {
+     "action": "买 渡桥",
+     "delta": -3,
+     "balance": 0,
+     "slot": 1
+    },
+    {
+     "action": "入队 渡桥#4",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 42→21右、渡桥#4 -→32右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      2,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {},
+   "before": {
+    "精准": 2
+   },
+   "start": {
+    "精准": 2
+   },
+   "gains": [],
+   "delta": {},
+   "total": {
+    "精准": 2
+   },
+   "effective": 0,
+   "verdict": "高危",
+   "flags": [
+    "空路需复核"
+   ],
+   "battle": {
+    "seconds": 53.5,
+    "limit": 55,
+    "loss": 2,
+    "timeout": 0,
+    "leaks": 2,
+    "killed": 5,
+    "cleared": 0,
+    "total": 7,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 1,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 17573,
+      "heal": 0,
+      "casts": 1,
+      "near": 5,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "2": {
+      "name": "真理",
+      "damage": 8867,
+      "heal": 0,
+      "casts": 1,
+      "near": 4,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "3": {
+      "name": "泡泡",
+      "damage": 2838,
+      "heal": 0,
+      "casts": 0,
+      "near": 3,
+      "kills": 0,
+      "alive": false,
+      "deaths": 1
+     },
+     "4": {
+      "name": "渡桥",
+      "damage": 13113,
+      "heal": 0,
+      "casts": 1,
+      "near": 4,
+      "kills": 3,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "访问团新兵",
+      "time": 6.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 17.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 16.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 26.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 26.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 41.25,
+      "hpLeft": 5332
+     },
+     {
+      "name": "访问团新兵",
+      "time": 36.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 44.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 46.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 53.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "“喷射罐”",
+      "time": 18,
+      "gate": "下",
+      "state": "漏过",
+      "end": 41.25,
+      "hpLeft": 9590
+     },
+     {
+      "name": "妖怪",
+      "time": 12,
+      "gate": "下",
+      "state": "击倒",
+      "end": 16.25,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "接风险最低的两轮妖怪。买玩偶把 1 费换成下轮 2 费，两次刷新后买渡桥。灰喉移到 (2,1) 守漏，精准尚未激活。",
+   "positionTest": {
+    "board": "1/21 2/41 3/51 4/32",
+    "initial": "灰喉/42 真理/41 泡泡/51 渡桥/32",
+    "tested": 70,
+    "originalLoss": 3,
+    "originalLayers": 0,
+    "selectedLoss": 2,
+    "selectedLayers": 0
+   }
+  },
+  {
+   "round": 4,
+   "kind": "元素",
+   "wave": "04",
+   "groups": [
+    {
+     "id": "enemy_1158_divman",
+     "name": "潜水员",
+     "count": 3,
+     "first": 12,
+     "spacing": 2.6666666666666665,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 5702,
+     "atk": 319,
+     "defense": 150,
+     "res": 20
+    },
+    {
+     "id": "enemy_1160_hvyslr",
+     "name": "码头水手",
+     "count": 1,
+     "first": 13,
+     "spacing": 0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 17280,
+     "atk": 1065,
+     "defense": 800,
+     "res": 20
+    },
+    {
+     "id": "enemy_1161_tidmag",
+     "name": "控潮术师",
+     "count": 1,
+     "first": 29,
+     "spacing": 0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 10368,
+     "atk": 266,
+     "defense": 200,
+     "res": 60
+    },
+    {
+     "id": "enemy_1158_divman",
+     "name": "潜水员",
+     "count": 3,
+     "first": 3,
+     "spacing": 4.0,
+     "route": 3,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 5702,
+     "atk": 319,
+     "defense": 150,
+     "res": 20
+    },
+    {
+     "id": "enemy_1005_yokai",
+     "name": "妖怪",
+     "count": 1,
+     "first": 12,
+     "spacing": 0,
+     "route": -1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "赏",
+     "hp": 1382,
+     "atk": 0,
+     "defense": 50,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 4,
+    "effect": "攻坚装备XIV",
+    "hp": 1.728,
+    "atk": 1.331,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 3,
+   "price": 11,
+   "maxBoard": 8,
+   "rolls": 0,
+   "moneyIn": 10,
+   "unused": 0,
+   "reward": 1,
+   "pending": 1,
+   "hpIn": 19,
+   "hpOut": 18,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 7,
+     "balance": 7
+    },
+    {
+     "action": "上回合奖励",
+     "delta": 3,
+     "balance": 10
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 10,
+     "page": [
+      "野鬃",
+      "瑰盐",
+      "承曦格雷伊",
+      "渡桥",
+      "紧急调度券"
+     ],
+     "costs": [
+      2,
+      3,
+      3,
+      3,
+      2
+     ],
+     "lv": 2,
+     "stock": {
+      "野鬃": 12,
+      "瑰盐": 14,
+      "承曦格雷伊": 14,
+      "渡桥": 13
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1
+     }
+    },
+    {
+     "action": "买 承曦格雷伊",
+     "delta": -3,
+     "balance": 7,
+     "slot": 3
+    },
+    {
+     "action": "入队 承曦格雷伊#5",
+     "delta": 0,
+     "balance": 7
+    },
+    {
+     "action": "入包 精准狙击镜",
+     "delta": 0,
+     "balance": 7
+    },
+    {
+     "action": "升至3本",
+     "delta": -5,
+     "balance": 2
+    },
+    {
+     "action": "买 野鬃",
+     "delta": -2,
+     "balance": 0,
+     "slot": 1
+    },
+    {
+     "action": "入队 野鬃#6",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "使用 精准狙击镜→承曦格雷伊#5",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 21→42右、承曦格雷伊#5 -→43右、野鬃#6 -→61右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": [
+      6,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 2
+   },
+   "before": {
+    "精准": 2
+   },
+   "start": {
+    "精准": 4
+   },
+   "gains": [
+    {
+     "phase": "休整末",
+     "source": "渡桥#4→灰喉#1",
+     "add": {
+      "精准": 2
+     }
+    }
+   ],
+   "delta": {
+    "精准": 2
+   },
+   "total": {
+    "精准": 4
+   },
+   "effective": 4,
+   "verdict": "高危",
+   "flags": [
+    "元素机制",
+    "空路需复核"
+   ],
+   "battle": {
+    "seconds": 41.25,
+    "limit": 55,
+    "loss": 1,
+    "timeout": 0,
+    "leaks": 1,
+    "killed": 8,
+    "cleared": 0,
+    "total": 9,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 1,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 10474,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "2": {
+      "name": "真理",
+      "damage": 4997,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "3": {
+      "name": "泡泡",
+      "damage": 1532,
+      "heal": 0,
+      "casts": 0,
+      "near": 3,
+      "kills": 2,
+      "alive": false,
+      "deaths": 1
+     },
+     "4": {
+      "name": "渡桥",
+      "damage": 6031,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 17379,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "6": {
+      "name": "野鬃",
+      "damage": 10261,
+      "heal": 0,
+      "casts": 1,
+      "near": 2,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "潜水员",
+      "time": 12.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 26.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "潜水员",
+      "time": 14.666666666666666,
+      "gate": "下",
+      "state": "击倒",
+      "end": 25.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "潜水员",
+      "time": 17.333333333333332,
+      "gate": "下",
+      "state": "击倒",
+      "end": 28.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "码头水手",
+      "time": 13,
+      "gate": "下",
+      "state": "漏过",
+      "end": 41.0,
+      "hpLeft": 12567
+     },
+     {
+      "name": "控潮术师",
+      "time": 29,
+      "gate": "下",
+      "state": "击倒",
+      "end": 39.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "潜水员",
+      "time": 3.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 12.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "潜水员",
+      "time": 7.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 16.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "潜水员",
+      "time": 11.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 22.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "妖怪",
+      "time": 12,
+      "gate": "下",
+      "state": "击倒",
+      "end": 17.75,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "买承曦格雷伊激活双精准，赠送的狙击镜给本人。升三本，补野鬃到 (6,1)，上路在 (5,1) 与下路汇合。渡桥朝右给灰喉叠层。",
+   "positionTest": {
+    "board": "1/42 2/41 3/51 4/32 5/43 6/61",
+    "initial": "灰喉/42 真理/41 泡泡/51 渡桥/32 承曦格雷伊/43 野鬃/52",
+    "tested": 106,
+    "originalLoss": 3,
+    "originalLayers": 4,
+    "selectedLoss": 1,
+    "selectedLayers": 4
+   }
+  },
+  {
+   "round": 5,
+   "kind": "致命",
+   "wave": "05",
+   "groups": [
+    {
+     "id": "enemy_1373_ltnhor",
+     "name": "残党乐团圆号手",
+     "count": 1,
+     "first": 7,
+     "spacing": 0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 16589,
+     "atk": 200,
+     "defense": 200,
+     "res": 15
+    },
+    {
+     "id": "enemy_1373_ltnhor",
+     "name": "残党乐团圆号手",
+     "count": 1,
+     "first": 27,
+     "spacing": 0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 16589,
+     "atk": 200,
+     "defense": 200,
+     "res": 15
+    },
+    {
+     "id": "enemy_1376_ltndru",
+     "name": "残党乐团鼓手",
+     "count": 1,
+     "first": 14,
+     "spacing": 0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 20736,
+     "atk": 333,
+     "defense": 250,
+     "res": 50
+    },
+    {
+     "id": "enemy_1375_ltnclr",
+     "name": "残党乐团管乐家",
+     "count": 1,
+     "first": 25,
+     "spacing": 0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 26957,
+     "atk": 666,
+     "defense": 700,
+     "res": 60
+    },
+    {
+     "id": "enemy_1373_ltnhor",
+     "name": "残党乐团圆号手",
+     "count": 1,
+     "first": 3,
+     "spacing": 0,
+     "route": 4,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 16589,
+     "atk": 200,
+     "defense": 200,
+     "res": 15
+    },
+    {
+     "id": "enemy_1373_ltnhor",
+     "name": "残党乐团圆号手",
+     "count": 1,
+     "first": 22,
+     "spacing": 0,
+     "route": 5,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 16589,
+     "atk": 200,
+     "defense": 200,
+     "res": 15
+    }
+   ],
+   "stats": {
+    "round": 5,
+    "effect": "补给线VI",
+    "hp": 2.0736,
+    "atk": 1.331,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 3,
+   "price": 10,
+   "maxBoard": 8,
+   "rolls": 0,
+   "moneyIn": 9,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 18,
+   "hpOut": 17,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 8,
+     "balance": 8
+    },
+    {
+     "action": "上回合奖励",
+     "delta": 1,
+     "balance": 9
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 9,
+     "page": [
+      "旅骨",
+      "历阵锐枪芬",
+      "蓝毒",
+      "砾",
+      "精准狙击镜"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "旅骨": 18,
+      "历阵锐枪芬": 18,
+      "蓝毒": 14,
+      "砾": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1
+     }
+    },
+    {
+     "action": "买 旅骨",
+     "delta": -3,
+     "balance": 6,
+     "slot": 1
+    },
+    {
+     "action": "入队 旅骨#7",
+     "delta": 0,
+     "balance": 6
+    },
+    {
+     "action": "买 历阵锐枪芬",
+     "delta": -3,
+     "balance": 3,
+     "slot": 2
+    },
+    {
+     "action": "入队 历阵锐枪芬#8",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "买 砾",
+     "delta": -3,
+     "balance": 0,
+     "slot": 4
+    },
+    {
+     "action": "入队 砾#9",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 42→52右、真理#2 41→备、泡泡#3 51→61右、渡桥#4 32→42右、野鬃#6 61→51右、旅骨#7 -→32右、历阵锐枪芬#8 -→41右、砾#9 -→53右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      6,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 7,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "历阵锐枪芬",
+     "uid": 8,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "砾",
+     "uid": 9,
+     "elite": false,
+     "pos": [
+      5,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 2,
+    "卡西米尔": 3
+   },
+   "before": {
+    "精准": 4
+   },
+   "start": {
+    "精准": 7,
+    "远见": 3,
+    "卡西米尔": 3
+   },
+   "gains": [
+    {
+     "phase": "休整末",
+     "source": "渡桥#4",
+     "add": {
+      "远见": 2
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "渡桥#4→灰喉#1",
+     "add": {
+      "精准": 2
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "旅骨#7",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "旅骨#7→渡桥#4",
+     "add": {
+      "远见": 1
+     }
+    },
+    {
+     "phase": "部署",
+     "source": "野鬃#6",
+     "add": {
+      "卡西米尔": 1
+     }
+    },
+    {
+     "phase": "部署",
+     "source": "砾#9",
+     "add": {
+      "卡西米尔": 2
+     }
+    }
+   ],
+   "delta": {
+    "精准": 3,
+    "远见": 3,
+    "卡西米尔": 3
+   },
+   "total": {
+    "精准": 7,
+    "远见": 3,
+    "卡西米尔": 3
+   },
+   "effective": 13,
+   "verdict": "高危",
+   "flags": [
+    "集中波次或时限压力"
+   ],
+   "battle": {
+    "seconds": 40.0,
+    "limit": 55,
+    "loss": 1,
+    "timeout": 0,
+    "leaks": 1,
+    "killed": 5,
+    "cleared": 0,
+    "total": 6,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 17985,
+      "heal": 0,
+      "casts": 1,
+      "near": 4,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "3": {
+      "name": "泡泡",
+      "damage": 1948,
+      "heal": 0,
+      "casts": 0,
+      "near": 1,
+      "kills": 0,
+      "alive": false,
+      "deaths": 1
+     },
+     "4": {
+      "name": "渡桥",
+      "damage": 11592,
+      "heal": 0,
+      "casts": 1,
+      "near": 5,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 23599,
+      "heal": 0,
+      "casts": 1,
+      "near": 5,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "6": {
+      "name": "野鬃",
+      "damage": 19504,
+      "heal": 0,
+      "casts": 1,
+      "near": 2,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "7": {
+      "name": "旅骨",
+      "damage": 5113,
+      "heal": 0,
+      "casts": 2,
+      "near": 4,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "8": {
+      "name": "历阵锐枪芬",
+      "damage": 5090,
+      "heal": 0,
+      "casts": 0,
+      "near": 2,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "9": {
+      "name": "砾",
+      "damage": 5886,
+      "heal": 0,
+      "casts": 0,
+      "near": 2,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "残党乐团圆号手",
+      "time": 7,
+      "gate": "下",
+      "state": "击倒",
+      "end": 21.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "残党乐团圆号手",
+      "time": 27,
+      "gate": "下",
+      "state": "击倒",
+      "end": 39.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "残党乐团鼓手",
+      "time": 14,
+      "gate": "下",
+      "state": "击倒",
+      "end": 38.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "残党乐团管乐家",
+      "time": 25,
+      "gate": "下",
+      "state": "漏过",
+      "end": 38.0,
+      "hpLeft": 23331
+     },
+     {
+      "name": "残党乐团圆号手",
+      "time": 3,
+      "gate": "上",
+      "state": "击倒",
+      "end": 18.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "残党乐团圆号手",
+      "time": 22,
+      "gate": "上",
+      "state": "击倒",
+      "end": 35.0,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "旅骨补三精准，芬和渡桥开远见，砾、芬和野鬃开卡西米尔。撤真理。旅骨、渡桥、灰喉从左到右排成一行。",
+   "positionTest": {
+    "board": "1/52 7/32 4/42 8/41 5/43 3/61 6/51 9/53",
+    "initial": "灰喉/41 旅骨/32 渡桥/42 历阵锐枪芬/52 承曦格雷伊/43 泡泡/51 野鬃/61 砾/53",
+    "tested": 112,
+    "originalLoss": 2,
+    "originalLayers": 15,
+    "selectedLoss": 1,
+    "selectedLayers": 13
+   }
+  },
+  {
+   "round": 6,
+   "kind": "特异",
+   "wave": "06",
+   "groups": [
+    {
+     "id": "enemy_1071_dftman",
+     "name": "萨卡兹刀兵",
+     "count": 5,
+     "first": 7,
+     "spacing": 6.4,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 6967,
+     "atk": 439,
+     "defense": 70,
+     "res": 50
+    },
+    {
+     "id": "enemy_1071_dftman",
+     "name": "萨卡兹刀兵",
+     "count": 5,
+     "first": 16,
+     "spacing": 4.8,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 6967,
+     "atk": 439,
+     "defense": 70,
+     "res": 50
+    },
+    {
+     "id": "enemy_1010_demon",
+     "name": "萨卡兹大剑手",
+     "count": 3,
+     "first": 20,
+     "spacing": 8.0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 18662,
+     "atk": 878,
+     "defense": 230,
+     "res": 50
+    },
+    {
+     "id": "enemy_1010_demon_2",
+     "name": "萨卡兹大剑组长",
+     "count": 3,
+     "first": 28,
+     "spacing": 9.333333333333334,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 37325,
+     "atk": 1098,
+     "defense": 250,
+     "res": 50
+    },
+    {
+     "id": "enemy_1071_dftman",
+     "name": "萨卡兹刀兵",
+     "count": 5,
+     "first": 2,
+     "spacing": 4.8,
+     "route": 4,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 6967,
+     "atk": 439,
+     "defense": 70,
+     "res": 50
+    },
+    {
+     "id": "enemy_1071_dftman",
+     "name": "萨卡兹刀兵",
+     "count": 5,
+     "first": 19,
+     "spacing": 4.8,
+     "route": 5,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 6967,
+     "atk": 439,
+     "defense": 70,
+     "res": 50
+    }
+   ],
+   "stats": {
+    "round": 6,
+    "effect": "攻坚装备XIV",
+    "hp": 2.48832,
+    "atk": 1.4641,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 3,
+   "price": 9,
+   "maxBoard": 8,
+   "rolls": 2,
+   "moneyIn": 11,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 17,
+   "hpOut": 14,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 9,
+     "balance": 9
+    },
+    {
+     "action": "私募基金",
+     "delta": 2,
+     "balance": 11,
+     "nextReady": 8
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 11,
+     "page": [
+      "锡人",
+      "砾",
+      "渡桥",
+      "瑰盐",
+      "定期存折"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "锡人": 14,
+      "砾": 13,
+      "渡桥": 13,
+      "瑰盐": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1
+     }
+    },
+    {
+     "action": "买 瑰盐",
+     "delta": -3,
+     "balance": 8,
+     "slot": 4
+    },
+    {
+     "action": "入队 瑰盐#10",
+     "delta": 0,
+     "balance": 8
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 7,
+     "page": [
+      "夏栎",
+      "镜匠",
+      "伊桑",
+      "镜匠",
+      "萨尔贡浓茶"
+     ],
+     "costs": [
+      2,
+      2,
+      3,
+      2,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "夏栎": 12,
+      "镜匠": 12,
+      "伊桑": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1,
+      "瑰盐": 1
+     }
+    },
+    {
+     "action": "买 镜匠",
+     "delta": -2,
+     "balance": 5,
+     "slot": 2
+    },
+    {
+     "action": "入队 镜匠#11",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "买 镜匠",
+     "delta": -2,
+     "balance": 3,
+     "slot": 4
+    },
+    {
+     "action": "入队 镜匠#12",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "买 夏栎",
+     "delta": -2,
+     "balance": 1,
+     "slot": 1
+    },
+    {
+     "action": "入队 夏栎#13",
+     "delta": 0,
+     "balance": 1
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 0,
+     "page": [
+      "星源",
+      "莎草",
+      "旅骨",
+      "青枳",
+      "多功能补剂"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "星源": 14,
+      "莎草": 14,
+      "旅骨": 17,
+      "青枳": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1
+     }
+    },
+    {
+     "action": "布阵 灰喉#1 52→42右、泡泡#3 61→备、渡桥#4 42→32右、野鬃#6 51→备、旅骨#7 32→33右、历阵锐枪芬#8 41→52右、砾#9 53→备、瑰盐#10 -→22右、镜匠#11 -→21右、镜匠#12 -→41右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "真理",
+     "uid": 2,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 7,
+     "elite": false,
+     "pos": [
+      3,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "历阵锐枪芬",
+     "uid": 8,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "砾",
+     "uid": 9,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      2,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 11,
+     "elite": false,
+     "pos": [
+      2,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 12,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 2
+   },
+   "before": {
+    "精准": 7,
+    "远见": 3,
+    "卡西米尔": 3
+   },
+   "start": {
+    "精准": 14,
+    "远见": 7,
+    "卡西米尔": 3
+   },
+   "gains": [
+    {
+     "phase": "休整末",
+     "source": "渡桥#4",
+     "add": {
+      "远见": 2
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "渡桥#4→灰喉#1",
+     "add": {
+      "精准": 2
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "旅骨#7",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "旅骨#7→承曦格雷伊#5",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#11",
+     "add": {
+      "精准": 1,
+      "远见": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#12",
+     "add": {
+      "精准": 1,
+      "远见": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    }
+   ],
+   "delta": {
+    "精准": 7,
+    "远见": 4
+   },
+   "total": {
+    "精准": 14,
+    "远见": 7,
+    "卡西米尔": 3
+   },
+   "effective": 21,
+   "verdict": "临界",
+   "flags": [
+    "集中波次或时限压力"
+   ],
+   "battle": {
+    "seconds": 68.25,
+    "limit": 70,
+    "loss": 3,
+    "timeout": 0,
+    "leaks": 3,
+    "killed": 23,
+    "cleared": 0,
+    "total": 26,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 43672,
+      "heal": 0,
+      "casts": 1,
+      "near": 18,
+      "kills": 7,
+      "alive": true,
+      "deaths": 0
+     },
+     "4": {
+      "name": "渡桥",
+      "damage": 28731,
+      "heal": 0,
+      "casts": 1,
+      "near": 18,
+      "kills": 3,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 43948,
+      "heal": 0,
+      "casts": 2,
+      "near": 18,
+      "kills": 6,
+      "alive": true,
+      "deaths": 0
+     },
+     "7": {
+      "name": "旅骨",
+      "damage": 12918,
+      "heal": 0,
+      "casts": 3,
+      "near": 17,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "8": {
+      "name": "历阵锐枪芬",
+      "damage": 7293,
+      "heal": 0,
+      "casts": 0,
+      "near": 9,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 10854,
+      "casts": 1,
+      "near": 13,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "11": {
+      "name": "镜匠",
+      "damage": 37232,
+      "heal": 0,
+      "casts": 1,
+      "near": 5,
+      "kills": 5,
+      "alive": true,
+      "deaths": 0
+     },
+     "12": {
+      "name": "镜匠",
+      "damage": 43900,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "萨卡兹刀兵",
+      "time": 7.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 15.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 13.4,
+      "gate": "下",
+      "state": "击倒",
+      "end": 23.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 19.8,
+      "gate": "下",
+      "state": "击倒",
+      "end": 46.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 26.200000000000003,
+      "gate": "下",
+      "state": "击倒",
+      "end": 59.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 32.6,
+      "gate": "下",
+      "state": "击倒",
+      "end": 48.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 16.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 35.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 20.8,
+      "gate": "下",
+      "state": "击倒",
+      "end": 36.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 25.6,
+      "gate": "下",
+      "state": "击倒",
+      "end": 43.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 30.4,
+      "gate": "下",
+      "state": "击倒",
+      "end": 38.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 35.2,
+      "gate": "下",
+      "state": "击倒",
+      "end": 48.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 20.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 43.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 28.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 37.25,
+      "hpLeft": 17168
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 36.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 62.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹大剑组长",
+      "time": 28.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 37.25,
+      "hpLeft": 37325
+     },
+     {
+      "name": "萨卡兹大剑组长",
+      "time": 37.333333333333336,
+      "gate": "下",
+      "state": "漏过",
+      "end": 46.75,
+      "hpLeft": 35114
+     },
+     {
+      "name": "萨卡兹大剑组长",
+      "time": 46.66666666666667,
+      "gate": "下",
+      "state": "击倒",
+      "end": 68.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 2.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 9.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 6.8,
+      "gate": "上",
+      "state": "击倒",
+      "end": 14.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 11.6,
+      "gate": "上",
+      "state": "击倒",
+      "end": 19.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 16.4,
+      "gate": "上",
+      "state": "击倒",
+      "end": 24.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 21.2,
+      "gate": "上",
+      "state": "击倒",
+      "end": 30.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 19.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 30.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 23.8,
+      "gate": "上",
+      "state": "击倒",
+      "end": 33.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 28.6,
+      "gate": "上",
+      "state": "击倒",
+      "end": 36.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 33.4,
+      "gate": "上",
+      "state": "击倒",
+      "end": 41.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹刀兵",
+      "time": 38.2,
+      "gate": "上",
+      "state": "击倒",
+      "end": 45.75,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "暂缓升四。群医瑰盐支援下路，两名镜匠分别守 (4,1) 和 (2,1)，芬堵上路。旅骨朝承曦，渡桥朝灰喉。卡西米尔掉出激活名单，3 层仍保留。",
+   "positionTest": {
+    "board": "11/21 12/41 7/33 5/43 4/32 1/42 10/22 8/52",
+    "initial": "11/51 12/41 旅骨/33 承曦格雷伊/43 渡桥/32 灰喉/42 瑰盐/31 历阵锐枪芬/52",
+    "tested": 123,
+    "originalLoss": 5,
+    "originalLayers": 21,
+    "selectedLoss": 3,
+    "selectedLayers": 21
+   }
+  },
+  {
+   "round": 7,
+   "kind": "致命",
+   "wave": "07",
+   "groups": [
+    {
+     "id": "enemy_1381_winman",
+     "name": "访问团新兵",
+     "count": 2,
+     "first": 8,
+     "spacing": 10.0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 17319,
+     "atk": 439,
+     "defense": 100,
+     "res": 0
+    },
+    {
+     "id": "enemy_1381_winman",
+     "name": "访问团新兵",
+     "count": 2,
+     "first": 22,
+     "spacing": 18.0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 17319,
+     "atk": 439,
+     "defense": 100,
+     "res": 0
+    },
+    {
+     "id": "enemy_1385_winbom",
+     "name": "“喷射罐”",
+     "count": 2,
+     "first": 5,
+     "spacing": 34.0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 29860,
+     "atk": 586,
+     "defense": 350,
+     "res": 50
+    },
+    {
+     "id": "enemy_1388_wingnt",
+     "name": "“投石机”",
+     "count": 1,
+     "first": 12,
+     "spacing": 0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 29860,
+     "atk": 1171,
+     "defense": 700,
+     "res": 20
+    },
+    {
+     "id": "enemy_1388_wingnt",
+     "name": "“投石机”",
+     "count": 1,
+     "first": 40,
+     "spacing": 0,
+     "route": 4,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 29860,
+     "atk": 1171,
+     "defense": 700,
+     "res": 20
+    },
+    {
+     "id": "enemy_1381_winman",
+     "name": "访问团新兵",
+     "count": 2,
+     "first": 2,
+     "spacing": 12.0,
+     "route": 5,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 17319,
+     "atk": 439,
+     "defense": 100,
+     "res": 0
+    },
+    {
+     "id": "enemy_1381_winman",
+     "name": "访问团新兵",
+     "count": 2,
+     "first": 18,
+     "spacing": 15.0,
+     "route": 6,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 17319,
+     "atk": 439,
+     "defense": 100,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 7,
+    "effect": "攻坚装备XXV",
+    "hp": 2.985984,
+    "atk": 1.4641,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 3,
+   "price": 8,
+   "maxBoard": 8,
+   "rolls": 2,
+   "moneyIn": 12,
+   "unused": 0,
+   "reward": 0,
+   "pending": 4,
+   "hpIn": 14,
+   "hpOut": 13,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 10,
+     "balance": 10
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 10,
+     "page": [
+      "陨星",
+      "褐果",
+      "铸铁",
+      "空弦",
+      "定期存折"
+     ],
+     "costs": [
+      2,
+      2,
+      3,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "陨星": 12,
+      "褐果": 12,
+      "铸铁": 14,
+      "空弦": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1
+     }
+    },
+    {
+     "action": "买 空弦",
+     "delta": -3,
+     "balance": 7,
+     "slot": 4
+    },
+    {
+     "action": "入队 空弦#14",
+     "delta": 0,
+     "balance": 7
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 6,
+     "page": [
+      "车尔尼",
+      "至简",
+      "真理",
+      "承曦格雷伊",
+      "简易通讯机"
+     ],
+     "costs": [
+      3,
+      1,
+      1,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "车尔尼": 18,
+      "至简": 18,
+      "真理": 13,
+      "承曦格雷伊": 13
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 1,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1
+     }
+    },
+    {
+     "action": "买 承曦格雷伊",
+     "delta": -3,
+     "balance": 3,
+     "slot": 4
+    },
+    {
+     "action": "入队 承曦格雷伊#15",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "入包 灵巧涡轮手套",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 2,
+     "page": [
+      "星源",
+      "旅骨",
+      "旅骨",
+      "乌啾",
+      "见钱眼开玩偶"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      1
+     ],
+     "lv": 3,
+     "stock": {
+      "星源": 14,
+      "旅骨": 17,
+      "乌啾": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "真理": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "砾": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1
+     }
+    },
+    {
+     "action": "买 见钱眼开玩偶",
+     "delta": -1,
+     "balance": 1,
+     "slot": 5
+    },
+    {
+     "action": "入包 见钱眼开玩偶",
+     "delta": 0,
+     "balance": 1
+    },
+    {
+     "action": "使用 见钱眼开玩偶",
+     "delta": 0,
+     "balance": 1
+    },
+    {
+     "action": "卖 真理#2",
+     "delta": 1,
+     "balance": 2
+    },
+    {
+     "action": "卖 砾#9",
+     "delta": 1,
+     "balance": 3
+    },
+    {
+     "action": "买 星源",
+     "delta": -3,
+     "balance": 0,
+     "slot": 1
+    },
+    {
+     "action": "入队 星源#16",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "使用 灵巧涡轮手套→空弦#14",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "冻结",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 42→52右、渡桥#4 32→21右、旅骨#7 33→备、历阵锐枪芬#8 52→备、瑰盐#10 22→32右、镜匠#11 21→51右、空弦#14 -→11右、承曦格雷伊#15 -→42右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": [
+      2,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 7,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "历阵锐枪芬",
+     "uid": 8,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 11,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 12,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "空弦",
+     "uid": 14,
+     "elite": false,
+     "pos": [
+      1,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "灵巧涡轮手套"
+     ]
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 15,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "星源",
+     "uid": 16,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 3
+   },
+   "before": {
+    "精准": 14,
+    "远见": 7,
+    "卡西米尔": 3
+   },
+   "start": {
+    "精准": 19,
+    "远见": 11,
+    "卡西米尔": 3
+   },
+   "gains": [
+    {
+     "phase": "休整末",
+     "source": "渡桥#4",
+     "add": {
+      "远见": 2
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#11",
+     "add": {
+      "精准": 1,
+      "远见": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#12",
+     "add": {
+      "精准": 1,
+      "远见": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "星源#16",
+     "add": {
+      "精准": 2
+     }
+    }
+   ],
+   "delta": {
+    "精准": 5,
+    "远见": 4
+   },
+   "total": {
+    "精准": 19,
+    "远见": 11,
+    "卡西米尔": 3
+   },
+   "effective": 30,
+   "verdict": "临界",
+   "flags": [
+    "技能收益决定结果"
+   ],
+   "battle": {
+    "seconds": 65.75,
+    "limit": 85,
+    "loss": 1,
+    "timeout": 0,
+    "leaks": 1,
+    "killed": 11,
+    "cleared": 0,
+    "total": 12,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 21411,
+      "heal": 0,
+      "casts": 1,
+      "near": 2,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "4": {
+      "name": "渡桥",
+      "damage": 23120,
+      "heal": 0,
+      "casts": 1,
+      "near": 10,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 51930,
+      "heal": 0,
+      "casts": 2,
+      "near": 10,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 7674,
+      "casts": 1,
+      "near": 10,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "11": {
+      "name": "镜匠",
+      "damage": 2660,
+      "heal": 0,
+      "casts": 0,
+      "near": 1,
+      "kills": 0,
+      "alive": false,
+      "deaths": 1
+     },
+     "12": {
+      "name": "镜匠",
+      "damage": 39328,
+      "heal": 0,
+      "casts": 1,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "14": {
+      "name": "空弦",
+      "damage": 40521,
+      "heal": 0,
+      "casts": 11,
+      "near": 9,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "15": {
+      "name": "承曦格雷伊",
+      "damage": 51727,
+      "heal": 0,
+      "casts": 2,
+      "near": 10,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "访问团新兵",
+      "time": 8.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 25.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 18.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 34.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 22.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 42.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 40.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 50.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "“喷射罐”",
+      "time": 5.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 38.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "“喷射罐”",
+      "time": 39.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 63.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "“投石机”",
+      "time": 12,
+      "gate": "下",
+      "state": "漏过",
+      "end": 29.75,
+      "hpLeft": 27295
+     },
+     {
+      "name": "“投石机”",
+      "time": 40,
+      "gate": "下",
+      "state": "击倒",
+      "end": 65.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 2.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 16.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 14.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 28.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 18.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 34.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "访问团新兵",
+      "time": 33.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 44.25,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "两台投石机来自普通波次。补空弦和第二张承曦，卖真理、砾换星源。两名镜匠沿下路接力，空弦对着渡桥留给下轮加层。玩偶和远见合计预留 4 费，冻结双旅骨。",
+   "positionTest": {
+    "board": "11/51 12/41 10/32 5/43 15/42 14/11 1/52 4/21",
+    "initial": "11/51 12/52 瑰盐/32 5/43 15/42 空弦/31 灰喉/41 渡桥/21",
+    "tested": 135,
+    "originalLoss": 7,
+    "originalLayers": 34,
+    "selectedLoss": 1,
+    "selectedLayers": 30
+   }
+  },
+  {
+   "round": 8,
+   "kind": "致命",
+   "wave": "h01",
+   "groups": [
+    {
+     "id": "enemy_1401_pogpro_2",
+     "name": "联合政府军犬pro",
+     "count": 3,
+     "first": 2,
+     "spacing": 3.0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10451,
+     "atk": 556,
+     "defense": 100,
+     "res": 20
+    },
+    {
+     "id": "enemy_1401_pogpro_2",
+     "name": "联合政府军犬pro",
+     "count": 3,
+     "first": 28,
+     "spacing": 5.0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10451,
+     "atk": 556,
+     "defense": 100,
+     "res": 20
+    },
+    {
+     "id": "enemy_1401_pogpro_2",
+     "name": "联合政府军犬pro",
+     "count": 2,
+     "first": 62,
+     "spacing": 5.0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10451,
+     "atk": 556,
+     "defense": 100,
+     "res": 20
+    },
+    {
+     "id": "enemy_1403_gunsho_2",
+     "name": "速射劲弩手",
+     "count": 1,
+     "first": 37,
+     "spacing": 0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 16423,
+     "atk": 586,
+     "defense": 250,
+     "res": 10
+    },
+    {
+     "id": "enemy_1409_bdguad_2",
+     "name": "马特奥的近卫",
+     "count": 1,
+     "first": 42,
+     "spacing": 0,
+     "route": 4,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 74650,
+     "atk": 1903,
+     "defense": 1200,
+     "res": 30
+    },
+    {
+     "id": "enemy_1401_pogpro_2",
+     "name": "联合政府军犬pro",
+     "count": 3,
+     "first": 11,
+     "spacing": 1.0,
+     "route": 5,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 10451,
+     "atk": 556,
+     "defense": 100,
+     "res": 20
+    },
+    {
+     "id": "enemy_1403_gunsho_2",
+     "name": "速射劲弩手",
+     "count": 1,
+     "first": 17,
+     "spacing": 0,
+     "route": 6,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "E",
+     "hp": 16423,
+     "atk": 586,
+     "defense": 250,
+     "res": 10
+    },
+    {
+     "id": "enemy_1409_bdguad_2",
+     "name": "马特奥的近卫",
+     "count": 1,
+     "first": 9,
+     "spacing": 0,
+     "route": 7,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "S",
+     "hp": 74650,
+     "atk": 1903,
+     "defense": 1200,
+     "res": 30
+    }
+   ],
+   "stats": {
+    "round": 8,
+    "effect": "无新增",
+    "hp": 2.985984,
+    "atk": 1.4641,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 4,
+   "price": 12,
+   "maxBoard": 8,
+   "rolls": 1,
+   "moneyIn": 17,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 13,
+   "hpOut": 11,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 11,
+     "balance": 11
+    },
+    {
+     "action": "上回合奖励",
+     "delta": 4,
+     "balance": 15
+    },
+    {
+     "action": "私募基金",
+     "delta": 1,
+     "balance": 16,
+     "nextReady": 9
+    },
+    {
+     "action": "解冻补牌",
+     "delta": 0,
+     "balance": 16,
+     "page": [
+      "折光",
+      "旅骨",
+      "旅骨",
+      "乌啾",
+      "紧急调度券"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2
+     ],
+     "lv": 3,
+     "stock": {
+      "折光": 14,
+      "旅骨": 17,
+      "乌啾": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "旅骨": 1,
+      "历阵锐枪芬": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1
+     }
+    },
+    {
+     "action": "升至4本",
+     "delta": -7,
+     "balance": 9
+    },
+    {
+     "action": "买 旅骨",
+     "delta": -3,
+     "balance": 6,
+     "slot": 2
+    },
+    {
+     "action": "入队 旅骨#17",
+     "delta": 0,
+     "balance": 6
+    },
+    {
+     "action": "买 旅骨",
+     "delta": -3,
+     "balance": 3,
+     "slot": 3
+    },
+    {
+     "action": "合成 旅骨#7、旅骨#17 → 旅骨★#18",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "晋升三选一 薇薇安娜、怒潮凛冬、Mon3tr",
+     "delta": 0,
+     "balance": 3,
+     "choices": [
+      "薇薇安娜",
+      "怒潮凛冬",
+      "Mon3tr"
+     ]
+    },
+    {
+     "action": "奖励选 Mon3tr",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "入队 Mon3tr#19",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 2,
+     "page": [
+      "海沫",
+      "锡人",
+      "夜莺",
+      "野鬃",
+      "铸铁",
+      "可靠怀表"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      2,
+      3,
+      2
+     ],
+     "lv": 4,
+     "stock": {
+      "海沫": 18,
+      "锡人": 14,
+      "夜莺": 16,
+      "野鬃": 11,
+      "铸铁": 14
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "历阵锐枪芬": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1
+     }
+    },
+    {
+     "action": "卖 历阵锐枪芬#8",
+     "delta": 1,
+     "balance": 3
+    },
+    {
+     "action": "买 夜莺",
+     "delta": -3,
+     "balance": 0,
+     "slot": 3
+    },
+    {
+     "action": "入队 夜莺#20",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 52→41右、渡桥#4 21→备、承曦格雷伊#5 43→42右、瑰盐#10 32→31右、镜匠#12 41→52右、空弦#14 11→32右、承曦格雷伊#15 42→33右、夜莺#20 -→43下",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      3,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 11,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 12,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "空弦",
+     "uid": 14,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "灵巧涡轮手套"
+     ]
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 15,
+     "elite": false,
+     "pos": [
+      3,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "星源",
+     "uid": 16,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 18,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "Mon3tr",
+     "uid": 19,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夜莺",
+     "uid": 20,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "下",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 2,
+    "聚合": 2,
+    "协防干员": 2
+   },
+   "before": {
+    "精准": 19,
+    "远见": 11,
+    "卡西米尔": 3
+   },
+   "start": {
+    "精准": 27,
+    "远见": 19,
+    "卡西米尔": 3,
+    "聚合": 2
+   },
+   "gains": [
+    {
+     "phase": "休整初",
+     "source": "空弦#14",
+     "add": {
+      "精准": 3,
+      "远见": 3
+     }
+    },
+    {
+     "phase": "休整初",
+     "source": "空弦#14→渡桥#4",
+     "add": {
+      "远见": 3
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#11",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#12",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "星源#16",
+     "add": {
+      "精准": 2
+     }
+    },
+    {
+     "phase": "战后",
+     "source": "夜莺#20",
+     "add": {
+      "聚合": 8
+     }
+    }
+   ],
+   "delta": {
+    "精准": 8,
+    "远见": 8,
+    "聚合": 10
+   },
+   "total": {
+    "精准": 27,
+    "远见": 19,
+    "卡西米尔": 3,
+    "聚合": 10
+   },
+   "effective": 56,
+   "verdict": "高危",
+   "flags": [
+    "集中波次或时限压力"
+   ],
+   "battle": {
+    "seconds": 85.0,
+    "limit": 85,
+    "loss": 2,
+    "timeout": 2,
+    "leaks": 0,
+    "killed": 13,
+    "cleared": 0,
+    "total": 15,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "1": {
+      "name": "灰喉",
+      "damage": 15806,
+      "heal": 0,
+      "casts": 2,
+      "near": 13,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 44199,
+      "heal": 0,
+      "casts": 2,
+      "near": 13,
+      "kills": 4,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 16196,
+      "casts": 1,
+      "near": 13,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "11": {
+      "name": "镜匠",
+      "damage": 42435,
+      "heal": 0,
+      "casts": 1,
+      "near": 9,
+      "kills": 5,
+      "alive": true,
+      "deaths": 0
+     },
+     "12": {
+      "name": "镜匠",
+      "damage": 41375,
+      "heal": 0,
+      "casts": 1,
+      "near": 4,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "14": {
+      "name": "空弦",
+      "damage": 52992,
+      "heal": 0,
+      "casts": 21,
+      "near": 13,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "15": {
+      "name": "承曦格雷伊",
+      "damage": 47115,
+      "heal": 0,
+      "casts": 2,
+      "near": 13,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     },
+     "20": {
+      "name": "夜莺",
+      "damage": 0,
+      "heal": 19343,
+      "casts": 1,
+      "near": 13,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "联合政府军犬pro",
+      "time": 2.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 6.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 5.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 11.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 8.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 18.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 28.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 36.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 33.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 42.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 38.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 47.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 62.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 70.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 67.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 77.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "速射劲弩手",
+      "time": 37,
+      "gate": "下",
+      "state": "击倒",
+      "end": 54.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "马特奥的近卫",
+      "time": 42,
+      "gate": "下",
+      "state": "到时未击倒",
+      "end": 85.0,
+      "hpLeft": 44833
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 11.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 18.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 12.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 24.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "联合政府军犬pro",
+      "time": 13.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 32.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "速射劲弩手",
+      "time": 17,
+      "gate": "上",
+      "state": "击倒",
+      "end": 29.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "马特奥的近卫",
+      "time": 9,
+      "gate": "上",
+      "state": "到时未击倒",
+      "end": 85.0,
+      "hpLeft": 8352
+     }
+    ]
+   },
+   "note": "上四再碰金旅骨，奖励选 Mon3tr。刷新见夜莺后卖芬换夜莺，和镜匠开协防、与瑰盐开聚合。两名医疗都覆盖前排，Mon3tr 暂留整备区。两只马特奥的近卫到时未击倒。",
+   "positionTest": {
+    "board": "11/51 12/52 10/31 20/43下 14/32 5/42 15/33 1/41",
+    "initial": "11/51 12/52 瑰盐/31 夜莺/43下 空弦/32 5/42 15/33 灰喉/41",
+    "tested": 71,
+    "originalLoss": 2,
+    "originalLayers": 56,
+    "selectedLoss": 2,
+    "selectedLayers": 56
+   }
+  },
+  {
+   "round": 9,
+   "kind": "特异",
+   "wave": "h02",
+   "groups": [
+    {
+     "id": "enemy_1251_lysyta",
+     "name": "Dor-1号失败品",
+     "count": 4,
+     "first": 2,
+     "spacing": 3.75,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10264,
+     "atk": 454,
+     "defense": 0,
+     "res": 50
+    },
+    {
+     "id": "enemy_1251_lysyta",
+     "name": "Dor-1号失败品",
+     "count": 4,
+     "first": 42,
+     "spacing": 5.25,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10264,
+     "atk": 454,
+     "defense": 0,
+     "res": 50
+    },
+    {
+     "id": "enemy_1251_lysyta",
+     "name": "Dor-1号失败品",
+     "count": 4,
+     "first": 65,
+     "spacing": 3.75,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 10264,
+     "atk": 454,
+     "defense": 0,
+     "res": 50
+    },
+    {
+     "id": "enemy_1249_lysdb_2",
+     "name": "莱茵生命防卫科高级成员",
+     "count": 5,
+     "first": 17,
+     "spacing": 4.0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 22395,
+     "atk": 710,
+     "defense": 300,
+     "res": 0
+    },
+    {
+     "id": "enemy_1254_lypa_2",
+     "name": "测试用动力装甲",
+     "count": 2,
+     "first": 13,
+     "spacing": 8.0,
+     "route": 4,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 37325,
+     "atk": 1244,
+     "defense": 800,
+     "res": 20
+    },
+    {
+     "id": "enemy_1251_lysyta",
+     "name": "Dor-1号失败品",
+     "count": 4,
+     "first": 3,
+     "spacing": 3.75,
+     "route": 5,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 10264,
+     "atk": 454,
+     "defense": 0,
+     "res": 50
+    },
+    {
+     "id": "enemy_1251_lysyta",
+     "name": "Dor-1号失败品",
+     "count": 4,
+     "first": 39,
+     "spacing": 3.75,
+     "route": 6,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 10264,
+     "atk": 454,
+     "defense": 0,
+     "res": 50
+    },
+    {
+     "id": "enemy_1254_lypa_2",
+     "name": "测试用动力装甲",
+     "count": 2,
+     "first": 40,
+     "spacing": 2.5,
+     "route": 7,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 37325,
+     "atk": 1244,
+     "defense": 800,
+     "res": 20
+    },
+    {
+     "id": "enemy_1249_lysdb_2",
+     "name": "莱茵生命防卫科高级成员",
+     "count": 2,
+     "first": 41,
+     "spacing": 5.0,
+     "route": 8,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "E",
+     "hp": 22395,
+     "atk": 710,
+     "defense": 300,
+     "res": 0
+    },
+    {
+     "id": "enemy_1007_slime",
+     "name": "源石虫",
+     "count": 1,
+     "first": 12,
+     "spacing": 0,
+     "route": -1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "赏",
+     "hp": 2053,
+     "atk": 190,
+     "defense": 0,
+     "res": 0
+    }
+   ],
+   "stats": {
+    "round": 9,
+    "effect": "攻坚装备XXXVII",
+    "hp": 3.73248,
+    "atk": 1.4641,
+    "seconds": 300
+   },
+   "event": {
+    "event": "高难悬赏",
+    "options": [
+     {
+      "name": "“自在”",
+      "risk": 87,
+      "gold": 4,
+      "rounds": 1
+     },
+     {
+      "name": "萨卡兹百夫长",
+      "risk": 65,
+      "gold": 2,
+      "rounds": 1
+     },
+     {
+      "name": "源石虫·特训",
+      "risk": 0,
+      "gold": 0
+     }
+    ],
+    "pick": 3
+   },
+   "level": 5,
+   "price": 13,
+   "maxBoard": 8,
+   "rolls": 3,
+   "moneyIn": 20,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 11,
+   "hpOut": 7,
+   "logs": [
+    {
+     "action": "悬赏选 源石虫·特训",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "基础收入",
+     "delta": 11,
+     "balance": 11
+    },
+    {
+     "action": "私募基金",
+     "delta": 4,
+     "balance": 15,
+     "nextReady": 13
+    },
+    {
+     "action": "远见跨十层",
+     "delta": 2,
+     "balance": 17
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 17,
+     "page": [
+      "瑰盐",
+      "夏栎",
+      "至简",
+      "折光",
+      "赫德雷",
+      "伊比利亚骨刺刀"
+     ],
+     "costs": [
+      3,
+      2,
+      1,
+      3,
+      3,
+      2
+     ],
+     "lv": 4,
+     "stock": {
+      "瑰盐": 13,
+      "夏栎": 11,
+      "至简": 18,
+      "折光": 14,
+      "赫德雷": 16
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1
+     }
+    },
+    {
+     "action": "升至5本",
+     "delta": -11,
+     "balance": 6
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 5,
+     "page": [
+      "异客",
+      "夏栎",
+      "赫拉格",
+      "霍尔海雅",
+      "卡涅利安",
+      "驮兽储蓄罐"
+     ],
+     "costs": [
+      3,
+      2,
+      3,
+      3,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "异客": 16,
+      "夏栎": 11,
+      "赫拉格": 16,
+      "霍尔海雅": 16,
+      "卡涅利安": 18
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1
+     }
+    },
+    {
+     "action": "买 驮兽储蓄罐",
+     "delta": -3,
+     "balance": 2,
+     "slot": 6
+    },
+    {
+     "action": "入包 驮兽储蓄罐",
+     "delta": 0,
+     "balance": 2
+    },
+    {
+     "action": "打开储蓄罐",
+     "delta": 3,
+     "balance": 5
+    },
+    {
+     "action": "买 霍尔海雅",
+     "delta": -3,
+     "balance": 2,
+     "slot": 4
+    },
+    {
+     "action": "入队 霍尔海雅#21",
+     "delta": 0,
+     "balance": 2
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 1,
+     "page": [
+      "折桠",
+      "历阵锐枪芬",
+      "罗比菈塔",
+      "渡桥",
+      "烈夏",
+      "驱逐者警棍"
+     ],
+     "costs": [
+      2,
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "折桠": 12,
+      "历阵锐枪芬": 18,
+      "罗比菈塔": 18,
+      "渡桥": 13,
+      "烈夏": 12
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 1
+     }
+    },
+    {
+     "action": "D3",
+     "delta": -1,
+     "balance": 0,
+     "page": [
+      "星源",
+      "陨星",
+      "深靛",
+      "塞雷娅",
+      "星源",
+      "不退者之盾"
+     ],
+     "costs": [
+      3,
+      2,
+      2,
+      4,
+      3,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "星源": 13,
+      "陨星": 12,
+      "深靛": 12,
+      "塞雷娅": 8
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 1
+     }
+    },
+    {
+     "action": "冻结",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 灰喉#1 41→备、承曦格雷伊#5 42→53右、镜匠#12 52→41右、霍尔海雅#21 -→52右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      5,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      3,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 11,
+     "elite": false,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 12,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "空弦",
+     "uid": 14,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "灵巧涡轮手套"
+     ]
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 15,
+     "elite": false,
+     "pos": [
+      3,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "星源",
+     "uid": 16,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 18,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "Mon3tr",
+     "uid": 19,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夜莺",
+     "uid": 20,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "下",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "霍尔海雅",
+     "uid": 21,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 2,
+    "聚合": 2,
+    "协防干员": 2
+   },
+   "before": {
+    "精准": 27,
+    "远见": 19,
+    "卡西米尔": 3,
+    "聚合": 10
+   },
+   "start": {
+    "精准": 38,
+    "远见": 24,
+    "卡西米尔": 3,
+    "聚合": 12
+   },
+   "gains": [
+    {
+     "phase": "休整初",
+     "source": "空弦#14",
+     "add": {
+      "精准": 3,
+      "远见": 3
+     }
+    },
+    {
+     "phase": "休整初",
+     "source": "空弦#14→承曦格雷伊#5",
+     "add": {
+      "精准": 3
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#11",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠#12",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "星源#16",
+     "add": {
+      "精准": 2
+     }
+    },
+    {
+     "phase": "战斗",
+     "source": "霍尔海雅#21·开技能",
+     "add": {
+      "精准": 8
+     }
+    },
+    {
+     "phase": "战后",
+     "source": "夜莺#20",
+     "add": {
+      "聚合": 8
+     }
+    }
+   ],
+   "delta": {
+    "精准": 19,
+    "远见": 5,
+    "聚合": 10
+   },
+   "total": {
+    "精准": 46,
+    "远见": 24,
+    "卡西米尔": 3,
+    "聚合": 20
+   },
+   "effective": 90,
+   "verdict": "临界",
+   "flags": [
+    "集中波次或时限压力"
+   ],
+   "battle": {
+    "seconds": 83.25,
+    "limit": 95,
+    "loss": 4,
+    "timeout": 0,
+    "leaks": 4,
+    "killed": 28,
+    "cleared": 0,
+    "total": 32,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 1,
+    "individual": {
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 77892,
+      "heal": 0,
+      "casts": 2,
+      "near": 21,
+      "kills": 6,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 15895,
+      "casts": 1,
+      "near": 28,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "11": {
+      "name": "镜匠",
+      "damage": 61394,
+      "heal": 0,
+      "casts": 1,
+      "near": 18,
+      "kills": 3,
+      "alive": true,
+      "deaths": 0
+     },
+     "12": {
+      "name": "镜匠",
+      "damage": 52003,
+      "heal": 0,
+      "casts": 1,
+      "near": 7,
+      "kills": 3,
+      "alive": true,
+      "deaths": 0
+     },
+     "14": {
+      "name": "空弦",
+      "damage": 120344,
+      "heal": 0,
+      "casts": 20,
+      "near": 28,
+      "kills": 7,
+      "alive": true,
+      "deaths": 0
+     },
+     "15": {
+      "name": "承曦格雷伊",
+      "damage": 75796,
+      "heal": 0,
+      "casts": 2,
+      "near": 28,
+      "kills": 7,
+      "alive": true,
+      "deaths": 0
+     },
+     "20": {
+      "name": "夜莺",
+      "damage": 0,
+      "heal": 18018,
+      "casts": 1,
+      "near": 28,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "21": {
+      "name": "霍尔海雅",
+      "damage": 38009,
+      "heal": 0,
+      "casts": 9,
+      "near": 21,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "Dor-1号失败品",
+      "time": 2.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 6.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 5.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 13.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 9.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 22.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 13.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 29.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 42.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 47.25,
+      "hpLeft": 10264
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 47.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 59.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 52.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 63.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 57.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 66.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 65.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 70.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 68.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 78.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 72.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 81.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 76.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 83.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 17.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 36.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 21.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 50.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 25.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 76.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 29.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 77.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 33.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 55.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "测试用动力装甲",
+      "time": 13.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 47.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "测试用动力装甲",
+      "time": 21.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 47.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 3.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 9.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 6.75,
+      "gate": "上",
+      "state": "击倒",
+      "end": 13.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 10.5,
+      "gate": "上",
+      "state": "击倒",
+      "end": 17.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 14.25,
+      "gate": "上",
+      "state": "击倒",
+      "end": 20.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 39.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 45.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 42.75,
+      "gate": "上",
+      "state": "击倒",
+      "end": 50.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 46.5,
+      "gate": "上",
+      "state": "击倒",
+      "end": 54.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "Dor-1号失败品",
+      "time": 50.25,
+      "gate": "上",
+      "state": "漏过",
+      "end": 59.25,
+      "hpLeft": 5392
+     },
+     {
+      "name": "测试用动力装甲",
+      "time": 40.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 47.5,
+      "hpLeft": 35668
+     },
+     {
+      "name": "测试用动力装甲",
+      "time": 42.5,
+      "gate": "下",
+      "state": "漏过",
+      "end": 49.5,
+      "hpLeft": 36636
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 41.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 61.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "莱茵生命防卫科高级成员",
+      "time": 46.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 61.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "源石虫",
+      "time": 12,
+      "gate": "下",
+      "state": "击倒",
+      "end": 23.0,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "高难悬赏选零赏金的虫。升五找迷迭香，储蓄罐开出 3 费，买霍尔海雅替灰喉。两名镜匠移回下路，霍尔海雅在 (5,2)。冻结两张星源。",
+   "positionTest": {
+    "board": "11/51 12/41 10/31 20/43下 14/32 5/53 15/33 21/52",
+    "initial": "11/51 12/52 瑰盐/31 夜莺/43下 空弦/32 5/42 15/33 霍尔海雅/41",
+    "tested": 143,
+    "originalLoss": 10,
+    "originalLayers": 89,
+    "selectedLoss": 4,
+    "selectedLayers": 90
+   }
+  },
+  {
+   "round": 10,
+   "kind": "元素",
+   "wave": "h03",
+   "groups": [
+    {
+     "id": "enemy_10065_ftzlc",
+     "name": "卷心籽",
+     "count": 4,
+     "first": 3,
+     "spacing": 3.75,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 17729,
+     "atk": 387,
+     "defense": 0,
+     "res": 5
+    },
+    {
+     "id": "enemy_10065_ftzlc",
+     "name": "卷心籽",
+     "count": 4,
+     "first": 25,
+     "spacing": 3.75,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 17729,
+     "atk": 387,
+     "defense": 0,
+     "res": 5
+    },
+    {
+     "id": "enemy_10065_ftzlc",
+     "name": "卷心籽",
+     "count": 4,
+     "first": 49,
+     "spacing": 3.75,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 17729,
+     "atk": 387,
+     "defense": 0,
+     "res": 5
+    },
+    {
+     "id": "enemy_10067_ftsjc",
+     "name": "灼藤",
+     "count": 1,
+     "first": 17,
+     "spacing": 0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 60653,
+     "atk": 644,
+     "defense": 250,
+     "res": 65
+    },
+    {
+     "id": "enemy_10067_ftsjc",
+     "name": "灼藤",
+     "count": 1,
+     "first": 41,
+     "spacing": 0,
+     "route": 4,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 60653,
+     "atk": 644,
+     "defense": 250,
+     "res": 65
+    },
+    {
+     "id": "enemy_10067_ftsjc",
+     "name": "灼藤",
+     "count": 1,
+     "first": 57,
+     "spacing": 0,
+     "route": 5,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 60653,
+     "atk": 644,
+     "defense": 250,
+     "res": 65
+    },
+    {
+     "id": "enemy_10065_ftzlc",
+     "name": "卷心籽",
+     "count": 3,
+     "first": 3,
+     "spacing": 2.6666666666666665,
+     "route": 6,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 17729,
+     "atk": 387,
+     "defense": 0,
+     "res": 5
+    },
+    {
+     "id": "enemy_10065_ftzlc",
+     "name": "卷心籽",
+     "count": 5,
+     "first": 5,
+     "spacing": 4.0,
+     "route": 7,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 17729,
+     "atk": 387,
+     "defense": 0,
+     "res": 5
+    },
+    {
+     "id": "enemy_10067_ftsjc",
+     "name": "灼藤",
+     "count": 1,
+     "first": 17,
+     "spacing": 0,
+     "route": 8,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "S",
+     "hp": 60653,
+     "atk": 644,
+     "defense": 250,
+     "res": 65
+    }
+   ],
+   "stats": {
+    "round": 10,
+    "effect": "攻坚装备LIX",
+    "hp": 4.6656,
+    "atk": 1.61051,
+    "seconds": 300
+   },
+   "event": null,
+   "level": 5,
+   "price": 12,
+   "maxBoard": 8,
+   "rolls": 2,
+   "moneyIn": 13,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 7,
+   "hpOut": 6,
+   "logs": [
+    {
+     "action": "基础收入",
+     "delta": 11,
+     "balance": 11
+    },
+    {
+     "action": "解冻补牌",
+     "delta": 0,
+     "balance": 11,
+     "page": [
+      "星源",
+      "陨星",
+      "深靛",
+      "塞雷娅",
+      "星源",
+      "不退者之盾"
+     ],
+     "costs": [
+      3,
+      2,
+      2,
+      4,
+      3,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "星源": 13,
+      "陨星": 12,
+      "深靛": 12,
+      "塞雷娅": 8
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "星源": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 1
+     }
+    },
+    {
+     "action": "买 星源",
+     "delta": -3,
+     "balance": 8,
+     "slot": 1
+    },
+    {
+     "action": "入队 星源#22",
+     "delta": 0,
+     "balance": 8
+    },
+    {
+     "action": "买 星源",
+     "delta": -3,
+     "balance": 5,
+     "slot": 5
+    },
+    {
+     "action": "合成 星源#16、星源#22 → 星源★#23",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "晋升三选一 魔王、锏、逻各斯",
+     "delta": 0,
+     "balance": 5,
+     "choices": [
+      "魔王",
+      "锏",
+      "逻各斯"
+     ]
+    },
+    {
+     "action": "奖励选 逻各斯",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "入队 逻各斯#24",
+     "delta": 0,
+     "balance": 5
+    },
+    {
+     "action": "远见跨十层",
+     "delta": 2,
+     "balance": 7
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 6,
+     "page": [
+      "W",
+      "薇薇安娜",
+      "烈夏",
+      "蓝毒",
+      "旅骨",
+      "不退者力场"
+     ],
+     "costs": [
+      3,
+      4,
+      2,
+      3,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "W": 16,
+      "薇薇安娜": 8,
+      "烈夏": 12,
+      "蓝毒": 14,
+      "旅骨": 15
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 1,
+      "星源": 3,
+      "逻各斯": 1
+     }
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 5,
+     "page": [
+      "锡人",
+      "霍尔海雅",
+      "铸铁",
+      "镜匠",
+      "寒檀",
+      "精打细算玩偶"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      2,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "锡人": 14,
+      "霍尔海雅": 15,
+      "铸铁": 14,
+      "镜匠": 10,
+      "寒檀": 16
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "镜匠": 2,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 1,
+      "星源": 3,
+      "逻各斯": 1
+     }
+    },
+    {
+     "action": "买 镜匠",
+     "delta": -2,
+     "balance": 3,
+     "slot": 4
+    },
+    {
+     "action": "合成 镜匠#11、镜匠#12 → 镜匠★#25",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "晋升三选一 锏、妮芙、魔王",
+     "delta": 0,
+     "balance": 3,
+     "choices": [
+      "锏",
+      "妮芙",
+      "魔王"
+     ]
+    },
+    {
+     "action": "奖励选 锏",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "入队 锏#26",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "临时部署 逻各斯#24@42",
+     "delta": 0,
+     "balance": 3
+    },
+    {
+     "action": "买 霍尔海雅",
+     "delta": -3,
+     "balance": 0,
+     "slot": 2
+    },
+    {
+     "action": "入队 霍尔海雅#27",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 泡泡#3 -→52右、承曦格雷伊#5 53→33右、瑰盐#10 31→42右、承曦格雷伊#15 33→备、霍尔海雅#21 52→31右、逻各斯#24 42→备、锏#26 -→41右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "灰喉",
+     "uid": 1,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      3,
+      3
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "空弦",
+     "uid": 14,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "灵巧涡轮手套"
+     ]
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 15,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 18,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "Mon3tr",
+     "uid": 19,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夜莺",
+     "uid": 20,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "下",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "霍尔海雅",
+     "uid": 21,
+     "elite": false,
+     "pos": [
+      3,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "星源",
+     "uid": 23,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "逻各斯",
+     "uid": 24,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "镜匠",
+     "uid": 25,
+     "elite": true,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "锏",
+     "uid": 26,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "霍尔海雅",
+     "uid": 27,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 3,
+    "远见": 3,
+    "聚合": 2,
+    "协防干员": 2
+   },
+   "before": {
+    "精准": 46,
+    "远见": 24,
+    "卡西米尔": 3,
+    "聚合": 20
+   },
+   "start": {
+    "精准": 55,
+    "远见": 33,
+    "卡西米尔": 11,
+    "聚合": 21,
+    "莱塔尼亚": 8
+   },
+   "gains": [
+    {
+     "phase": "休整初",
+     "source": "空弦#14",
+     "add": {
+      "精准": 3,
+      "远见": 3
+     }
+    },
+    {
+     "phase": "获得",
+     "source": "逻各斯#24",
+     "add": {
+      "远见": 5
+     }
+    },
+    {
+     "phase": "获得",
+     "source": "锏#26",
+     "add": {
+      "卡西米尔": 8,
+      "莱塔尼亚": 8
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠★#25",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "星源★#23",
+     "add": {
+      "精准": 4
+     }
+    },
+    {
+     "phase": "战斗",
+     "source": "霍尔海雅#21·开技能",
+     "add": {
+      "精准": 8
+     }
+    },
+    {
+     "phase": "战后",
+     "source": "夜莺#20",
+     "add": {
+      "聚合": 8
+     }
+    }
+   ],
+   "delta": {
+    "精准": 17,
+    "远见": 9,
+    "卡西米尔": 8,
+    "聚合": 9,
+    "莱塔尼亚": 8
+   },
+   "total": {
+    "精准": 63,
+    "远见": 33,
+    "卡西米尔": 11,
+    "聚合": 29,
+    "莱塔尼亚": 8
+   },
+   "effective": 125,
+   "verdict": "临界",
+   "flags": [
+    "元素机制"
+   ],
+   "battle": {
+    "seconds": 91.0,
+    "limit": 95,
+    "loss": 1,
+    "timeout": 0,
+    "leaks": 1,
+    "killed": 23,
+    "cleared": 0,
+    "total": 24,
+    "remaining": 0,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "3": {
+      "name": "泡泡",
+      "damage": 7066,
+      "heal": 0,
+      "casts": 1,
+      "near": 4,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 116699,
+      "heal": 0,
+      "casts": 2,
+      "near": 23,
+      "kills": 5,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 10149,
+      "casts": 1,
+      "near": 23,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "14": {
+      "name": "空弦",
+      "damage": 178889,
+      "heal": 0,
+      "casts": 22,
+      "near": 23,
+      "kills": 6,
+      "alive": true,
+      "deaths": 0
+     },
+     "20": {
+      "name": "夜莺",
+      "damage": 0,
+      "heal": 8085,
+      "casts": 1,
+      "near": 23,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "21": {
+      "name": "霍尔海雅",
+      "damage": 42284,
+      "heal": 0,
+      "casts": 10,
+      "near": 23,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "25": {
+      "name": "镜匠",
+      "damage": 120346,
+      "heal": 0,
+      "casts": 1,
+      "near": 11,
+      "kills": 6,
+      "alive": true,
+      "deaths": 0
+     },
+     "26": {
+      "name": "锏",
+      "damage": 72406,
+      "heal": 0,
+      "casts": 8,
+      "near": 19,
+      "kills": 4,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "卷心籽",
+      "time": 3.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 10.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 6.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 27.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 10.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 37.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 14.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 45.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 25.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 42.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 28.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 49.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 32.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 54.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 36.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 63.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 49.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 90.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 52.75,
+      "gate": "下",
+      "state": "击倒",
+      "end": 61.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 56.5,
+      "gate": "下",
+      "state": "击倒",
+      "end": 70.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 60.25,
+      "gate": "下",
+      "state": "击倒",
+      "end": 77.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼藤",
+      "time": 17,
+      "gate": "下",
+      "state": "漏过",
+      "end": 26.75,
+      "hpLeft": 59502
+     },
+     {
+      "name": "灼藤",
+      "time": 41,
+      "gate": "下",
+      "state": "击倒",
+      "end": 90.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼藤",
+      "time": 57,
+      "gate": "下",
+      "state": "击倒",
+      "end": 88.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 3.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 44.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 5.666666666666666,
+      "gate": "上",
+      "state": "击倒",
+      "end": 43.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 8.333333333333332,
+      "gate": "上",
+      "state": "击倒",
+      "end": 22.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 5.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 26.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 9.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 22.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 13.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 27.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 17.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 29.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "卷心籽",
+      "time": 21.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 33.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "灼藤",
+      "time": 17,
+      "gate": "上",
+      "state": "击倒",
+      "end": 60.5,
+      "hpLeft": 0
+     }
+    ]
+   },
+   "note": "星源升金选逻各斯，远见过 30 层返 2 费。镜匠再升金选锏，补第二张霍尔海雅。合金后前排少一人，最后用泡泡、锏和金镜匠守线，只上一张霍尔海雅，逻各斯留在整备区。",
+   "positionTest": {
+    "board": "25/51 3/52 26/41 20/43下 10/42 14/32 21/31 5/33",
+    "reserves": [
+     "镜匠/51 泡泡/41 夜莺/43下 瑰盐/31 空弦/32 21/42 5/33 逻各斯/52",
+     "镜匠/51 锏/41 夜莺/43下 瑰盐/31 空弦/32 21/42 5/33 逻各斯/52",
+     "镜匠/51 泡泡/41 锏/52 夜莺/43下 瑰盐/31 空弦/32 21/42 5/33"
+    ],
+    "initial": "镜匠/51 瑰盐/31 夜莺/43下 空弦/32 21/41 27/33 5/52 逻各斯/42",
+    "tested": 494,
+    "originalLoss": 7,
+    "originalLayers": 125,
+    "selectedLoss": 1,
+    "selectedLayers": 125,
+    "candidateLosses": [
+     7,
+     3,
+     3,
+     1
+    ]
+   }
+  },
+  {
+   "round": 11,
+   "kind": "特异",
+   "wave": "h04",
+   "groups": [
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 2,
+     "first": 5,
+     "spacing": 2.0,
+     "route": 0,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 3,
+     "first": 22,
+     "spacing": 2.0,
+     "route": 1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 2,
+     "first": 45,
+     "spacing": 5.0,
+     "route": 2,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 2,
+     "first": 50,
+     "spacing": 5.0,
+     "route": 3,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1010_demon",
+     "name": "萨卡兹大剑手",
+     "count": 2,
+     "first": 10,
+     "spacing": 4.5,
+     "route": 4,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 41990,
+     "atk": 1063,
+     "defense": 230,
+     "res": 50
+    },
+    {
+     "id": "enemy_1010_demon",
+     "name": "萨卡兹大剑手",
+     "count": 5,
+     "first": 54,
+     "spacing": 4.2,
+     "route": 5,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "E",
+     "hp": 41990,
+     "atk": 1063,
+     "defense": 230,
+     "res": 50
+    },
+    {
+     "id": "enemy_1425_lrcmra_2",
+     "name": "渎罪奇美拉",
+     "count": 2,
+     "first": 17,
+     "spacing": 5.0,
+     "route": 6,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 139968,
+     "atk": 2126,
+     "defense": 1200,
+     "res": 50
+    },
+    {
+     "id": "enemy_1425_lrcmra_2",
+     "name": "渎罪奇美拉",
+     "count": 3,
+     "first": 42,
+     "spacing": 6.666666666666667,
+     "route": 7,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "S",
+     "hp": 139968,
+     "atk": 2126,
+     "defense": 1200,
+     "res": 50
+    },
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 2,
+     "first": 5,
+     "spacing": 5.0,
+     "route": 8,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1422_lrsldr_2",
+     "name": "萨卡兹枯朽辟路前锋",
+     "count": 2,
+     "first": 10,
+     "spacing": 5.0,
+     "route": 9,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "N",
+     "hp": 30793,
+     "atk": 620,
+     "defense": 100,
+     "res": 40
+    },
+    {
+     "id": "enemy_1425_lrcmra_2",
+     "name": "渎罪奇美拉",
+     "count": 1,
+     "first": 6,
+     "spacing": 0,
+     "route": 10,
+     "raw": [
+      8,
+      3
+     ],
+     "gate": "上",
+     "source": "S",
+     "hp": 139968,
+     "atk": 2126,
+     "defense": 1200,
+     "res": 50
+    },
+    {
+     "id": "enemy_10003_trwlpl_2",
+     "name": "暴走食人花",
+     "count": 1,
+     "first": 12,
+     "spacing": 0,
+     "route": -1,
+     "raw": [
+      8,
+      0
+     ],
+     "gate": "下",
+     "source": "赏",
+     "hp": 72783,
+     "atk": 0,
+     "defense": 250,
+     "res": 10
+    }
+   ],
+   "stats": {
+    "round": 11,
+    "effect": "攻坚装备XIV",
+    "hp": 5.59872,
+    "atk": 1.771561,
+    "seconds": 300
+   },
+   "event": {
+    "event": "悬赏",
+    "options": [
+     {
+      "name": "异光体孽生者",
+      "risk": 89,
+      "gold": 2,
+      "rounds": 1
+     },
+     {
+      "name": "拥霜羽兽",
+      "risk": 64,
+      "gold": 2,
+      "rounds": 1
+     },
+     {
+      "name": "暴走食人花",
+      "risk": 61,
+      "gold": 3,
+      "rounds": 1
+     }
+    ],
+    "pick": 3
+   },
+   "level": 5,
+   "price": 11,
+   "maxBoard": 8,
+   "rolls": 8,
+   "moneyIn": 12,
+   "unused": 0,
+   "reward": 0,
+   "pending": 0,
+   "hpIn": 6,
+   "hpOut": 0,
+   "logs": [
+    {
+     "action": "悬赏选 暴走食人花",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "基础收入",
+     "delta": 11,
+     "balance": 11
+    },
+    {
+     "action": "首店",
+     "delta": 0,
+     "balance": 11,
+     "page": [
+      "淬羽赫默",
+      "奥尔佳",
+      "复奏",
+      "玛恩纳",
+      "野鬃",
+      "迅捷作战粮"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "淬羽赫默": 16,
+      "奥尔佳": 18,
+      "复奏": 14,
+      "玛恩纳": 16,
+      "野鬃": 11
+     },
+     "own": {
+      "灰喉": 1,
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1
+     }
+    },
+    {
+     "action": "卖 灰喉#1",
+     "delta": 1,
+     "balance": 12
+    },
+    {
+     "action": "买 淬羽赫默",
+     "delta": -3,
+     "balance": 9,
+     "slot": 1
+    },
+    {
+     "action": "入队 淬羽赫默#28",
+     "delta": 0,
+     "balance": 9
+    },
+    {
+     "action": "D1",
+     "delta": -1,
+     "balance": 8,
+     "page": [
+      "蓝毒",
+      "深靛",
+      "维伊",
+      "森蚺",
+      "温蒂",
+      "投机骰子"
+     ],
+     "costs": [
+      3,
+      2,
+      3,
+      3,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "蓝毒": 14,
+      "深靛": 12,
+      "维伊": 16,
+      "森蚺": 16,
+      "温蒂": 16
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D2",
+     "delta": -1,
+     "balance": 7,
+     "page": [
+      "玛恩纳",
+      "淬羽赫默",
+      "瑕光",
+      "W",
+      "卡涅利安",
+      "驱逐者瓦斯"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "玛恩纳": 16,
+      "淬羽赫默": 15,
+      "瑕光": 18,
+      "W": 16,
+      "卡涅利安": 18
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D3",
+     "delta": -1,
+     "balance": 6,
+     "page": [
+      "锡人",
+      "卡涅利安",
+      "车尔尼",
+      "黑键",
+      "地灵",
+      "一次性促销券"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "锡人": 14,
+      "卡涅利安": 18,
+      "车尔尼": 18,
+      "黑键": 16,
+      "地灵": 12
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D4",
+     "delta": -1,
+     "balance": 5,
+     "page": [
+      "黑键",
+      "Mon3tr",
+      "车尔尼",
+      "卡涅利安",
+      "铸铁",
+      "人事部记录"
+     ],
+     "costs": [
+      3,
+      4,
+      3,
+      3,
+      3,
+      3
+     ],
+     "lv": 5,
+     "stock": {
+      "黑键": 16,
+      "Mon3tr": 7,
+      "车尔尼": 18,
+      "卡涅利安": 18,
+      "铸铁": 14
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D5",
+     "delta": -1,
+     "balance": 4,
+     "page": [
+      "艾丝黛尔",
+      "焰尾",
+      "溯光星源",
+      "瑕光",
+      "镜匠",
+      "炎国短刀"
+     ],
+     "costs": [
+      2,
+      4,
+      4,
+      3,
+      2,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "艾丝黛尔": 12,
+      "焰尾": 8,
+      "溯光星源": 8,
+      "瑕光": 18,
+      "镜匠": 9
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D6",
+     "delta": -1,
+     "balance": 3,
+     "page": [
+      "异客",
+      "流明",
+      "Mon3tr",
+      "薇薇安娜",
+      "乌啾",
+      "维式重锤"
+     ],
+     "costs": [
+      3,
+      3,
+      4,
+      4,
+      3,
+      1
+     ],
+     "lv": 5,
+     "stock": {
+      "异客": 16,
+      "流明": 16,
+      "Mon3tr": 7,
+      "薇薇安娜": 8,
+      "乌啾": 18
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "买 维式重锤",
+     "delta": -1,
+     "balance": 2,
+     "slot": 6
+    },
+    {
+     "action": "入包 维式重锤",
+     "delta": 0,
+     "balance": 2
+    },
+    {
+     "action": "使用 维式重锤→逻各斯#24",
+     "delta": 0,
+     "balance": 2
+    },
+    {
+     "action": "D7",
+     "delta": -1,
+     "balance": 1,
+     "page": [
+      "波登可",
+      "黑键",
+      "温蒂",
+      "佩佩",
+      "纯烬艾雅法拉",
+      "瓶装烈性反应"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      4,
+      4,
+      2
+     ],
+     "lv": 5,
+     "stock": {
+      "波登可": 14,
+      "黑键": 16,
+      "温蒂": 16,
+      "佩佩": 8,
+      "纯烬艾雅法拉": 8
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "D8",
+     "delta": -1,
+     "balance": 0,
+     "page": [
+      "复奏",
+      "温蒂",
+      "远牙",
+      "青枳",
+      "砾",
+      "博士投影"
+     ],
+     "costs": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      5
+     ],
+     "lv": 5,
+     "stock": {
+      "复奏": 14,
+      "温蒂": 16,
+      "远牙": 16,
+      "青枳": 18,
+      "砾": 14
+     },
+     "own": {
+      "泡泡": 1,
+      "渡桥": 1,
+      "承曦格雷伊": 2,
+      "野鬃": 1,
+      "瑰盐": 1,
+      "夏栎": 1,
+      "空弦": 1,
+      "旅骨": 3,
+      "Mon3tr": 1,
+      "夜莺": 1,
+      "霍尔海雅": 2,
+      "星源": 3,
+      "逻各斯": 1,
+      "镜匠": 3,
+      "锏": 1,
+      "淬羽赫默": 1
+     }
+    },
+    {
+     "action": "冻结",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "布阵 泡泡#3 52→41右、承曦格雷伊#5 33→42右、瑰盐#10 42→31右、承曦格雷伊#15 -→44右、霍尔海雅#21 31→备、锏#26 41→52右",
+     "delta": 0,
+     "balance": 0
+    },
+    {
+     "action": "未用资金清零",
+     "delta": 0,
+     "balance": 0
+    }
+   ],
+   "roster": [
+    {
+     "name": "泡泡",
+     "uid": 3,
+     "elite": false,
+     "pos": [
+      4,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "渡桥",
+     "uid": 4,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 5,
+     "elite": false,
+     "pos": [
+      4,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "精准狙击镜"
+     ]
+    },
+    {
+     "name": "野鬃",
+     "uid": 6,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "瑰盐",
+     "uid": 10,
+     "elite": false,
+     "pos": [
+      3,
+      1
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夏栎",
+     "uid": 13,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "空弦",
+     "uid": 14,
+     "elite": false,
+     "pos": [
+      3,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "灵巧涡轮手套"
+     ]
+    },
+    {
+     "name": "承曦格雷伊",
+     "uid": 15,
+     "elite": false,
+     "pos": [
+      4,
+      4
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "旅骨",
+     "uid": 18,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "Mon3tr",
+     "uid": 19,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "夜莺",
+     "uid": 20,
+     "elite": false,
+     "pos": [
+      4,
+      3
+     ],
+     "facing": "下",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "霍尔海雅",
+     "uid": 21,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "星源",
+     "uid": 23,
+     "elite": true,
+     "pos": null,
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "逻各斯",
+     "uid": 24,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": [
+      "维式重锤"
+     ]
+    },
+    {
+     "name": "镜匠",
+     "uid": 25,
+     "elite": true,
+     "pos": [
+      5,
+      1
+     ],
+     "facing": "右",
+     "copies": 3,
+     "equipment": []
+    },
+    {
+     "name": "锏",
+     "uid": 26,
+     "elite": false,
+     "pos": [
+      5,
+      2
+     ],
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "霍尔海雅",
+     "uid": 27,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    },
+    {
+     "name": "淬羽赫默",
+     "uid": 28,
+     "elite": false,
+     "pos": null,
+     "facing": "右",
+     "copies": 1,
+     "equipment": []
+    }
+   ],
+   "inventory": [],
+   "active": {
+    "精准": 2,
+    "远见": 3,
+    "聚合": 2,
+    "协防干员": 2
+   },
+   "before": {
+    "精准": 63,
+    "远见": 33,
+    "卡西米尔": 11,
+    "聚合": 29,
+    "莱塔尼亚": 8
+   },
+   "start": {
+    "精准": 72,
+    "远见": 37,
+    "卡西米尔": 11,
+    "聚合": 33,
+    "莱塔尼亚": 8
+   },
+   "gains": [
+    {
+     "phase": "休整初",
+     "source": "空弦#14",
+     "add": {
+      "精准": 3,
+      "远见": 3
+     }
+    },
+    {
+     "phase": "休整初",
+     "source": "空弦#14→瑰盐#10",
+     "add": {
+      "聚合": 3
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "镜匠★#25",
+     "add": {
+      "精准": 1,
+      "远见": 1,
+      "聚合": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "夏栎#13",
+     "add": {
+      "精准": 1
+     }
+    },
+    {
+     "phase": "休整末",
+     "source": "星源★#23",
+     "add": {
+      "精准": 4
+     }
+    }
+   ],
+   "delta": {
+    "精准": 9,
+    "远见": 4,
+    "聚合": 4
+   },
+   "total": {
+    "精准": 72,
+    "远见": 37,
+    "卡西米尔": 11,
+    "聚合": 33,
+    "莱塔尼亚": 8
+   },
+   "effective": 142,
+   "verdict": "高危",
+   "flags": [
+    "集中波次或时限压力"
+   ],
+   "battle": {
+    "seconds": 62.75,
+    "limit": 115,
+    "loss": 6,
+    "timeout": 0,
+    "leaks": 6,
+    "killed": 8,
+    "cleared": 0,
+    "total": 27,
+    "remaining": 13,
+    "bossWin": null,
+    "bossLeft": null,
+    "transferred": 0,
+    "direct": 0,
+    "rewarded": 0,
+    "individual": {
+     "3": {
+      "name": "泡泡",
+      "damage": 6584,
+      "heal": 0,
+      "casts": 1,
+      "near": 2,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "5": {
+      "name": "承曦格雷伊",
+      "damage": 73160,
+      "heal": 0,
+      "casts": 2,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "10": {
+      "name": "瑰盐",
+      "damage": 0,
+      "heal": 17554,
+      "casts": 1,
+      "near": 8,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "14": {
+      "name": "空弦",
+      "damage": 111798,
+      "heal": 0,
+      "casts": 14,
+      "near": 8,
+      "kills": 2,
+      "alive": true,
+      "deaths": 0
+     },
+     "15": {
+      "name": "承曦格雷伊",
+      "damage": 39076,
+      "heal": 0,
+      "casts": 1,
+      "near": 3,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "20": {
+      "name": "夜莺",
+      "damage": 0,
+      "heal": 18824,
+      "casts": 1,
+      "near": 8,
+      "kills": 0,
+      "alive": true,
+      "deaths": 0
+     },
+     "25": {
+      "name": "镜匠",
+      "damage": 98107,
+      "heal": 0,
+      "casts": 1,
+      "near": 3,
+      "kills": 3,
+      "alive": true,
+      "deaths": 0
+     },
+     "26": {
+      "name": "锏",
+      "damage": 13177,
+      "heal": 0,
+      "casts": 2,
+      "near": 3,
+      "kills": 1,
+      "alive": true,
+      "deaths": 0
+     }
+    },
+    "enemies": [
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 5.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 32.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 7.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 51.75,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 22.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 31.75,
+      "hpLeft": 29186
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 24.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 33.75,
+      "hpLeft": 29971
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 26.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 49.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 45.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 29438
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 50.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 30793
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 50.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 27580
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 55.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 26889
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 10.0,
+      "gate": "下",
+      "state": "击倒",
+      "end": 45.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 14.5,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 26531
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 54.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 40605
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 58.2,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 41990
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 62.4,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 41990
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 66.6,
+      "gate": "下",
+      "state": "待入场",
+      "end": null,
+      "hpLeft": 41990
+     },
+     {
+      "name": "萨卡兹大剑手",
+      "time": 70.8,
+      "gate": "下",
+      "state": "待入场",
+      "end": null,
+      "hpLeft": 41990
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 17.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 30.25,
+      "hpLeft": 139968
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 22.0,
+      "gate": "下",
+      "state": "漏过",
+      "end": 35.25,
+      "hpLeft": 139968
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 42.0,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 128964
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 48.666666666666664,
+      "gate": "下",
+      "state": "漏过",
+      "end": 62.5,
+      "hpLeft": 138687
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 55.333333333333336,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 136729
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 5.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 23.5,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 10.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 31.0,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 10.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 37.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "萨卡兹枯朽辟路前锋",
+      "time": 15.0,
+      "gate": "上",
+      "state": "击倒",
+      "end": 34.25,
+      "hpLeft": 0
+     },
+     {
+      "name": "渎罪奇美拉",
+      "time": 6,
+      "gate": "上",
+      "state": "漏过",
+      "end": 32.0,
+      "hpLeft": 136919
+     },
+     {
+      "name": "暴走食人花",
+      "time": 12,
+      "gate": "下",
+      "state": "在场",
+      "end": null,
+      "hpLeft": 34739
+     }
+    ]
+   },
+   "note": "三项悬赏都高危，选风险分最低、上限 3 费的暴走食人花。卖灰喉买淬羽赫默。五本刷 8 次没见迷迭香，也没碰出金承曦或金霍尔。重锤给逻各斯，冻结博士投影。出战保留三前排、双群医、双承曦与空弦。",
+   "positionTest": {
+    "board": "25/51 3/41 20/43下 10/31 26/52 5/42 15/44 14/32",
+    "reserves": [
+     "镜匠/51 泡泡/41 锏/52 夜莺/43下 瑰盐/31 空弦/32 5/42 逻各斯/33",
+     "镜匠/51 泡泡/41 夜莺/43下 瑰盐/31 空弦/32 21/42 5/33 逻各斯/52",
+     "镜匠/51 泡泡/41 夜莺/43下 瑰盐/31 锏/52 5/42 15/33 空弦/32",
+     "镜匠/51 泡泡/41 夜莺/43下 瑰盐/31 空弦/32 15/42 5/33 逻各斯/52"
+    ],
+    "initial": "镜匠/51 淬羽赫默/41 星源/52 夜莺/43下 瑰盐/31 空弦/32 5/42 21/33",
+    "tested": 419,
+    "originalLoss": 6,
+    "originalLayers": 166,
+    "selectedLoss": 6,
+    "selectedLayers": 142,
+    "candidateLosses": [
+     6,
+     6,
+     6,
+     6,
+     6
+    ]
+   }
+  }
+ ]
+}

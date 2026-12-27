@@ -1,0 +1,196 @@
+{
+  "bans": [
+    "谢拉格",
+    "伊比利亚",
+    "萨尔贡",
+    "叙拉古",
+    "炎",
+    "坚守",
+    "远见",
+    "奇迹",
+    "聚合",
+    "奥术"
+  ],
+  "custom": {
+    "阿斯卡纶": 5,
+    "莫菲丝": 5,
+    "维什戴尔": 6,
+    "新约能天使": 6
+  },
+  "protocol": "小贾斯汀",
+  "map": "m11",
+  "mode": "个人20",
+  "types": [
+    "折射",
+    "隐匿"
+  ],
+  "route": "自动",
+  "layers": {
+    "精准": 213,
+    "助力": 97,
+    "灵巧": 91,
+    "卡西米尔": 22
+  },
+  "roster": [
+    {
+      "name": "华法琳",
+      "elite": true,
+      "uid": 1,
+      "pos": [
+        3,
+        3
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "瑕光",
+      "elite": false,
+      "uid": 2,
+      "pos": [
+        5,
+        2
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "承曦格雷伊",
+      "elite": false,
+      "uid": 3,
+      "pos": [
+        3,
+        1
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "新约能天使",
+      "elite": false,
+      "uid": 4,
+      "pos": [
+        5,
+        3
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "霍尔海雅",
+      "elite": false,
+      "uid": 5,
+      "pos": [
+        4,
+        1
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "Mon3tr",
+      "elite": false,
+      "uid": 6,
+      "pos": [
+        4,
+        2
+      ],
+      "facing": "上",
+      "equipment": []
+    },
+    {
+      "name": "迷迭香",
+      "elite": true,
+      "uid": 7,
+      "pos": [
+        4,
+        3
+      ],
+      "facing": "右",
+      "equipment": [
+        "汲取者之喙"
+      ]
+    },
+    {
+      "name": "机械师",
+      "elite": false,
+      "uid": 8,
+      "pos": [
+        6,
+        4
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "淬羽赫默",
+      "elite": false,
+      "uid": 9,
+      "pos": [
+        2,
+        2
+      ],
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "灰喉",
+      "elite": true,
+      "uid": 10,
+      "pos": null,
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "夏栎",
+      "elite": false,
+      "uid": 11,
+      "pos": null,
+      "facing": "右",
+      "equipment": []
+    },
+    {
+      "name": "远牙",
+      "elite": false,
+      "uid": 12,
+      "pos": null,
+      "facing": "右",
+      "equipment": [
+        "灵巧涡轮手套"
+      ]
+    },
+    {
+      "name": "空弦",
+      "elite": false,
+      "uid": 13,
+      "pos": null,
+      "facing": "右",
+      "equipment": []
+    }
+  ],
+  "life": 19,
+  "store": [],
+  "hires": 0,
+  "bondGoals": "自动",
+  "round": 14,
+  "level": 6,
+  "coins": 2,
+  "actualDifficulty": 16,
+  "boss": "enemy_9033_acdeer",
+  "bossSize": [
+    3,
+    5
+  ],
+  "bossCenter": [
+    8,
+    2
+  ],
+  "maxBoard": 9,
+  "active": {
+    "精准": 3,
+    "助力": 2,
+    "灵巧": 2,
+    "协防干员": 2,
+    "绝技": 2
+  }
+}

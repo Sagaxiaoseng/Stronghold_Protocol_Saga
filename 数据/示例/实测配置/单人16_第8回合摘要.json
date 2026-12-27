@@ -1,0 +1,517 @@
+{
+  "round": 8,
+  "life": 23,
+  "risk": "临界",
+  "flags": [
+    "集中波次或时限压力",
+    "复苏机制",
+    "空路需复核",
+    "前排承压"
+  ],
+  "action": "留在4本刷一次，按新店重算",
+  "income": {
+    "end": [
+      96,
+      106
+    ],
+    "gain": [
+      48,
+      58
+    ],
+    "need": [
+      48,
+      58
+    ],
+    "gap": 303
+  },
+  "focus": [
+    {
+      "name": "精准",
+      "members": 2,
+      "active": true,
+      "nextAt": 3,
+      "current": 16,
+      "goal": null,
+      "need": null
+    },
+    {
+      "name": "灵巧",
+      "members": 4,
+      "active": true,
+      "nextAt": null,
+      "current": 21,
+      "goal": null,
+      "need": null
+    }
+  ],
+  "next": {
+    "op": "roll",
+    "text": "留在4本刷一次，按新店重算",
+    "cost": 1
+  },
+  "notes": [
+    "四合院先在四本找空弦、霍尔海雅、华法琳，本局缺医兔，五本少一个叠层选择",
+    "保留3金，不计入追牌和上本预算"
+  ],
+  "offers": [
+    {
+      "name": "蜂鸣器",
+      "cost": 1,
+      "score": 54.9,
+      "value": 16.9,
+      "delta": 0.0,
+      "slot": 1,
+      "why": "补前排生存或阻挡",
+      "target": "云迹"
+    },
+    {
+      "name": "安洁莉娜",
+      "cost": 3,
+      "score": 18.7,
+      "value": -25.3,
+      "delta": 0.0,
+      "slot": 2,
+      "why": [
+        "留对子",
+        "与华法琳联动+0.5"
+      ],
+      "use": "整备区",
+      "replace": null,
+      "link": null,
+      "combat": 0,
+      "partners": [
+        "华法琳"
+      ],
+      "linkDelta": 0.5,
+      "routeDelta": 0.0,
+      "acquire": {},
+      "gain": {},
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "奇迹": 1
+        },
+        "extra": 0,
+        "bonus": 0.5
+      },
+      "outputFactor": 0
+    },
+    {
+      "name": "蛇屠箱",
+      "cost": 3,
+      "score": 35.7,
+      "value": -8.3,
+      "delta": 0.0,
+      "slot": 3,
+      "why": [
+        "对空受限",
+        "补前排",
+        "与华法琳联动+0.4"
+      ],
+      "use": "替换上场",
+      "replace": "仇白",
+      "link": null,
+      "combat": 83.4,
+      "partners": [
+        "华法琳"
+      ],
+      "linkDelta": 0.4,
+      "routeDelta": 0.0,
+      "acquire": {},
+      "gain": {},
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {},
+        "extra": 0,
+        "bonus": 0.4
+      },
+      "outputFactor": 1.31
+    },
+    {
+      "name": "瑕光",
+      "cost": 3,
+      "score": 37.3,
+      "value": -6.7,
+      "delta": 0.0,
+      "slot": 4,
+      "why": [
+        "对空受限",
+        "补前排"
+      ],
+      "use": "替换上场",
+      "replace": "仇白",
+      "link": null,
+      "combat": 83.7,
+      "partners": [],
+      "linkDelta": 0.0,
+      "routeDelta": 0.0,
+      "acquire": {},
+      "gain": {},
+      "outputFactor": 1.31
+    },
+    {
+      "name": "伊桑",
+      "cost": 3,
+      "score": 12.1,
+      "value": -31.9,
+      "delta": 0.0,
+      "slot": 5,
+      "why": [
+        "对空受限",
+        "与华法琳联动+0.8"
+      ],
+      "use": "替换上场",
+      "replace": "安洁莉娜",
+      "link": null,
+      "combat": 21.9,
+      "partners": [
+        "华法琳"
+      ],
+      "linkDelta": 0.8,
+      "routeDelta": 0.0,
+      "acquire": {},
+      "gain": {},
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {},
+        "extra": 0,
+        "bonus": 0.8
+      },
+      "outputFactor": 1.31
+    },
+    {
+      "name": "耶拉",
+      "cost": 3,
+      "score": 35.7,
+      "value": -8.3,
+      "delta": 0.0,
+      "slot": 6,
+      "why": [
+        "对空",
+        "附带装备",
+        "与华法琳联动+1.8"
+      ],
+      "use": "替换上场",
+      "replace": "安洁莉娜",
+      "link": null,
+      "combat": 61.5,
+      "partners": [
+        "华法琳"
+      ],
+      "linkDelta": 1.8,
+      "routeDelta": 0.0,
+      "acquire": {},
+      "gain": {},
+      "supportPlan": {
+        "unit": "华法琳",
+        "casts": 1,
+        "aim": null,
+        "grades": [
+          1
+        ],
+        "conditional": {
+          "奇迹": 1
+        },
+        "extra": 0,
+        "bonus": 1.8
+      },
+      "outputFactor": 1.31
+    }
+  ],
+  "courtyard": {
+    "needs": [
+      "空弦",
+      "霍尔海雅",
+      "华法琳"
+    ],
+    "vision": false,
+    "medic": false,
+    "preferFour": true,
+    "odds": [
+      {
+        "level": 4,
+        "wallet": 14,
+        "single": 0.2629142921841019,
+        "buy": 0.9832249523483624
+      },
+      {
+        "level": 5,
+        "wallet": 5,
+        "single": 0.22922834530844838,
+        "buy": 0.47128168794095127
+      }
+    ]
+  },
+  "routePlan": {
+    "picks": [
+      {
+        "name": "四合院",
+        "score": 76.5,
+        "bp": 44.2,
+        "goals": {
+          "灵巧": null,
+          "精准": null
+        },
+        "held": [
+          "华法琳"
+        ],
+        "seen": [],
+        "seek": [
+          "霍尔海雅",
+          "空弦"
+        ],
+        "depth": 3
+      },
+      {
+        "name": "炎灵巧",
+        "score": 66.0,
+        "bp": 40.0,
+        "goals": {
+          "炎": null,
+          "灵巧": null
+        },
+        "held": [
+          "仇白",
+          "华法琳"
+        ],
+        "seen": [],
+        "seek": [
+          "风絮",
+          "夕",
+          "赤刃明霄陈"
+        ],
+        "depth": 3
+      }
+    ],
+    "blocked": {
+      "四家锏": "固定三家不足，缺莱塔尼亚"
+    },
+    "previous": "四合院",
+    "pivot": false,
+    "applied": false
+  },
+  "objective": [
+    "继续叠精准",
+    "继续叠灵巧"
+  ],
+  "protect": [
+    "灰喉",
+    "雪猎",
+    "云迹",
+    "铃兰"
+  ],
+  "budget": {
+    "level": 4,
+    "coins": 17,
+    "reserve": 3,
+    "free": 0
+  },
+  "searchDepth": 3,
+  "goldWeight": 3,
+  "passScore": 0,
+  "focusPicks": [
+    {
+      "name": "空弦",
+      "score": 91.9,
+      "delta": 20.8,
+      "cost": 3,
+      "value": 47.9
+    },
+    {
+      "name": "霍尔海雅",
+      "score": 84.5,
+      "delta": 19.9,
+      "cost": 3,
+      "value": 40.5
+    },
+    {
+      "name": "伺夜",
+      "score": 61.6,
+      "delta": 17.6,
+      "cost": 3,
+      "value": 17.6
+    }
+  ],
+  "targets": [
+    {
+      "name": "华法琳",
+      "cost": 3,
+      "score": 100,
+      "value": 56,
+      "delta": 11.7,
+      "use": "可上场",
+      "replace": null,
+      "why": [
+        "可合成精锐",
+        "点亮或升档绝技",
+        "身前配合仇白",
+        "目标+11.7（灵巧配合）"
+      ],
+      "link": "仇白",
+      "linkDelta": 0.0,
+      "routeDelta": 0.0
+    },
+    {
+      "name": "空弦",
+      "cost": 3,
+      "score": 91.9,
+      "value": 47.9,
+      "delta": 20.8,
+      "use": "替换上场",
+      "replace": "安洁莉娜",
+      "why": [
+        "优先攻击空中单位",
+        "对空",
+        "点亮或升档精准",
+        "下轮身前配合华法琳"
+      ],
+      "link": "华法琳",
+      "linkDelta": 8.2,
+      "routeDelta": 0.0
+    },
+    {
+      "name": "霍尔海雅",
+      "cost": 3,
+      "score": 84.5,
+      "value": 40.5,
+      "delta": 19.9,
+      "use": "替换上场",
+      "replace": "安洁莉娜",
+      "why": [
+        "对空",
+        "点亮或升档精准",
+        "与华法琳联动+6.7",
+        "目标+19.9（精准升档）"
+      ],
+      "link": null,
+      "linkDelta": 6.7,
+      "routeDelta": 0.0
+    },
+    {
+      "name": "云迹",
+      "cost": 3,
+      "score": 66.6,
+      "value": 22.6,
+      "delta": 4.3,
+      "use": "替换上场",
+      "replace": "仇白",
+      "why": [
+        "对空",
+        "补前排",
+        "留对子",
+        "与华法琳联动+0.8"
+      ],
+      "link": null,
+      "linkDelta": 0.8,
+      "routeDelta": 0.0
+    },
+    {
+      "name": "忍冬",
+      "cost": 3,
+      "score": 64.1,
+      "value": 20.1,
+      "delta": 0.0,
+      "use": "替换上场",
+      "replace": "仇白",
+      "why": [
+        "对空受限",
+        "补前排",
+        "点亮或升档叙拉古",
+        "与华法琳联动+1.8"
+      ],
+      "link": null,
+      "linkDelta": 1.8,
+      "routeDelta": 0.0
+    }
+  ],
+  "equipment": [
+    {
+      "name": "见钱眼开玩偶",
+      "cost": 1,
+      "score": 60,
+      "value": 22,
+      "delta": 0,
+      "target": null,
+      "why": "下轮回款2金"
+    },
+    {
+      "name": "定期存折",
+      "cost": 2,
+      "score": 60,
+      "value": 19,
+      "delta": 0,
+      "target": null,
+      "why": "按打到R14估计合计可得7金"
+    }
+  ],
+  "routes": [
+    {
+      "level": 4,
+      "upgrade": 0,
+      "wallet": 14,
+      "net": 28.56,
+      "new": [],
+      "goals": [
+        "华法琳",
+        "空弦",
+        "霍尔海雅",
+        "云迹",
+        "忍冬"
+      ],
+      "fullBudgetBuy": 0.9988,
+      "pair": 0.6974,
+      "sixDirect": 0.0
+    },
+    {
+      "level": 5,
+      "upgrade": 9,
+      "wallet": 5,
+      "net": -1.53,
+      "new": [
+        {
+          "name": "迷迭香",
+          "cost": 4,
+          "score": 76.9,
+          "value": 29.9
+        },
+        {
+          "name": "隐德来希",
+          "cost": 4,
+          "score": 74.7,
+          "value": 27.7
+        },
+        {
+          "name": "Mon3tr",
+          "cost": 4,
+          "score": 68.5,
+          "value": 21.5
+        }
+      ],
+      "goals": [
+        "华法琳",
+        "空弦",
+        "霍尔海雅",
+        "迷迭香",
+        "隐德来希"
+      ],
+      "fullBudgetBuy": 0.5245,
+      "pair": 0.17,
+      "sixDirect": 0.0
+    }
+  ]
+}
