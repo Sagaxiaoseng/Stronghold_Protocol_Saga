@@ -74,9 +74,11 @@ def rated(name, score, cost, **kwargs):
     return dict(name=name,cost=cost,score=score,value=value(score,cost),**kwargs)
 
 
-def catalogue(s, pool, q, level, pairs):
+def catalogue(s, pool, q, level, pairs, wallet=None):
     from stronghold.strategy.lineup_value import hire_trade
     items = []
+    if wallet is None:
+        wallet=s.get("coins",0)-(s.get("upgradeReserve") or 0)
     for n,c in pool.cards.items():
         if not c.remaining or c.tier>level:
             continue
@@ -84,14 +86,14 @@ def catalogue(s, pool, q, level, pairs):
         if x.get("excluded"):
             continue
         price = fee(n,c.price,s["layers"].get("远见",0))
-        cycle=hire_trade(q,n,price,s.get("coins",0)) if n not in pairs and not (s.get("target") or s.get("targets")) else None
+        cycle=hire_trade(q,n,price,wallet) if n not in pairs and not (s.get("target") or s.get("targets")) else None
         if cycle and (x.get("defer") or trade_value(cycle)>value(x["buyScore"],price)):
             # 先付全价。回收的 1 金只影响比较价值，不增加可支付的预算。
             item=rated(n,cycle["score"],price,delta=0,use="买卖复核",why=[cycle["why"]],hireTrade=cycle)
             item["value"]=trade_value(cycle)
             items.append(item)
             continue
-        if x.get("defer"):
+        if x.get("defer") or x.get("checkFit") or x["lineup"]["filler"]:
             continue
         items.append(rated(n,x["buyScore"],price,delta=x["focusDelta"],use=x["use"],
                            replace=x["replace"],why=x["reasons"][:4],link=x["layers"]["link"],
@@ -112,7 +114,7 @@ def comparison(s, combat, pool, q, pairs, routes):
     for route in routes:
         lv, wallet, upgrade = (route[k] for k in ("level","wallet","upgrade"))
         local = q if lv==s["level"] else Ratings(dict(s,level=lv),combat)
-        items = catalogue(s,pool,local,lv,pairs)
+        items = catalogue(s,pool,local,lv,pairs,wallet)
         ev = search_value(pool,lv,items,wallet,free)
         can_buy = wallet-(0 if free else shop.PAY)
         good = [x for x in items if x["value"]>0 and x["cost"]<=can_buy]
@@ -147,9 +149,11 @@ def compact(o):
         ans["bounties"] = [{k:x[k] for k in ("name","risk","goldCap","advice","duel")}
                            for x in o["bounty"]["choices"]]
     ans.update(focus=eco["focus"],next=eco["next"],notes=eco["notes"],offers=[])
-    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","fundPlan","foundation","windOption","pivot","stackPlan","vision"):
+    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","fundPlan","foundation","iberia","windOption","pivot","stackPlan","vision"):
         if k in eco:
             ans[k]=eco[k]
+    if eco.get("fiveTiming"):
+        ans["fiveTiming"]={k:v for k,v in eco["fiveTiming"].items() if k!="defense"}
     if eco.get("courtyard"):
         ans["courtyard"]=eco["courtyard"]
     if eco.get("routePlan"):
@@ -172,7 +176,7 @@ def compact(o):
             row.update(use=v["use"],replace=v["replace"],link=v["layers"]["link"],
                        combat=v["combat"],partners=v["partners"],linkDelta=v["linkDelta"],routeDelta=v["routeDelta"],
                        acquire=v["layers"]["acquire"],gain=v["layers"]["gain"])
-            for key in ("benchmark","frenzy","excluded","swapPlan","hireOutlook","transfer","supportPlan","pairPlan","outputFactor","openingDelta"):
+            for key in ("benchmark","frenzy","excluded","swapPlan","hireOutlook","transfer","supportPlan","pairPlan","stackFit","lineup","outputFactor","openingDelta"):
                 if v.get(key) is not None:
                     row[key]=v[key]
         else:

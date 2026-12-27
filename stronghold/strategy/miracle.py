@@ -539,6 +539,15 @@ def decide_miracle(s, combat):
         missing.append("高危分支较多，保留补强费用")
     if due and cost is not None and cost < 0:
         raise ValueError("升级费用不能为负")
+    if lv==4 and cost is not None and cost>0:
+        eco=combat.get("economy")
+        if eco is None:
+            from stronghold.market.economy import evaluate
+            eco=evaluate(s,combat)
+        timing=eco.get("fiveTiming")
+        if timing and (timing["preferFour"] or eco["next"]["op"]=="defend"):
+            missing.append(timing["reason"])
+            return choose(**eco["next"])
     if due and lv==5 and cost!=0:
         # 奇迹路线按节奏上本，未到保底时也要留出找牌和买牌的资金。
         extra=sixth_cost(s,cost)

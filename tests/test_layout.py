@@ -1,6 +1,7 @@
 """重构后的路径和入口。只读项目文件，不连接游戏或申请授权。"""
 import importlib.util
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import subprocess
@@ -10,6 +11,16 @@ import unittest
 from urllib.parse import unquote
 
 from stronghold import paths
+
+
+class DocumentLinks(HTMLParser):
+    """按 HTML 属性取静态链接，内联脚本中的字符串拼接不是磁盘路径。"""
+    def __init__(self):
+        super().__init__()
+        self.links=[]
+
+    def handle_starttag(self, tag, attrs):
+        self.links.extend(v for k,v in attrs if k in ("href","src") and v)
 
 
 class Layout(unittest.TestCase):
@@ -67,8 +78,14 @@ class Layout(unittest.TestCase):
             docs.extend((root / folder).rglob("*.html"))
         for file in docs:
             text = file.read_text(encoding="utf-8-sig")
-            pattern = r'\]\(([^)\n]+)\)' if file.suffix == ".md" else r'(?:href|src)="([^"]+)"'
-            for raw in re.findall(pattern, text):
+            if file.suffix==".md":
+                links=re.findall(r'\]\(([^)\n]+)\)',text)
+            else:
+                parser=DocumentLinks()
+                parser.feed(text)
+                parser.close()
+                links=parser.links
+            for raw in links:
                 path = unquote(raw.split("#")[0])
                 if path and not re.match(r"[a-zA-Z]+:", path):
                     self.assertTrue((file.parent / path).exists(), f"{file.name} -> {path}")

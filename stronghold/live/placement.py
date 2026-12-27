@@ -82,6 +82,44 @@ def marker(img,board,pos):
     return (mx+27,my+48) if bench else (mx+24,my+43)
 
 
+def gear_drop_point(pos, point):
+    """以 1152×720 角标定位点为基准，放在脚边。高台高度已在 marker 中修正。"""
+    x,y=point
+    return x,y+(21 if isinstance(pos,int) else 27)
+
+
+def align_gear_drag(pilot, frame, values):
+    """收店时的装备栏拖动吸附脚下。其他界面的通用手势保持原样。"""
+    x,y,dx,dy=values[:4]
+    if abs(y-493)>21 or not any(abs(x-(489+90*i))<=26 for i in range(5)):
+        return values
+    if not (160<=dy<=458 or 546<=dy<=618):
+        return values
+    img=normalized(frame)
+    tab=read_label(pilot.reader,img,(1051,664,1094,692))
+    if tab=="收起":
+        return values
+    if (in_detail(img) or tab!="展开"
+            or read_label(pilot.reader,img,(1027,78,1130,107))!="准备就绪"):
+        raise ValueError("疑似装备拖动但未确认收店备战，已停止。请退出详情并等待画面稳定")
+    layout=pilot.map_profile.get("map")
+    if not layout:
+        raise ValueError("穿装备前先用 map 确认地图，或使用 equip 指定干员")
+    board=Board(layout,pilot.map_profile.get("closed",()),pilot.map_profile.get("opened",()))
+    positions=range(1,11) if dy>=546 else board.grid
+    candidates=[]
+    for pos in positions:
+        cx,cy=center(board,pos)
+        if abs(dx-cx)>40 or not -26<=dy-cy<=49:
+            continue
+        pt=marker(img,board,pos)
+        if pt and abs(dx-pt[0])<=32 and -18<=dy-pt[1]<=41:
+            candidates.append(gear_drop_point(pos,pt))
+    if len(candidates)!=1:
+        raise ValueError("装备落点未匹配到唯一干员，停止拖动。请用 equip 核对格子和姓名")
+    return [x,y,*candidates[0],*values[4:]]
+
+
 def detail(reader,img):
     name=Vision(reader).detail_name(img)
     gear=[]
@@ -217,14 +255,14 @@ class Verified:
             raise ValueError("未核实装备栏物品，停止拖动")
         self.dismiss(frame)
         frame,pt=self.at(dst)
-        self.drag(frame,source,pt,610)
+        self.drag(frame,source,gear_drop_point(dst,pt),720)
         time.sleep(.45)
         if old:
             self.confirm(name,new,old,slots)
         after=self.inspect(dst,name,gear=True)
         expected=sorted([n for n in slots if n and n!=old]+[new])
         if sorted(n for n in after if n)!=expected:
-            raise ValueError("穿戴后装备未能核实，禁止自动重试")
+            raise ValueError(f"{dst} {name} 穿戴后读到{after}，预期{expected}，请核对相邻格，禁止自动重试")
         return dict(verified=True,unit=name,at=dst,removed=old,equipment=after)
 
     def move(self,src,dst,name,direction,other=None):

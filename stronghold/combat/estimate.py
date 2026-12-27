@@ -1,5 +1,6 @@
 """按回合压缩特训分支。纯 Python，不连接游戏，不逐帧推进。"""
 from stronghold.core.routes import flight
+from stronghold.core.terrain import ORE_DPS, Terrain, blast_zone, can_receive
 from stronghold.combat.boss_survival import Survival, load_boss, blocking
 from collections import Counter, defaultdict
 from math import ceil
@@ -9,7 +10,8 @@ from stronghold.combat import boss_position
 from stronghold.market import economy
 from stronghold.strategy import ratings
 from stronghold.strategy.operator_traits import member_bonds, equipment_names
-from stronghold.strategy.lineup_value import attack_bonus, agility_bonus, agility_sources
+from stronghold.strategy.lineup_value import (attack_bonus, agility_bonus, agility_sources,
+                                             blue_poison_bonus, iberia_dot)
 from stronghold.combat.combat_rules import frenzy, leader, PARAMS
 from stronghold.core.board import (RULES, OPS, Board, role, panel, is_healer, blocker, reach,
                    formation, planner, coverage)
@@ -124,6 +126,8 @@ def fighter(u, s, board, team):
     if any(agility_sources(pos,act,layers,team)):
         speed += agility_bonus(act,layers)
     atk += attack_bonus(bonds,act,layers,ranged)
+    if name=="蓝毒":
+        atk+=blue_poison_bonus(elite,act,layers)
     prec = "精准" in act and ("精准" in bonds or (act["精准"]>=3 and ranged))
     if name == "蕾缪安":
         atk += .02*(layers.get("精准",0)//5 + layers.get("迅捷",0)//5)
@@ -138,17 +142,28 @@ def fighter(u, s, board, team):
                 solo="独行" in bonds and act.get("独行")==1,
                 air=ranged or info["branch"]=="领主", arts=info["profession"]=="术师" or info["branch"]=="术战者",
                 atk=(v["atk"]+flat.get("atk",0))*scale*atk, extra_arts=extra_arts,
+                iberiaDot=iberia_dot(bonds,act,layers),
                 rate=speed/100/v["baseAttackTime"], pierce=.7 if prec and act["精准"]>=3 else 1,
                 defense=(v["def"]+flat.get("def",0))*scale,
                 hp=(v["maxHp"]+flat.get("maxHp",0))*scale*(1+bonus+.6*("独行" in bonds and act.get("独行")==1)),
                 block=blocking(u) if blocker(u) else 0)
 
 
-def unit_work(team, enemy, lane, path, seconds=45):
+def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
     """把一种敌人换算成占用全队输出的秒数上下界，并检查阻挡和承伤短板。"""
     flags = set()
+    travel_tiles = len(lane)
     guards = [a for a in team if a["pos"] in lane and a["block"] >= max(1,enemy["block"])]
     interval = planner.attack_interval(enemy)
+    first = min((path.index(a["pos"]) for a in guards),default=len(path)-1)
+    if terrain and not enemy["fly"]:
+        if terrain.grass:
+            # 敌方在隐匿格内也受保护，只有接敌后才恢复该处的选敌覆盖。
+            lane = lane - (terrain.grass - set(path[max(first-1,0):first+1]) if guards else terrain.grass)
+        if terrain.ore.intersection(path[1:first+1]):
+            # 首次接敌前已经经过源石。敌方同样获得增伤和攻速，不预支尚未流完的血。
+            enemy = dict(enemy,atk=enemy["atk"]*1.2,aspd=enemy.get("aspd",100)+20)
+            interval = planner.attack_interval(enemy)
     if enemy["fly"]:
         flags.add("空路需复核")
         guards = []
@@ -156,11 +171,19 @@ def unit_work(team, enemy, lane, path, seconds=45):
         flags.add("缺阻挡")
     elif interval:
         tank = min(guards,key=lambda a:path.index(a["pos"]))
-        heal = sum(u["atk"]*u["rate"] for u in team if u["med"] and tank["pos"] in u["box"])
+        heal = sum(u["atk"]*u["rate"] for u in team if u["med"] and tank["pos"] in u["box"]) if tank.get("healable",True) else 0
+        heal += tank.get("regeneration", 0)
         hit = enemy["atk"]
         if "PHYSIC" in enemy["damage"]:
             hit = max(hit*.05, hit-tank["defense"])
-        if hit >= tank["hp"] or hit/interval > heal + tank["hp"]/4:
+        hazard=tank.get("hazard")
+        if hazard:
+            # 接敌时同时吃一炮的风险，医疗量与同区其他受击者共享。
+            heal=hazard["sustain"]
+            if hazard["shotEstimate"] and hit+hazard["shotEstimate"]>=tank["hp"]:
+                flags.add("炮击与接敌叠加")
+        incoming=hit/interval+(hazard["terrainDps"] if hazard else 0)
+        if hit >= tank["hp"] or incoming > heal + tank["hp"]/4:
             flags.add("前排承压")
     else:
         flags.add("特殊攻击")
@@ -195,10 +218,17 @@ def unit_work(team, enemy, lane, path, seconds=45):
             arts=(raw+PARAMS["拉普兰德"][i]["atk"]*a["baseAtk"])*max(.05,1-enemy["res"]/100)
             upper=(dps*(1-uptime)+arts*a["rate"]*uptime)*min(1,contact+.25)
         high += max(dps*contact*k1,upper)
+        if a.get("iberiaDot"):
+            # 按普攻接敌时间估平均层数，单来源最多 10 层。未计减速、弹射和脱离后的伤害。
+            window=min(seconds,10 if holds or leader(enemy) else len(tiles)/max(.5,enemy["speed"]))
+            tick=raw*a["iberiaDot"]*max(.05,1-pierce*enemy["res"]/100)
+            stacks=min(10,window*a["rate"]*.5)
+            low+=tick*min(stacks,1)*contact
+            high+=tick*stacks*contact
     if not high:
         flags.add("无有效火力")
     # 8 秒出怪簇，加上地面通行时间和阻挡缓冲。每个有效阻挡位暂按 2 秒，上限 8 秒。
-    travel = min(12, len(lane)/max(.5,enemy["speed"]))
+    travel = min(12, travel_tiles/max(.5,enemy["speed"]))
     slots = sum(a["block"]//max(1,enemy["block"]) for a in guards)
     window = 8 + travel + min(8,2*slots)
     return enemy["hp"]/max(1,low), enemy["hp"]/max(1,high), flags, window
@@ -213,15 +243,29 @@ def assess(s, board, units, options, profile):
     exposed={g:first_unit for g,route in board.paths.items()
              if (first_unit:=next((occupied[p] for p in route[1:-1] if p in occupied),None))
              and not blocker(first_unit)}
-    unhealed = any(board.grid[a["pos"]]=="!" and not any(
-        h["med"] and a["pos"] in h["box"] for h in team) for a in team)
+    terrain = Terrain(s,board,{u["uid"]:u for u in units},s["active"])
+    boxes = {u["uid"]:a["box"] for u,a in zip(units,team)}
+    report = terrain.evaluate({a["pos"]:u["uid"] for u,a in zip(units,team)},boxes,True)
+    by_pos={tuple(row["pos"]):row for row in report["exposed"]}
+    for a,u in zip(team,units):
+        a["healable"]=can_receive(u)
+        a["regeneration"]=sum(rate for h,rate in terrain.passive.items() if a["pos"] in boxes[h])
+        hazard=by_pos.get(a["pos"])
+        if hazard:
+            a["hp"]=u.get("currentHp",a["hp"])
+            a["hazard"]=hazard
+        if hazard and hazard["bleed"] and hazard["sustain"]<ORE_DPS:
+            # 活性源石持续五分钟，按可存活时长折算本轮参与输出的时间。
+            lifetime=a["hp"]/(ORE_DPS-hazard["sustain"])
+            a["rate"]*=min(1,lifetime/min(limit,300))
     for prob,kind,wave,acts in options:
         if r >= 14:
             rows.append((prob,MID,0,0,{"领袖机制"},(kind,wave,acts)))
             continue
         flags = set()
-        if unhealed:
-            flags.add("源石位缺治疗")
+        for row in report["exposed"]:
+            if row["unsafe"]:
+                flags.add("炮击区承伤风险" if row["artillery"] else "源石位缺治疗")
         if kind in MECHANICS:
             flags.add(kind+"机制")
         if s["life"] <= 3:
@@ -248,7 +292,7 @@ def assess(s, board, units, options, profile):
             if token not in cache:
                 path=track or board.paths[lane]
                 cache[token] = unit_work(team,enemy,frozenset(path[1:-1]),path,
-                                         s.get("waveSeconds") or limit)
+                                         s.get("waveSeconds") or limit,terrain)
             slow,fast,reasons,window = cache[token]
             flags.update(lane+"路缺阻挡" if reason=="缺阻挡" else reason for reason in reasons)
             for j in range(count):
@@ -301,14 +345,17 @@ def assess(s, board, units, options, profile):
     summary = dict(verdict=verdict, mass={k:round(mass[k],5) for k in (SAFE,MID,RISK)},
                    margin=[quantile(2,.1),quantile(3,.9)] if r<14 else None,
                    flags=[k for k,_ in sorted(warnings.items(),key=lambda kv:(-kv[1],kv[0]))[:5]])
+    if terrain.enabled:
+        summary["terrain"]=report
     return summary, chosen
 
 
-def repair(board, units, loads):
+def repair(board, units, loads, state=None):
     """某路无人阻挡时，先让冗余前排补空路，不能简单补位再尝试整阵重排。"""
     pos = [tuple(u["pos"]) for u in units]
     tanks = {i for i,u in enumerate(units) if blocker(u)}
     needed = {g for g in board.lanes if loads.get(g,0)>0}
+    avoid = blast_zone(state or {},board) | {tuple(p) for p in (state or {}).get("avoidTiles",[])}
 
     def held(points):
         return {g for g in needed if any(points[i] in board.lanes[g] for i in tanks)}
@@ -317,7 +364,7 @@ def repair(board, units, loads):
         choices = []
         for i in sorted(tanks):
             for p,t in board.grid.items():
-                if p in pos or t=="!" or not board.legal(units[i],p):
+                if p in pos or p in avoid or t=="!" or not board.legal(units[i],p):
                     continue
                 if held(pos[:i]+[p]+pos[i+1:]) == needed:
                     distance = sum(abs(a-b) for a,b in zip(p,pos[i]))
@@ -325,7 +372,7 @@ def repair(board, units, loads):
         if choices:
             _,_,i,p = min(choices)
             return units[:i]+[dict(units[i],pos=list(p))]+units[i+1:]
-    return formation(board,units,loads,max(len(units), RULES["maxBoard"]))
+    return formation(board,units,loads,max(len(units), RULES["maxBoard"]),state=state)
 
 
 def advice(label, need, r, life):
@@ -461,7 +508,7 @@ def plan(s, *, combat_only=False):
         raise ValueError("uid 重复或上场超员")
     missing = len(pts) != len(units)
     if missing:
-        units = formation(board,units,loads,max_board)
+        units = formation(board,units,loads,max_board,state=s)
     base,branch = assess(s,board,units,options,profile)
     out = dict(round=r, cases=len(options), life=s["life"], effective=layers, target=target,
                **base, action=advice(base["verdict"],target and target["need"][0],r,s["life"]))
@@ -489,7 +536,7 @@ def plan(s, *, combat_only=False):
             field={u["uid"]:u for u in units}
             positions={i:(tuple(u["pos"]),u.get("facing")) for i,u in field.items()}
             areas={i:reach(u,positions[i][0]) for i,u in field.items()}
-            out["survival"]=Survival(leader,board,field,s["active"]).score(positions,areas,True)
+            out["survival"]=Survival(leader,board,field,s["active"],s.get("layers")).score(positions,areas,True)
             out["flags"]=[*out["flags"],*out["survival"]["flags"]]
         check=boss_position.coverage_checks(s,units,board,spec)
         if check["flags"]:
@@ -517,7 +564,7 @@ def plan(s, *, combat_only=False):
         out["bounty"] = bounty.rank(p,s["bounties"],r,verdict=base["verdict"],
                                     life=s["life"],capabilities=s.get("capabilities"),covered=covered)
     if base["verdict"]!=SAFE and r<14 and not missing:
-        alt = repair(board,units,loads)
+        alt = repair(board,units,loads,s)
         moves = {f"{a['name']}#{a['uid']}":a["pos"] for u,a in zip(units,alt) if u["pos"]!=a["pos"]}
         if moves and (len(moves)<=2 or base["verdict"]==RISK):
             second,_ = assess(s,board,alt,options,profile)

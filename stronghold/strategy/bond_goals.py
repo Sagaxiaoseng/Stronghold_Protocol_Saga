@@ -5,6 +5,21 @@ from stronghold.strategy.operator_traits import BONDS, CORE, affiliations, estim
 TUNING = (20, 15, 1)
 
 
+def tier_weight(b, previous, r, danger):
+    """只折算跨档价值，不修改实际人数、层数或效果。previous 为低档人数。"""
+    if previous>=3:
+        if b=="伊比利亚":
+            return 1.5
+        if b in ("炎","谢拉格"):
+            return .12
+    if not danger:
+        if b=="精准" and previous==2:
+            return 1.2 if r>=15 else .6 if r==14 else .15
+        if b=="聚合" and r<14:
+            return .3
+    return 1.
+
+
 def parse_goals(items):
     if items == ["自动"]:
         return "自动"
@@ -36,6 +51,7 @@ class BondGoals:
         self.need, self.summary = {}, []
         self.weights = s.get("_goalWeights",{})
         self.before, self.active = before, active
+        self.round,self.danger=s["round"],danger
         self.tuning = tuning
         self.scale = (0 if danger else .15 if s["round"] >= 14 else
                       1.0 if verdict == "宽裕" else .65)
@@ -92,9 +108,10 @@ class BondGoals:
                 fit *= .4
             shift = power * (increment / (abs(increment) + 6) + factor * fit)
             if b in unlocks:
-                shift += threshold * factor
+                shift += threshold * factor * tier_weight(b,self.before[b],self.round,self.danger)
             if b in drops:
-                shift += (1 if holding else -1) * threshold * factor
+                lower=self.before[b]-1 if holding else active.get(b,0)
+                shift += (1 if holding else -1) * threshold * factor * tier_weight(b,lower,self.round,self.danger)
             if member or output > 0 or b in unlocks:
                 productive = True
             if abs(shift) > .05:

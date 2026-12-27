@@ -12,7 +12,7 @@ KEYS = ("protocol", "map", "types", "layers", "previous", "bans", "banned", "cus
         "openingProtocol", "currentCommand", "commandReady", "commandCooldown", "commandUsed",
         "doubleFrom","waveSeconds","twoPrecisionSeconds","bossCenter","bossSize","largeBoss","slowWave","targets","bounties","capabilities",
         "eliteChoices","gearChoices","stops","sellPlan","openingRolled","events","rateNames",
-        "bondGoals","transferTargets","gearHeld","brief","route","previousRoute","inventory","opened",
+        "bondGoals","transferTargets","gearHeld","brief","route","previousRoute","inventory","opened","speedKill",
         "recruitTargets","laneLoads","avoidTiles","endTurn","bossStop","bossBindable",
         "artilleryCenters","autoFreeze","expectedFormation")
 
@@ -70,7 +70,7 @@ def integrate(obs, profile=None, budget_ms=0):
               "protocol","openingProtocol","currentCommand","commandReady","commandCooldown","commandUsed",
               "waveSeconds","twoPrecisionSeconds","bossCenter","bossSize","largeBoss","slowWave","targets","bounties","capabilities","eliteChoices","gearChoices",
               "stops","sellPlan","openingRolled","events","rateNames","bondGoals","transferTargets","gearHeld","brief",
-              "route","previousRoute","inventory","opened","recruitTargets","laneLoads","avoidTiles","endTurn",
+              "route","previousRoute","inventory","opened","recruitTargets","laneLoads","avoidTiles","endTurn","speedKill",
               "bossStop","bossBindable","artilleryCenters","autoFreeze","frozen","expectedFormation","postMoveVerified","confirmedSurplus"):
         if obs.get(k) is not None:
             s[k] = obs[k]
@@ -106,7 +106,7 @@ def integrate(obs, profile=None, budget_ms=0):
                 issues.append("有未确认的干员或站位，跳过阵容推演")
                 return result
             u = {k:item[k] for k in ("name","elite","copies","equipment","extraBond","facing","keep","sell","currentAtk","currentHp","currentDef",
-                                     "fixed","benchOnly","slot","primary") if k in item}
+                                     "sellPrice","salePrice","fixed","benchOnly","unavailable","slot","primary") if k in item}
             u.update(uid=len(roster)+1, pos=item.get("pos") if field=="board" else None)
             roster.append(u)
     s.update(life=obs["life"], level=obs["level"], coins=obs["coins"], roster=roster,

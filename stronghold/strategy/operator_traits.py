@@ -75,6 +75,29 @@ def member_bonds(u):
     return (*native,b) if b and b not in native else native
 
 
+def trait_sale(u):
+    """旅骨按触发时各自的实际售价叠层。未知海沫涨价进度时只计基础价。"""
+    if u["name"]!="海沫":
+        return 1
+    value=u.get("sellPrice",u.get("salePrice"))
+    if type(value) is not int or not 1<=value<=(8 if u.get("elite") else 4):
+        return 1
+    return value
+
+
+def deployment_count(ctx,uid=None):
+    """包含首次部署的次数。重复干员按各自的 uid 读数，不预支撤退或复活。"""
+    by_uid=ctx.get("deploysByUid") or {}
+    if not isinstance(by_uid,dict):
+        raise ValueError("deploysByUid 应为各干员编号对应的部署次数")
+    value=ctx.get("deploys",1)
+    if uid is not None:
+        value=by_uid.get(uid,by_uid.get(str(uid),value))
+    if type(value) is not int or value<0:
+        raise ValueError("部署次数须为非负整数")
+    return value
+
+
 CAP_SOURCES = {"Mon3tr","薇薇安娜","凛御银灰"}
 
 
@@ -123,6 +146,27 @@ def capped(target, base, triggered, sources):
 def warfarin_gain(target, factor, uses, sources):
     # 身前一格的干员获得特质，只有其自身所在格参与上限计算。
     return capped(target,7*factor,uses*factor,sources)
+
+
+def amiya_extra(target, factor, uses, warfarin_ranks=(), sources=(), ctx=None):
+    """按实际成功触发次数加层。附加量不占原上限，不能把金华法琳的 +2 算成两次。"""
+    n=target["name"]
+    grade=2 if target.get("elite") else 1
+    events=0
+    if n in CAST or n in EVENT:
+        if n in CAST:
+            inc,count=CAST[n]
+            limit,attempts=inc*count,uses
+        else:
+            _,inc,limit=EVENT[n]
+            attempts=triggers(n,ctx or {})
+        step=inc*grade
+        paid=capped(target,limit*grade,attempts*step,sources)
+        events=(paid+step-1)//step
+    for rank in set(warfarin_ranks):
+        paid=warfarin_gain(target,rank,uses,sources)
+        events+=(paid+rank-1)//rank
+    return events*factor
 
 
 def casts(n, elite, seconds, bonus_speed=0):
@@ -219,7 +263,8 @@ def estimate(n, elite, active, ctx, field, *, bench=False, reference=False, nest
         kind = "开技能"
     elif n in DEPLOY:
         per,limit = DEPLOY[n]
-        add(per*min(limit,ctx.get("deploys",1)))
+        trips=deployment_count(ctx,ctx.get("sourceUid"))
+        add(capped(actor,per*limit*factor,per*trips*factor,sources),multiplier=1)
         kind = "获得及部署" if now else "部署"
     elif n in EVENT:
         trigger,per,cap = EVENT[n]
@@ -312,15 +357,11 @@ def estimate(n, elite, active, ctx, field, *, bench=False, reference=False, nest
                 values.append((amount*len(member(u)),name,{b:amount for b in member(u)}))
                 continue
             elif n=="旅骨":
-                per = 1  # 相邻的普通或精锐干员均按一张实体的售价计算
+                per = trait_sale(u)
             elif n=="阿米娅（医疗）":
-                if name in CAST:
-                    per = min(count,CAST[name][1])
-                elif name in EVENT:
-                    trigger,inc,cap = EVENT[name]
-                    per = min(triggers(name,ctx),cap//inc)
-                else:
-                    per = 0
+                ranks=[2 if src.get("elite") else 1 for src in ctx.get("warfarins",())
+                       if faces(src,u.get("pos"))]
+                per=amiya_extra(u,1,count,ranks,sources,ctx)
             else:
                 per = own
             levels = {b:per*factor for b in member(u)}

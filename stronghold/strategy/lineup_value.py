@@ -2,8 +2,10 @@
 from math import log2
 from itertools import combinations
 
-from stronghold.core.board import DIRECTIONS, shop, OPS, RULES
+from stronghold.core.board import DIRECTIONS, planner, shop, OPS, RULES
 from stronghold.market.market_guards import investment
+from stronghold.market.yan_trade import QIU, SWIRE, turnover, yan_line
+from stronghold.strategy.finishers import CHEN, TRIO, main_plan
 from stronghold.strategy.operator_traits import (BONDS, DATA, HIRES, own_casts, equipment_names, extra_bond,
                              member_bonds, affiliations, warfarin_gain, CAP_SOURCES, faces, ACQUIRE,
                              OWN_BONDS, LINK, REST, estimate, capped)
@@ -18,6 +20,19 @@ def attack_bonus(bonds, active, layers, ranged):
     if "精准" in active and ("精准" in bonds or (active["精准"]>=3 and ranged)):
         amount += .10+.012*layers.get("精准",0)
     return amount
+
+
+def blue_poison_bonus(elite, active, layers):
+    """蓝毒个人特质，初始每两层、精锐每层伊比利亚加 1% 攻击。"""
+    return (layers.get("伊比利亚",0)//(1 if elite else 2))*.01 if active.get("伊比利亚",0)>=3 else 0.
+
+
+def iberia_dot(bonds, active, layers):
+    """每个来源独立的每层每秒法伤系数。六人只翻倍持续法伤。"""
+    count=active.get("伊比利亚",0)
+    if count<3 or not ("伊比利亚" in bonds or "调和" in bonds):
+        return 0.
+    return (.11+.0006*layers.get("伊比利亚",0))*(2 if count>=6 else 1)
 
 
 def agility_bonus(active, layers):
@@ -39,6 +54,8 @@ def output_factor(n, elite, active, layers, seconds, bonds, agile=False):
     """输出参照倍数，保留攻速持续时间。只用于排序，不替代护甲结算。"""
     unit=DATA[n]["unit"]
     atk=1+attack_bonus(bonds,active,layers,unit["position"]=="远程")
+    if n=="蓝毒":
+        atk+=blue_poison_bonus(elite,active,layers)
     speed=unit["elite" if elite else "normal"]["attackSpeed"]
     inc=agility_bonus(active,layers) if agile or "灵巧" in bonds else 0
     if "叙拉古" in active and ("叙拉古" in bonds or "调和" in bonds):
@@ -46,7 +63,16 @@ def output_factor(n, elite, active, layers, seconds, bonds, agile=False):
         inc+=(25+.8*lev)*min(1,(32+.4*lev)/max(1,seconds))
     if "奥术" in active and "奥术" in bonds:
         atk*=1.2+.004*layers.get("奥术",0)
-    return atk*(1+inc/max(1,speed))
+    factor=atk*(1+inc/max(1,speed))
+    # 寒冷和冻结覆盖率未知，只给本家及已转谢的干员计算常驻伤害倍率。
+    if active.get("谢拉格",0)>=3 and ("谢拉格" in bonds or "调和" in bonds):
+        factor*=1.25
+    # 排序时以短接敌或长时间打单体的平均有效层数估算，不把医疗的治疗算成命中。
+    dot=iberia_dot(bonds,active,layers)
+    if dot and unit["profession"]!="医疗":
+        rate=(speed+inc)/100/unit["elite" if elite else "normal"]["baseAttackTime"]
+        factor*=1+dot*min(10/max(.01,rate),4 if seconds>=90 else 1.5)
+    return factor
 
 
 def layered_power(score, multiplier):
@@ -60,7 +86,7 @@ def hire_increment(field, active, count):
     sources={}
     for u in field:
         src=u["name"]
-        if src not in ("风絮","夕") or count>=HIRES[src]:
+        if src not in HIRES or count>=HIRES[src]:
             continue
         inc=4 if u.get("elite") else 2
         sources[src]=max(sources.get(src,0),inc)
@@ -105,7 +131,7 @@ def pending_hire(q):
 
 
 def copy_target(s):
-    """下轮能否让塞雷娅与风絮或夕同时上场。未来的收益不能计作本轮已叠层数。"""
+    """下轮能否让塞雷娅与休整末叠层干员同时上场。不能提前计作实际层数。"""
     if s["round"]>=15 or s["level"]<5 or s.get("autoFreeze") is False:
         return
     roster=s["roster"]
@@ -116,7 +142,7 @@ def copy_target(s):
     limit=s.get("maxBoard",8)
     targets=[]
     for src in roster:
-        if src["name"] not in ("风絮","夕") or src.get("benchOnly") or src.get("unavailable"):
+        if src["name"] not in ("风絮","夕","引星棘刺") or src.get("benchOnly") or src.get("unavailable"):
             continue
         # 只需检查是否有可替换的席位；确切邻格在排阵时再检验。
         need=max(0,len(field)+1+int(src not in field)-limit)
@@ -171,20 +197,28 @@ def ethan_candidates(q):
 def hire_trade(q, name, cost, available):
     """只估算新买的普通牌卖回 1 金这条路径。实际出售仍需核对实体。"""
     count=q.s.get("hires")
-    if (type(count) is not int or count<0 or cost<=0 or cost>available
+    if (cost<=0 or cost>available or q.danger or q.s.get("benchFull")
             or len(q.bench)>=RULES["maxDeck"] or q.plain[name]>=2
             or q.s.get("remainingSeconds",99)<=4 or q.s["round"]<=2):
         return None
+    known=type(count) is int and count>=0
+    if name in (QIU,SWIRE) and yan_line(q):
+        # 缺首次仇白时优先保留本体，不能拆掉在场的炎或灵巧。只有新买的普通卡可卖。
+        if name==QIU and not q.held[name] and not {"炎","灵巧"}<=q.active.keys():
+            return
+        return turnover(q,name,cost,hire_increment(q.field,q.active,count) if known else {})
+    if not known:
+        return
     later=int(name=="波登可" and q.s["round"]<15)
     net=cost-1
-    if (net-later>1 and name!="伊桑") or q.danger:
+    if net-later>1 and name!="伊桑":
         return None
     gain=hire_increment(q.field,q.active,count)
     if not gain:
         return None
-    # 当次获取的特质和风絮、夕的增量分别列账。投资人重复触发不在这里预支。
+    # 投资人只放大当次获得特质，不能再乘风絮、夕的休整末增量。
     now=ACQUIRE.get(name,0)
-    acquire={b:now for b in affiliations(name) if b in q.active and BONDS[b]["canStack"]
+    acquire={b:now*investment(q.s)["orbs"] for b in affiliations(name) if b in q.active and BONDS[b]["canStack"]
              and type(now) is int and now and name!="角峰"}
     extra={}
     if name=="伊桑":
@@ -287,22 +321,78 @@ def layer_credit(parts):
     return min(6,round(.35*sum(parts.values()),1))
 
 
+FINISHER_BOND={CHEN:"谢拉格","艾雅法拉":"谢拉格","圣聆初雪":"莱塔尼亚"}
+
+
+def transfer_fit(q,n,b,*,orb_owned=False):
+    """None 排除配方，0 沿用普通转职评分。手填名单优先于自动路线。"""
+    if b in q.core and b in shop.parts(q.s.get("bans")):
+        return None
+    targets=q.s.get("transferTargets")
+    if targets is not None:
+        return 0 if targets.get(n)==b else None
+    if n==CHEN and b in ("精准","奥术"):
+        return None
+    if n in ("圣聆初雪","艾雅法拉") and b=="精准" and q.active.get("精准",0)>=3:
+        return None
+    if FINISHER_BOND.get(n)!=b:
+        return 0
+    if b not in q.active and (q.before[b]+1!=q.thresholds[b][0] or
+            any(u["name"]==n and extra_bond(u)==b for u in q.field)):
+        return None
+    speed_kill=(q.s.get("speedKill") is True and planner.MODES.get(q.s.get("mode"))==planner.COOP
+                and q.s.get("players")!=1)
+    if n==CHEN and not (orb_owned or speed_kill):
+        return 0  # 没球时不为单人火陈追球，免费奖励仍可比较。
+    required=("炎","灵巧") if n==CHEN else TRIO
+    if any(k not in q.active for k in required):
+        return 0
+    finishers=main_plan(q.routes).get("finishers",[])
+    # 三谢的常驻伤害加成在零层也生效。联机速杀另加权，寒冷覆盖不预支。
+    base=5 if n==CHEN and not speed_kill else 8
+    return base+(2 if finishers and n==finishers[0] else 0)
+
+
+def finisher_reason(q,b):
+    reason=f"，主输出共享{b}{q.layers.get(b,0)}层"
+    if b=="谢拉格":
+        reason+="，转职生效后常驻伤害+25%（未计寒冷或冻结）"
+    return reason
+
+
 def transfer(q,field,*,orb_owned=False):
     """仅查可直接装配的组合，已有转职、重复盟约、无空位均跳过。"""
     bag=equipment_names(q.s.get("inventory"))
     orb="变形同构体"
     if not orb_owned and orb in bag:
         return dict(bonus=0,reason="已有未使用的转职球，先分配现有材料")
+    if field!=q.field:
+        # 缪尔赛思替换了场上干员时，不能继续把下场者算进第三人或灵巧门槛。
+        from copy import copy
+        from stronghold.strategy.ratings import counts, activated
+        q=copy(q)
+        q.before=q.before.copy()
+        q.before.subtract(q.raw)
+        q.before.update(counts([*field,*q.bench]))
+        q.active=activated(q.before)
+        q.field=field
     choices=[]
     for u in field:
         n=u["name"]
         eq=equipment_names(u.get("equipment"))
         free=(DATA[n].get("gearSlots") or [2,2])[int(bool(u.get("elite")))]-len(eq)
-        if free<1 or extra_bond(u) or orb in eq:
+        wearing=orb in eq
+        if free<1 or extra_bond(u) or (wearing and not orb_owned):
             continue
-        for gear in sorted(set(eq+(bag if free>=2 else []))):
+        if orb_owned and not wearing and orb not in bag:
+            continue
+        materials=bag if wearing else eq+(bag if free>=2 else [])
+        for gear in sorted(set(materials)):
             b=shop.GEAR.get(gear,{}).get("mimicBond")
             if not b or b in affiliations(n):
+                continue
+            fit_bonus=transfer_fit(q,n,b,orb_owned=orb_owned)
+            if fit_bonus is None:
                 continue
             count=q.before[b]
             next_at=next((x for x in q.thresholds[b] if x>count),None)
@@ -311,18 +401,24 @@ def transfer(q,field,*,orb_owned=False):
             tier=DATA[n].get("tier") or 1
             fit=b in q.focus.need
             fourth=n=="锏" and b in q.core
-            pts=(5+13*lights+5*fit+4*fourth+
+            pts=(5+13*lights+5*fit+4*fourth+fit_bonus+
                  (min(8,q.layers.get(b,0)/22)+.8*tier if live else 0))
             if not live and not fit:
                 pts*=.4
             reason=f"{n}配{gear}转{b}，"+("可点亮或升档" if lights else "已激活" if live else "尚缺成员")
+            if fit_bonus:
+                reason+=finisher_reason(q,b)
+            optional=n==CHEN and b=="谢拉格" and not fit_bonus and q.s.get("transferTargets") is None
+            if optional:
+                reason+="，可选搭配，不追材料、不换输出装"
+                pts=min(pts,8)
             parts=transfer_layers(q,field,u,b)
             if parts:
                 reason+=f"，预计额外叠{sum(parts.values())}层{b}"
-            choices.append(dict(bonus=round(min(34,pts+layer_credit(parts)),1),
+            choices.append(dict(bonus=round(min(34,pts+layer_credit(parts)),1),finisherBonus=fit_bonus,optional=optional,
                                 layerSources=parts,layerDelta=sum(parts.values()),target=n,uid=u.get("uid"),bond=b,
                                 material=gear,unlock=lights,reason=reason))
-    return max(choices,key=lambda x:(x["bonus"],x["layerDelta"]),default=dict(bonus=2 if q.s["round"]<14 else 0,
+    return max(choices,key=lambda x:(x["bonus"],x["finisherBonus"],x["layerDelta"]),default=dict(bonus=2 if q.s["round"]<14 else 0,
                      reason="当前没有可直接搭配的转职材料与空位"))
 
 

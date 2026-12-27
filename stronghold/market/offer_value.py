@@ -1,9 +1,11 @@
 """装备的可用对象、条件收益和单步购买效用。数值为决策分，不对应伤害或胜率。"""
-from stronghold.core.board import shop
+from stronghold.core.board import reach, shop
+from stronghold.strategy.finishers import CHEN
 from stronghold.strategy.operator_traits import BONDS, DATA, affiliations, casts, equipment_names, extra_bond
 from stronghold.strategy.ratings import clamp, role
 from stronghold.strategy.pepe import ration_offer, RATION
-from stronghold.strategy.lineup_value import transfer, transfer_layers, layer_credit
+from stronghold.strategy.lineup_value import (FINISHER_BOND, transfer, transfer_fit, transfer_layers,
+                                               layer_credit, finisher_reason)
 from stronghold.market.recruit_gear import RECRUIT, recommend, describe
 
 GOLD = 3
@@ -65,35 +67,48 @@ def transfer_purchase(name,q):
             wanted=[targets[n]] if n in targets else []
         elif u in q.field:
             wanted=[fourth] if n=="锏" and fourth else sorted(set(q.focus.need)&MATERIAL.keys())
+            if n in FINISHER_BOND and FINISHER_BOND[n] not in wanted:
+                wanted.append(FINISHER_BOND[n])
         else:
             continue
         for b in wanted:
             material=MATERIAL[b]
             if name not in (ORB,material) or b in affiliations(n):
                 continue
-            if b in q.core and b in (q.s.get("bans") or []):
+            fit_bonus=transfer_fit(q,n,b,orb_owned=ORB in bag or ORB in eq)
+            if fit_bonus is None:
+                continue
+            if targets is None and n==CHEN and b=="谢拉格" and not fit_bonus:
                 continue
             other=material if name==ORB else ORB
             if free < (1 if other in eq else 2):
                 continue
             ready=other in eq or other in bag
             unlock=q.before[b]+1 in q.thresholds[b]
-            # 路线或层数目标单独存在时，不直接囤关联装备。
-            if targets is None and not (ready and (unlock or (n=="锏" and b==fourth))):
+            # 三谢已亮，转职者也能立刻吃到 25% 常驻增伤，不能因零层或不升档漏掉。
+            finisher=fit_bonus and (b=="谢拉格" or q.before[b]+1==q.thresholds[b][0]
+                                    or q.layers.get(b,0)>=50)
+            if targets is None and not (ready and (finisher or (unlock and b in q.focus.need)
+                                                   or (n=="锏" and b==fourth))):
                 continue
             if not ready and q.s["round"]>=15:
                 continue
             reason=f"{n}转{b}，"+("可成套点亮或升档" if ready and unlock else
                                       "本轮可成套" if ready else "还缺"+other)
+            if fit_bonus:
+                reason+=finisher_reason(q,b)
             parts=transfer_layers(q,q.field,u,b) if ready else {}
             if parts:
                 reason+=f"，预计额外叠{sum(parts.values())}层{b}"
             base=34 if ready and unlock else 28 if ready else 10
+            if finisher and n==CHEN:
+                # 给联机速杀和主输出留出评分空间，不为凑第六人另外加分。
+                base=24 if q.before[b]+1==q.thresholds[b][0] else 22
             options.append(dict(target=n,uid=u.get("uid"),material=material,bond=b,
                                 ready=ready,unlock=unlock and ready,reason=reason,
                                 layerSources=parts,layerDelta=sum(parts.values()),
-                                bonus=min(34,base+layer_credit(parts))))
-    return max(options,key=lambda v:(v["bonus"],v["layerDelta"]),default=None)
+                                finisherBonus=fit_bonus,bonus=min(34,base+layer_credit(parts)+fit_bonus)))
+    return max(options,key=lambda v:(v["bonus"],v["finisherBonus"],v["layerDelta"]),default=None)
 
 
 def orb_review(q):
@@ -106,7 +121,7 @@ def orb_review(q):
     if q.s.get("transferTargets") is not None:
         return None
     option=transfer(q,q.field)
-    if option.get("unlock"):
+    if option.get("unlock") and not option.get("optional"):
         return option["reason"]
     if q.s["round"]<15 and q.active.get("投资人",0)>=BONDS["投资人"]["activeCount"]:
         return "投资人已亮，缪尔赛思可给多颗转职球，核对材料与空位"
@@ -161,7 +176,8 @@ def standalone(name, ratings, pairs, cost):
                     reason=why, target=target)
     if name == "拟态物质":
         if pairs:
-            return result(97, "补齐初始对子并领取合成奖励", pairs[0])
+            target=next((n for n in pairs if not ratings.next_copy(n)["lineup"]["rewardOnly"]),pairs[0])
+            return result(97, "补齐初始对子并领取合成奖励", target)
         return result(30, "无初始对子，只能随机补同阶")
     if name == "见钱眼开玩偶":
         if cost is not None and cost>=2:
@@ -236,8 +252,20 @@ def standalone(name, ratings, pairs, cost):
         elif name in ATTACK and not heal:
             score = 31+.19*hold["combat"] + (9 if name in ("天马之枪","动能加速器","汲取者之心") else 0)
             why = "强化当前输出"
-            if name=="精准狙击镜" and radius<12:
-                score, why = 22, "核对实际攻击距离"
+            if name=="精准狙击镜":
+                # 狙击镜独立按中心距离判断。身上有球时会转职，须走上面的配方筛选。
+                if ORB in equips:
+                    continue
+                center,pos=s.get("bossStop") or s.get("bossCenter"),u.get("pos")
+                size=s.get("bossSize") or ([3,5] if s.get("largeBoss") else None)
+                if center and pos and size:
+                    from stronghold.combat.boss_position import hitbox, scope_range
+                    if not (reach(u,tuple(pos)) & hitbox(center,size)) or not scope_range(pos,center):
+                        continue
+                    score+=12
+                    why="能命中首领且中心距离超过3格，狙击镜单件增伤，不转精准"
+                elif radius<12:
+                    score, why = 22, "核对实际攻击距离"
             if name=="源石溶剂":
                 score, why = 30 if ratings.healers else 15, "每秒掉60生命，需确认治疗覆盖再用"
         elif name in CAST and speed:

@@ -2,9 +2,11 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from stronghold.paths import LOCAL_HISTORY, MAA_MODELS, MAA_PACKAGES
+from stronghold.paths import LOCAL, LOCAL_HISTORY, MAA_MODELS, MAA_PACKAGES
 from stronghold.core.board import Board
+from stronghold.live.live_vision import Vision, skill_lit
 from stronghold.live.placement import (
+    align_gear_drag, gear_drop_point,
     Verified, slot, center, marker, face, detail, gear_modal, replace_point, command,
 )
 from stronghold.live._cv import cv2
@@ -26,6 +28,92 @@ class InputGuard(unittest.TestCase):
         for item in ("00","18","b0","b11","b4x","8","-1"):
             with self.assertRaises(ValueError):
                 slot(item)
+
+    def test_hidden_core_header_requires_both_labels(self):
+        for token,title,number in [
+            ("14",None,14),("??","回合??",15),("？？","回合？？",15),
+            ("??","回合14",None),("?",None,None)
+        ]:
+            with self.subTest(token=token,title=title):
+                v=Vision(Mock())
+                v.text=Mock(side_effect=[("规程等级19",.99),(token,.98)]
+                            + ([(title,.94)] if title else []) + [("6",.99)])
+                self.assertEqual(v.header(None),dict(actualDifficulty=19,round=number,life=6))
+                life=(724,16,749,38) if number==15 else (701,16,727,38)
+                v.text.assert_called_with(None,life)
+
+    def test_gear_foot_preserves_elevation_and_does_not_shift_taps(self):
+        board=Board("m06")
+        for pos,point,foot in [((3,2),(576,345),(576,372)),((3,3),(576,261),(576,288)),
+                               (5,(484,574),(484,595))]:
+            self.assertEqual(center(board,pos),point)
+            self.assertEqual(gear_drop_point(pos,point),foot)
+
+    def test_raw_gear_drags_land_on_feet_and_skip_other_views(self):
+        self.pilot.map_profile={"map":"m06"}
+        img=np.zeros((720,1152,3),np.uint8)
+        points={(3,2):(577,345),(3,3):(576,261),5:(487,574)}
+        def detect(img,board,pos):
+            return points.get(pos)
+        with (patch("stronghold.live.placement.read_label",
+                    side_effect=lambda r,img,b: "展开" if b[0]==1051 else "准备就绪") as label,
+              patch("stronghold.live.placement.marker",side_effect=detect)):
+            for drag,foot in [([573,491,573,351,725],[577,372]),
+                              ([664,493,577,351,718],[577,372]),
+                              ([664,493,576,272],[576,288]),
+                              ([841,495,480,595,805],[487,595])]:
+                self.assertEqual(align_gear_drag(self.pilot,img,drag),drag[:2]+foot+drag[4:])
+            with self.assertRaisesRegex(ValueError,"唯一干员"):
+                align_gear_drag(self.pilot,img,[573,491,340,351])
+            move=[575,574,575,351,510]
+            self.assertIs(align_gear_drag(self.pilot,img,move),move)
+            label.side_effect=None
+            label.return_value="收起"
+            self.assertIs(align_gear_drag(self.pilot,img,drag),drag)
+            label.return_value=""
+            with self.assertRaisesRegex(ValueError,"收店备战"):
+                align_gear_drag(self.pilot,img,drag)
+
+    def test_equip_wrong_slot_never_retries(self):
+        self.flow=Verified(self.pilot,Board("m06"))
+        self.flow.frame=Mock(return_value=(Mock(),Mock()))
+        self.flow.stable=self.flow.frame
+        self.flow.at=Mock(return_value=(Mock(),(577,345)))
+        self.flow.click=Mock()
+        self.flow.dismiss=Mock()
+        self.flow.drag=Mock()
+        self.flow.inspect=Mock(return_value=(None,None))
+        with (patch("stronghold.live.placement.time.sleep"),
+              patch("stronghold.live.placement.in_detail",return_value=True),
+              patch("stronghold.live.placement.read_label",return_value="伊比利亚骨刺刀")):
+            with self.assertRaisesRegex(ValueError,"禁止自动重试"):
+                self.flow.equip(2,(3,2),"空弦","伊比利亚骨刺刀")
+        self.flow.drag.assert_called_once_with(self.flow.at.return_value[0],(579,493),(577,372),720)
+        self.assertEqual(self.flow.inspect.call_count,2)
+
+    def test_bounty_visible_or_collapsed_blocks_a_lit_skill(self):
+        img=np.zeros((720,1152,3),np.uint8)
+        v=Vision(Mock())
+        cv2.circle(img,(1111,189),33,(226,235,2),2)
+        self.assertTrue(skill_lit(img))
+        for screen,word,roi in [("bounty","悬赏决策",np.s_[22:64,145:280]),
+                                ("decision","正在决策…",np.s_[330:389,1030:1092])]:
+            overlay=img.copy()
+            overlay[roi]=(226,235,2)
+            v.text=Mock(return_value=(word,.95))
+            obs=v.scan(overlay)
+            self.assertEqual((obs["screen"],obs["protocolSkill"]),(screen,"blocked"))
+            with self.assertRaisesRegex(ValueError,"悬赏"):
+                v.check_skill(overlay,9)
+        v.header=Mock(return_value=dict(round=9,life=6,actualDifficulty=19))
+        with self.assertRaisesRegex(ValueError,"回合"):
+            v.check_skill(img,10)
+        v.text=Mock(side_effect=[("准备就绪",.96),("展开",.95)]*2)
+        self.assertEqual(v.check_skill(img,9)["round"],9)
+        img[150:189,1071:1111]=0
+        self.assertFalse(skill_lit(img))
+        with self.assertRaisesRegex(ValueError,"指令可用"):
+            v.check_skill(img,9)
 
     def test_named_confirmation(self):
         a="萨尔贡浓茶"
@@ -97,6 +185,7 @@ class InputGuard(unittest.TestCase):
               patch("stronghold.live.placement.read_label",return_value=new)):
             result=self.flow.equip(2,dst,"佩佩",new,old[1])
             self.assertTrue(result["verified"])
+            self.flow.drag.assert_called_once_with(self.flow.at.return_value[0],(579,493),(656,372),720)
             self.flow.confirm.assert_called_once_with("佩佩",new,old[1],old)
             self.flow.inspect.assert_called_with(dst,"佩佩",gear=True)
             with self.assertRaisesRegex(ValueError,"禁止自动重试"):
@@ -117,6 +206,38 @@ class InputGuard(unittest.TestCase):
 
 
 ARCHIVE=LOCAL_HISTORY/"单人18_小贾_20261226_0909"/"截图"
+
+N19=LOCAL/"实战接管"/"20261227_032605_m1u3touk"/"记录"
+
+
+@unittest.skipUnless((N19/"041627_653466100.jpg").is_file() and MAA_PACKAGES.is_dir() and MAA_MODELS.is_dir(),
+                     "未安装单人19本机录像或 Maa OCR 资源")
+class N19Replay(unittest.TestCase):
+    def test_command_and_gear(self):
+        from stronghold.live.maa_reader import MaaReader
+        from stronghold.live.terrain_guard import preflight
+        def frame(timecode):
+            source=next(N19.glob(timecode+"_*.jpg"))
+            return cv2.imdecode(np.fromfile(str(source),dtype=np.uint8),cv2.IMREAD_COLOR)
+        with MaaReader(live=False) as reader:
+            v=Vision(reader)
+            pilot=Mock(reader=reader,map_profile={"map":"m06"},shop_warning=None)
+            for stamp,screen in (("033153","bounty"),("033218","decision"),("035004","bounty")):
+                self.assertEqual(v.scan(frame(stamp))["screen"],screen)
+                with self.assertRaisesRegex(ValueError,"悬赏"):
+                    preflight(pilot,frame(stamp))
+            self.assertEqual(v.scan(frame("035055"),shop_only=True)["protocolSkill"],"lit")
+            before=frame("035324")
+            self.assertEqual(v.check_skill(before,9)["life"],6)
+            with self.assertRaisesRegex(ValueError,"skill 9"):
+                preflight(pilot,before)
+            preflight(pilot,before,9)
+            after=frame("035349")
+            with self.assertRaisesRegex(ValueError,"指令可用"):
+                v.check_skill(after,9)
+            preflight(pilot,after)
+            for drag in ([573,491,573,351,725],[664,493,577,351,718]):
+                self.assertEqual(align_gear_drag(pilot,frame("041627"),drag)[2:4],[577,372])
 
 
 def load(i):

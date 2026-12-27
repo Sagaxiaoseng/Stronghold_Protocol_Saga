@@ -27,8 +27,16 @@ def early_agility(q,n,active,v,bench):
 
 
 def legal(q,n,pos):
-    return (1<=pos[0]<=7 and 1<=pos[1]<=4 and
-            (q.board is None or q.board.legal({"name":n},pos)))
+    if not (1<=pos[0]<=7 and 1<=pos[1]<=4):
+        return False
+    if pos in map(tuple,q.s.get("avoidTiles",())):
+        return False
+    if q.board is None:
+        return True
+    from stronghold.core.terrain import blast_zone
+    if q.board.grid.get(pos)=="!" or (q.s["round"]<=4 and pos in blast_zone(q.s,q.board)):
+        return False
+    return q.board.legal({"name":n},pos)
 
 
 def benefit(q,gain):
@@ -47,10 +55,14 @@ def archer_pair(q,first,second,active,field,slot=None):
     if not legal(q,ARCHER,(x,y)):
         return None
     for direct,(dx,dy) in DIRECTIONS.items():
+        if first.get("fixed") and first.get("facing") and first["facing"]!=direct:
+            continue
         pos=x+dx,y+dy
         if (slot and tuple(slot)!=pos) or pos in occupied or not legal(q,ARCHER,pos):
             continue
         reverse=next(k for k,v in DIRECTIONS.items() if v==(-dx,-dy))
+        if second.get("fixed") and (tuple(second.get("pos") or ())!=pos or second.get("facing",reverse)!=reverse):
+            continue
         moves=[dict(uid=u.get("uid"),pos=list(dst),facing=d) for u,dst,d in
                ((first,(x,y),direct),(second,pos,reverse))]
         changes=sum(tuple(u.get("pos") or ())!=tuple(a["pos"]) or u.get("facing")!=a["facing"]

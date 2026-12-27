@@ -28,7 +28,8 @@ GIANTS={
     "boss_1","boss_8",    # 胄
     "boss_3","boss_10",   # 管
     "boss_4",             # 盐风主教昆图斯
-    "boss_7",             # 萨米的意志（较小）
+    "boss_6",             # 卫戍协议版阿利斯泰尔
+    "boss_7",             # 卫戍协议版萨米的意志
     "boss_11","boss_14",  # 械
     "boss_12","boss_15",  # 茧
 }
@@ -38,7 +39,12 @@ def giant_box(key,spawn):
     code=planner.BOSS_BY_KEY.get(key)
     if code not in GIANTS:return None
     x,y=_pair(spawn,"首领落点")
-    return [x+int(code=="boss_10"),y+1],[3,3 if code=="boss_7" else 5]
+    return [x+int(code=="boss_10"),y+1],[3,5]
+
+
+def scope_range(pos,center):
+    """命中由攻击范围和受击框相交决定。狙击镜独立比较双方中心，恰好三格不算。"""
+    return sum((a-b)**2 for a,b in zip(pos,center))>9
 
 def encounter(s,options):
     """只为已知或明确标为巨型的首领推断尺寸，手动中心与尺寸优先。"""
@@ -62,19 +68,20 @@ def unit_tags(units):
 
 
 def agility(s,units,position):
-    """有判定框时只提示能命中首领的非医疗远程。框未知时单独核对站位。"""
+    """核对命中首领的远程输出及近战火陈。框未知时单独核对站位。"""
     tags=unit_tags(units)
     at={tuple(u["pos"]):tag for u,tag in zip(units,tags)}
     sources={}
     for u,tag in zip(units,tags):
-        if is_healer(u) or role(u)["position"]!="远程" or (position and tag not in position["hit"]):
+        if (is_healer(u) or (role(u)["position"]!="远程" and u["name"]!="赤刃明霄陈")
+                or (position and tag not in position["hit"])):
             continue
         sources[tag]=[at[tuple(a["pos"])] for a in agility_sources(u["pos"],s["active"],s["layers"],units)]
     return dict(layers=s["layers"].get("灵巧",0),bonus=agility_bonus(s["active"],s["layers"]),
                 hitChecked=position is not None,coveredBy=sources,miss=[n for n,v in sources.items() if not v])
 
 
-OUTPUTS={"仇白","赤刃明霄陈","烛煌","新约能天使","维什戴尔","莫菲丝"}
+OUTPUTS={"仇白","赤刃明霄陈","烛煌","新约能天使","维什戴尔","莫菲丝","圣聆初雪","艾雅法拉"}
 
 
 def front_tip(pos,direction,area):

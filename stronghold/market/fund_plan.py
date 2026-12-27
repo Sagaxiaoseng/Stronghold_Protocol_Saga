@@ -75,13 +75,14 @@ def prepare(s, combat, pool, q, *, weights=None):
             impact=gain*(.35 if block==1 else 1)
             score=max(score,min(62,32+1.5*impact))+min(12,impact*.75)
             reasons.append(f"三金准备度 +{gain:g}")
+        dynamic=min(100,score)
         if n in weights:
-            score=.65*score+.35*weights[n]
+            score=.65*dynamic+.35*weights[n]
         if c.tier==2 and lv==1 and n in ("云迹","承曦格雷伊") and not q.held[n]:
             score=max(score,58)
         loses_front=third and front and q.frontline==needed and sum(
             u["name"]==n and not u.get("elite") for u in q.field)==2
-        pool_cards[n]=dict(score=round(min(100,score),1),cost=fee(n,c.price,q.layers.get("远见",0)),
+        pool_cards[n]=dict(score=round(min(100,score),1),dynamic=round(dynamic,1),cost=fee(n,c.price,q.layers.get("远见",0)),
                            tier=c.tier,remaining=c.remaining,third=third,pair=good_pair,core=core,
                            light=light,fill=fill,gain=gain,losesFront=loses_front,
                            reason="、".join(reasons) or "补战力或叠层")

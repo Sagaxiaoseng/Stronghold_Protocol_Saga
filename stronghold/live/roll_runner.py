@@ -4,7 +4,7 @@ import time
 from functools import cached_property
 from pathlib import Path
 
-from stronghold.market.roll_policy import names,confirmed,prepare,replan_purchase,freeze_target
+from stronghold.market.roll_policy import HIGH,names,confirmed,prepare,replan_purchase,freeze_target
 from stronghold.market.roll_targets import changes
 
 
@@ -12,6 +12,23 @@ def center(count,slot):
     if count not in (4,5,6) or not 1<=slot<=count:
         raise ValueError("槽位不合法")
     return 935-132*(count-slot)
+
+
+def repeat_ready(plan, item):
+    """同批第二次买同名时只认最新排阵收益。普通对子和高名单分本身不能放行。"""
+    name=item["name"]
+    order=plan["orders"]
+    card=plan["table"].get(name,{})
+    fit=card.get("stackFit") or {}
+    high=order.get("high",HIGH)
+    return bool(item.get("kind")=="unit" and order.get("dynamicTargets",True)
+                and order["weights"].get(name,0)>0 and (card.get("model") or 0)>0
+                and card.get("score",0)>=high and item.get("score",0)>=high
+                and not card.get("reviewOnly") and not card.get("reason")
+                and not card.get("excluded") and not item.get("reviewOnly")
+                and fit.get("bodies",0)>=2 and fit.get("value",0)>=70
+                and fit.get("gain") and any(x>0 for x in fit["gain"].values())
+                and not fit.get("requiresSwap") and not fit.get("waiting"))
 
 
 def refine(reader,frame,obs):
@@ -139,6 +156,8 @@ class RollSession:
         purchased=[]
         updates=[]
         previous=None
+        sold_slots=set()
+        receipts_ok=True
         t=started
         while True:
             first,a=self.scan()
@@ -155,7 +174,13 @@ class RollSession:
             if cards==previous:
                 d=dict(op="review",why="刷新后未确认新牌")
             if d["op"]=="buy" and d["name"] in purchased:
-                d=dict(d,op="review",why="本批次已买同名干员")
+                # 已售槽在同一店必须保持售空。刷新后由双帧和上一店比对确认新店。
+                if not (receipts_ok and len(updates)==len(purchased)
+                        and all(cards[i]=="-" for i in sold_slots)
+                        and len(purchased)<order.get("maxBuys",1)
+                        and p["coins"]-d["cost"]>=order.get("reserve",0)
+                        and repeat_ready(p,d)):
+                    d=dict(d,op="review",why="本批次已买同名干员，需核对回执、可用站位和重复叠层收益")
             if d["op"] in ("buy","roll"):
                 prices=[self.price(f,d,len(cards)) for f in (first,frame)]
                 if prices!=[d["cost"]]*2:
@@ -164,6 +189,13 @@ class RollSession:
             report=dict(r=b.get("round"),c=b.get("coins"),refresh=n,risk=p['combat']['verdict'],free=p['free'],
                         updates=updates,pending=p["pending"],
                         shop=[x+":"+str(p["table"][x]["score"]) if x in p["table"] else x for x in cards])
+            # 只附当前店面的用途，完整分解留在本地。禁买项只提示，不能私自恢复权重。
+            roles={x:p["table"][x]["lineup"]["role"] for x in cards
+                   if p["table"].get(x,{}).get("lineup",{}).get("role")}
+            if roles:
+                report["roles"]=roles
+            if p.get("disabledTargets"):
+                report["disabledTargets"]=p["disabledTargets"]
             if "agilityWarning" in p["combat"]:
                 report["agilityWarning"]=p["combat"]["agilityWarning"]
             if p["vision"]["message"]:
@@ -179,12 +211,15 @@ class RollSession:
                 report["salePlan"]=d["salePlan"]
             if d.get("hireTrade"):
                 report["hireTrade"]=d["hireTrade"]
+            if d.get("yanInvestor"):
+                report["yanInvestor"]=d["yanInvestor"]
             if d.get("pendingHire"):
                 report["pendingHire"]=d["pendingHire"]
             if d["op"]=="roll":
                 self.click(frame,1096,508)
                 n+=1
                 previous=cards
+                sold_slots.clear()
                 if d["cost"]:
                     p["coins"]-=d["cost"]
                 else:
@@ -219,6 +254,11 @@ class RollSession:
                         start=time.perf_counter()
                         old=p
                         state,p=replan_purchase(state,old,d,post)
+                        sold_slots.add(d["slot"]-1)
+                        expected=cards.copy()
+                        expected[d["slot"]-1]="-"
+                        receipts_ok=bool(receipts_ok and sold==expected and p["coins"]==post["coins"]
+                                         and post.get("remaining")==b.get("remaining"))
                         diff=changes(old,p)
                         timing=round(1000*(time.perf_counter()-start),1)
                         updates.append(dict(bought=d["name"],ms=timing,changed=diff[:4]))

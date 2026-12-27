@@ -18,13 +18,14 @@ class Formation(unittest.TestCase):
         def check(k,**overrides):
             key=planner.BOSS["boss_"+str(k)]["enemy"]
             return encounter(overrides,[(None,None,None,[(key,1,0,0,0,2,8,"fixed")])])
-        for k in (1,3,4,8,11,12,14,15):
+        # 卫戍协议版本的阿利斯泰尔、萨米均为 4.95×2.95，与普通版不同。
+        for k in (1,3,4,6,7,8,11,12,14,15):
             center,size,armor=check(k)
             self.assertEqual((center,size),([8,3],[3,5]))
             self.assertEqual(armor,k in (1,8))
             self.assertEqual(hitbox(center,size),{(x,y) for x in range(6,11) for y in range(2,5)})
         self.assertEqual(check(10)[:2],([9,3],[3,5]))
-        self.assertEqual(check(7)[:2],([8,3],[3,3]))
+        self.assertEqual(check(7,bossSize=[3,3])[:2],([8,3],[3,3]))
         self.assertIsNone(check(9))
         self.assertEqual(check(9,largeBoss=True)[:2],([8,2],[3,5]))
         self.assertEqual(check(12,bossCenter=[6,2],bossSize=[1,3])[:2],([6,2],[1,3]))

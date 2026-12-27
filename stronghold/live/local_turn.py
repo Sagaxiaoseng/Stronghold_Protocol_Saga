@@ -50,6 +50,8 @@ def thin(out):
     nxt=out["next"]
     op=nxt["op"]
     action={k:nxt[k] for k in ("op","name","slot","cost","target","level","orbs") if k in nxt}
+    if nxt.get("yanInvestor"):
+        action["why"]=nxt["yanInvestor"]["why"]
     if out.get("fundPlan") or (not nxt.get("name") and op not in ("roll","upgrade")):
         action["why"]=nxt["text"][:56]
     if op in ("roll","upgrade"):
@@ -89,6 +91,9 @@ def small(s,out,issues=(),difficulty=None):
         line=plan["picks"][0]["name"]
     if line:
         info["line"]=line
+    ready=(out.get("latePlan") or {}).get("readyTransfer")
+    if ready:
+        info["readyTransfer"]={k:ready[k] for k in ("target","uid","bond","material","reason")}
     choice,offer=thin(out)
     info.update(risk=out["risk"],**choice)
     ready=(out.get("fundPlan") or {}).get("bounty")

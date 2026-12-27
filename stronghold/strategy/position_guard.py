@@ -1,14 +1,10 @@
 """备战末按实际观测核对，计划中的位置不能作为已落格的证据。"""
 from stronghold.core.board import Board, DIRECTIONS, is_healer, blocker, reach
 from stronghold.core.routes import contacts
-from stronghold.combat.boss_survival import blocking, kit
-from stronghold.combat.boss_position import coverage_checks, hitbox
+from stronghold.combat.boss_survival import blocking
+from stronghold.combat.boss_position import coverage_checks
+from stronghold.core.terrain import blast_zone, field_report, warnings
 from stronghold.strategy.lineup_value import copy_target
-
-
-def blast_zone(s,board):
-    centers=s.get("artilleryCenters",[[4,1]] if board.key=="m10" else [])
-    return {p for center in centers for p in hitbox(center,(3,3)) if p in board.grid}
 
 
 def support_stops(board,lanes,at,support,can_block,damage,area):
@@ -51,14 +47,14 @@ def ready_check(s,expected,lanes,spec=None):
         issues.append("实际站位重叠或不可部署")
     areas={i:reach(u,tuple(u["pos"])) for i,u in enumerate(field)}
     med={i for i,u in enumerate(field) if is_healer(u)}
-    healed=set().union(*(areas[i] for i in med))-{tuple(u["pos"]) for u in field if "虹彩活血饮料" in kit(u)}
+    from stronghold.strategy.ratings import activated, counts
+    terrain=field_report(s,board,field,activated(counts(s["roster"])))
     support=med|{i for i,u in enumerate(field) if u["name"]=="魔王"}
     blocks={i for i,u in enumerate(field) if blocking(u)>0}
     for gate,i,p,covered in support_stops(board,lanes,at,support,blocks,areas.keys()-support,areas):
         if not covered:
             issues.append(f"{gate}路{field[i]['name']}先挡怪，迎敌格{p}没有输出覆盖")
-    for p in sorted((blast_zone(s,board)&at.keys())-healed):
-        issues.append(f"{field[at[p]]['name']}{p}在炮击区且没有治疗覆盖")
+    issues.extend(warnings(terrain))
     routes={g:board.paths[g] for g,v in lanes.items() if v>0}
     first=contacts(routes,at,blocks,{i for i,u in enumerate(field) if blocker(u)})
     for gate in routes:
@@ -71,7 +67,7 @@ def ready_check(s,expected,lanes,spec=None):
     if s.get("frozen") is not True and copy_target(s):
         if any((item.get("name") if isinstance(item,dict) else item)=="塞雷娅" for item in s.get("store") or ()):
             issues.append("塞雷娅可复制招募叠层，核对最后一店是否已冻结")
-    return dict(ready=not issues,issues=issues)
+    return dict(ready=not issues,issues=issues,terrain=terrain)
 
 def guard_seed(board,lanes,poses,fronts,pinned,legal,can_block):
     """让两路先找到各自的阻挡。只有一名前排时试共同路口，前方不放会挡怪的后排。"""

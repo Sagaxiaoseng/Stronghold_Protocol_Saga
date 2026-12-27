@@ -109,6 +109,35 @@ class PilotTests(unittest.TestCase):
                 app.action("250 200 0 50")
             self.assertFalse(self.game.sent)
 
+    def test_raw_equipment_breaks_following_inputs_until_snapshot(self):
+        import numpy as np
+        self.reader.capture.return_value=np.zeros((720,1152,3),np.uint8)
+        with pilot.connection() as info, patch("stronghold.live.placement.align_gear_drag",
+                                               return_value=[573,491,577,372,725]) as align:
+            app = self.make(info)
+            app.run(io.StringIO("573 491 573 351 725;w1;664 493 577 351 718;1070 92\n200 300\nquit\n"))
+            self.assertEqual(self.game.sent,[[573,491,577,372,725],[200,300]])
+            align.assert_called_once()
+            self.assertIn("坐标穿戴未核实持有者",self.stdout.getvalue())
+
+    def test_two_skill_checks_cover_manual_coordinates_and_named_command(self):
+        with pilot.connection() as info, patch("stronghold.live.live_vision.Vision.check_skill") as check:
+            app = self.make(info)
+            header={"round":9,"life":6,"actualDifficulty":19}
+            for token in ("1108 186","skill 9"):
+                with self.subTest(token=token):
+                    check.side_effect=[header,ValueError("悬赏")]
+                    with self.assertRaisesRegex(ValueError,"悬赏"):
+                        app.action(token)
+                    check.side_effect=[header,dict(header,round=10)]
+                    with self.assertRaisesRegex(ValueError,"局面已变化"):
+                        app.action(token)
+            self.assertFalse(self.game.sent)
+            check.side_effect=[header,header]
+            app.action("skill 9")
+            self.assertEqual(self.game.sent,[[1111,189]])
+            self.assertEqual(check.call_args.args[1],9)
+
     def test_replacement_does_not_receive_input_or_cleanup(self):
         with pilot.connection() as info:
             app = self.make(info)

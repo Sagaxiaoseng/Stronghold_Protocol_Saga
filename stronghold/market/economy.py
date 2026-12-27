@@ -5,13 +5,18 @@ from math import comb
 from stronghold.core.board import OPS, RULES, shop
 from stronghold.strategy.miracle import MEMBERS, fee, market, offer_name
 from stronghold.strategy.miracle_opening import FUND, opening, fund_opening
-from stronghold.strategy.ratings import Ratings, OPENING
+from stronghold.strategy.ratings import Ratings, OPENING, role
+from stronghold.strategy.operator_traits import member_bonds, equipment_names
+from stronghold.market.yan_trade import QIU, SWIRE, investor_window, investor_pick, swire_first
+from stronghold.strategy.roster_value import REPEATS, IBERIA_MEDICS, iberia_five, mech_healing
 from stronghold.market.market_plan import comparison
 from stronghold.market import fund_plan
+from stronghold.market.synergy_lock import agility_lock, lock_context
 from stronghold.market.offer_value import gear_score, value, GOLD, trade_value
 from stronghold.strategy.lineup_value import hire_trade, copy_target, pending_hire
 from stronghold.strategy.opening_roster import with_opening
 from stronghold.strategy.team_routes import with_plan
+from stronghold.strategy.finishers import main_plan, COURTYARD, CHEN, BLAZE, ALIASES
 from stronghold.strategy.stack_plan import stack_plan, AGILITY
 from stronghold.market.market_guards import vision_guard, sixth_cost, before_merge, MUE, sale_units
 from stronghold.market.recruit_gear import inventory_plan, describe
@@ -20,6 +25,14 @@ from stronghold.market.sale_value import sale_values, group_loss, trade, sale_wa
 DOG, WARF, CLOUD = "承曦格雷伊", "华法琳", "云迹"
 MIMIC, TOY, ARM = "拟态物质", "见钱眼开玩偶", "双模机械臂"
 REWARD = shop.RULES["refresh"]["eliteReward"]
+IBERIA = "伊比利亚"
+IBERIA_STACK = ("旅骨","海沫")
+MEDIC = "阿米娅（医疗）"
+
+
+def iberia_line(q):
+    return (IBERIA in q.primary_goals and q.s.get("route")!="关闭"
+            and q.s.get("strategy") not in ("奇迹","miracle"))
 
 
 def price(pool, name, vision):
@@ -142,9 +155,15 @@ def priorities(s, pool, ratings=None):
         if ratings.solo and n in pool.cards and n not in ratings.solo and "独行" in OPS[n].get("bonds",()):
             return
         if n in pool.cards and pool.cards[n].remaining and points>wanted.get(n,0):
-            if ratings.next_copy(n).get("defer") or ratings.next_copy(n).get("excluded"):
+            row=ratings.next_copy(n)
+            if row.get("defer") or row.get("excluded") or row["lineup"]["filler"] or row.get("checkFit"):
                 return
             wanted[n], reasons[n] = points, why
+    for n in main_plan(ratings.routes).get("finishers",[])[:1]:
+        if n in pool.cards and (n!=BLAZE or s["level"]>=6):
+            profile=ratings.next_copy(n)["lineup"]
+            if profile["routePriority"]:
+                prefer(n,99,profile["why"])
     if r <= 5:
         for n in (CLOUD,DOG,"蛇屠箱","夏栎","野鬃"):
             if not own[n]:
@@ -165,16 +184,33 @@ def priorities(s, pool, ratings=None):
         prefer(WARF, 97 if save_pair or (not own[WARF] and r<=12) else 86,
                "保留第二张，有位置再对准多次开技的核心" if own[WARF] else "叠层核心，优先对准高频开技干员")
     if own[WARF] and r<14:
-        for n in ("霍尔海雅","空弦","薇薇安娜","阿米娅（医疗）","云迹","奥尔佳"):
+        for n in ("霍尔海雅","空弦","薇薇安娜","云迹","奥尔佳"):
             if n in pool.cards and not own[n] and (ratings.next_copy(n).get("supportPlan") or {}).get("bonus"):
                 prefer(n,94,"给华法琳找开技目标")
+        if not own[MEDIC] and MEDIC in pool.cards and ratings.next_copy(MEDIC)["lineup"].get("jointSupport"):
+            prefer(MEDIC,94,"阿米娅（医疗）协助华法琳给同一目标额外叠层")
+    if r<14 and iberia_line(ratings) and not ratings.danger:
+        for n in IBERIA_STACK:
+            if ratings.plain[n]==ratings.held[n] and n in pool.cards:
+                prefer(n,94,"伊比利亚在三四本优先补齐金旅骨、金海沫")
+        if ratings.held["蓝毒"]==ratings.plain["蓝毒"]:
+            prefer("蓝毒",90,"保留伊比利亚远程输出，核心前核对精准和灵巧覆盖")
+    if iberia_five(ratings) or mech_healing(ratings):
+        for n in ("空弦","旅骨",*IBERIA_MEDICS):
+            if n in pool.cards:
+                profile=ratings.next_copy(n)["lineup"]
+                if profile["routePriority"]:
+                    prefer(n,96,profile["why"])
     if r<14 and not own["空弦"] and (ratings.held["霍尔海雅"] or "精准" in focus.need):
         prefer("空弦",96,"先拿空弦，再评估补精准的收益")
-    if own["空弦"]==1 and r<14 and ratings.next_copy("空弦").get("pairPlan"):
-        prefer("空弦",96,"双空弦相邻对向，下次休整可互叠")
+    for n in REPEATS:
+        fit=ratings.next_copy(n).get("stackFit") if n in pool.cards else None
+        if fit and fit["value"]>=70:
+            prefer(n,96,f"{n}有合法叠层位置，预计可上{fit['bodies']}张")
     if 5<=r<=10 and not own["罗比菈塔"]:
         prefer("罗比菈塔",70,"补同排叠层和阻挡")
     if (r < 14 and own[CLOUD] and "奇迹" not in s["active"] and
+            (not iberia_line(ratings) or "奇迹" in ratings.primary_goals) and
             (not focus.on or "奇迹" in focus.need or ratings.routes and ratings.routes["applied"])
             and sum(bool(own[n]) for n in MEMBERS["奇迹"]) == 1):
         for n in MEMBERS["奇迹"]:
@@ -203,7 +239,8 @@ def priorities(s, pool, ratings=None):
             for n in ratings.five["seek"]:
                 prefer(n,91,"可开投资人，留出合成费，领取奖励前复核")
     for n in pairs(s["roster"]):
-        prefer(n,110,"补齐精锐并领取高一阶奖励" if s["level"]<6 else "补齐精锐并领取六阶奖励")
+        if not ratings.next_copy(n)["lineup"].get("rewardOnly"):
+            prefer(n,110,"补齐精锐并领取高一阶奖励" if s["level"]<6 else "补齐精锐并领取六阶奖励")
     specified = s.get("targets") or []
     if isinstance(specified,str):
         specified = [specified]
@@ -225,12 +262,16 @@ def priorities(s, pool, ratings=None):
             prefer(n,96,"能直接补战力，"+n+"可上场")
         if row["buyScore"]>=55 and not row["breaks"]:
             prefer(n,70,"、".join(row["reasons"]) or "当前局面综合收益高")
-        if row["unlocks"] and not row["breaks"] and row["buyScore"]>=45:
-            prefer(n,75,"点亮或升档"+"、".join(row["unlocks"]))
+        if row["newTiers"] and not row["breaks"] and row["buyScore"]>=45:
+            prefer(n,75,"点亮或升档"+"、".join(row["newTiers"]))
     # 指定目标、确定合成和路线关键牌保留优先档，档内与一般招募均按边际收益重排。
     for n,weight in wanted.items():
-        score = ratings.next_copy(n)["buyScore"]
-        wanted[n] = (round(weight+score*.12,2) if weight>=97 else round(.3*weight+.7*score,2))
+        rating=ratings.next_copy(n)
+        score = rating["buyScore"]
+        if rating["lineup"].get("rewardOnly") and n not in names:
+            wanted[n]=score
+        else:
+            wanted[n] = (round(weight+score*.12,2) if weight>=97 else round(.3*weight+.7*score,2))
     return wanted, reasons, names or sorted(wanted, key=lambda n:(-wanted[n],n))
 
 
@@ -246,8 +287,10 @@ def sale_check(s, name, cost, sale, ratings=None):
     book=sale_values(q)
     chosen=[a for a in book["rows"] if any(s["roster"][a["index"]] is u for u in selected)]
     loss,lost=group_loss(book,chosen)
-    warning=sale_warning(book,{a["index"] for a in chosen})
+    warning=sale_warning(book,{a["index"] for a in chosen},buy=name,shortage=cost-s["coins"])
     net=round(value(q.next_copy(name)["buyScore"],cost-refund)-loss,1)
+    if warning and "投资人" in lost:
+        net=min(0,net)
     return dict(sell=sale, refund=refund, balance=s["coins"]+refund-cost,
                 sellUids=[u.get("uid") for u in selected],liquidDelta=(1-cost if pair_only else None),
                 pairOnly=pair_only,loss=loss,lost=lost,net=net,
@@ -262,7 +305,7 @@ def courtyard_window(s,pool,reserve=0):
     plan=s.get("_routes") or {}
     first=(plan.get("picks") or [{}])[0].get("name")
     manual=s.get("route","自动")
-    if (manual!="四合院" and not (manual=="自动" and first=="四合院" and plan.get("applied"))) or s["level"]!=4:
+    if (ALIASES.get(manual,manual) not in COURTYARD and not (manual=="自动" and first in COURTYARD and plan.get("applied"))) or s["level"]!=4:
         return None
     if s.get("targets") or s.get("target") or s.get("strategy") in ("奇迹","miracle"):
         return None
@@ -289,19 +332,112 @@ def courtyard_window(s,pool,reserve=0):
                 odds=[{k:x[k] for k in ("level","wallet","single","buy")} for x in subset])
 
 
+def soft_drop(q,v):
+    """道中允许为优先叠层目标放弃第三精准或额外聚合，但不熄灭二精准。"""
+    lost=set(v["breaks"])
+    if lost=={IBERIA} and (v.get("stackFit") or {}).get("doubleIberia"):
+        return True
+    return (q.s["round"]<14 and not q.danger and v["lineup"].get("routePriority")
+            and not lost-{"精准","聚合"} and ("精准" not in lost or q.before["精准"]>=3))
+
+
+def iberia_window(s,combat,pool,q,rows):
+    """在各档实付余额下比较下一张追金牌与六伊补位。两类概率可重叠，不相加。"""
+    if (not iberia_line(q) or q.danger or s["level"] not in (3,4,5) or s["round"]>=14
+            or s.get("target") or s.get("targets") or s.get("sellPlan") or IBERIA in pool.bonds):
+        return
+    free,vision=s.get("free",0),q.layers.get("远见",0)
+    def live(n):
+        c=pool.cards.get(n)
+        if not c or not c.remaining:
+            return False
+        v=q.next_copy(n)
+        return not (v.get("excluded") or v.get("defer") or v.get("checkFit") or
+                    v["lineup"]["filler"] or (v["breaks"] and not soft_drop(q,v)))
+    needed={}
+    targets=(*IBERIA_STACK,"空弦") if iberia_five(q) else IBERIA_STACK
+    for n in targets:
+        if not live(n):
+            continue
+        priority=q.next_copy(n)["lineup"]["routePriority"]
+        if n=="空弦" and not priority:
+            continue
+        # 首金之后只在确有第二个有效站位时追第二张金旅骨。不能把整备区的金卡拆成散张。
+        repeat=q.next_copy(n).get("stackFit") or {}
+        extra=(n=="旅骨" and (priority or (repeat.get("value",0)>=70
+               and repeat["bodies"]==2 and not repeat["waiting"])))
+        if q.held[n]>q.plain[n] and not extra:
+            continue
+        missing=(OPS[n].get("upgradeCopies") or 3)-q.plain[n]
+        if 0<missing<=pool.cards[n].remaining:
+            needed[n]=missing
+    seek=sorted(needed,key=needed.get)
+    finish=[n for n in seek if needed[n]==1]
+    members={u["name"] for u in q.roster if IBERIA in member_bonds(u)
+             and not u.get("benchOnly") and not u.get("unavailable")}
+    count=max(q.active.get(IBERIA,0),len(members)+int(bool(q.active.get("调和"))))
+    # 已有六人但尚未站全时，优先调整场上和整备区，不为第七个人重复计入开档收益。
+    sixth=[]
+    if count==5 and q.limit>=6:
+        sixth=[n for n in pool.cards if IBERIA in OPS[n].get("bonds",()) and n not in q.held and live(n)]
+        sixth.sort(key=lambda n:(-q.next_copy(n)["buyScore"],n))
+    regen=[n for n in IBERIA_MEDICS if live(n) and q.next_copy(n).get("mechRegen")] if mech_healing(q) else []
+    if not seek and not sixth and not regen:
+        return
+    pressure=(combat.get("mass",{}).get("高危",0)>=.2 or q.front_pressure
+              or (combat.get("coverage") or {}).get("unguarded"))
+    # 按还可叠层的回合数折扣，临界防线先补战力。六伊开档单独与追金比较。
+    turns=min(1,(14-s["round"])/4)
+    weight=turns*(.4 if pressure else 1)
+    odds=[]
+    ordered=list(dict.fromkeys(finish+regen+(seek+sixth if iberia_five(q) else sixth+seek)))
+    charge=0 if free else shop.PAY
+    for row in rows:
+        lv,wallet=row["level"],row["wallet"]
+        def buy(names):
+            return roll_buy(pool,lv,names,wallet,free,vision)
+        next_buy,merge,six,healing=buy(seek),buy(finish),buy(sixth),buy(regen)
+        # 分值按可购机会变化折成刷新等价分，非游戏金币。合成机会只含本轮已有的对子。
+        score=GOLD*(weight*(6*next_buy+4*merge)+9*six+6*healing)
+        if not odds:
+            baseline=score
+        targets=[n for n in ordered if pool.cards[n].tier<=lv and wallet>=price(pool,n,vision)+charge]
+        odds.append(dict(level=lv,wallet=wallet,seek=targets[:3],buy=round(next_buy,4),merge=round(merge,4),
+                         regen=round(healing,4),
+                         sixth=round(six,4),delta=round(score-baseline,2)))
+    names=[n for n in ordered if pool.cards[n].tier<=s["level"]]
+    floor=min((price(pool,n,vision) for n in names),default=0)
+    return dict(need=needed,seek=names,sixth=sixth,regeneration=regen,odds=odds,buyCost=floor,rollCost=charge)
+
+
 def late_options(s,pool,q,pair):
     """后期的终端、可合成对象与转职材料。三选一出现之前不预支转职。"""
-    if s["round"]<9:
-        return None
-    active=q.active
     result={}
-    if "灵巧" in active:
-        if "精准" in active and ("谢拉格" in active or "奥术" in active) and "炎" not in active:
+    if any("变形同构体" in equipment_names(v) for v in
+           [s.get("inventory"),*(u.get("equipment") for u in q.field)]):
+        from stronghold.strategy.lineup_value import transfer
+        ready=transfer(q,q.field,orb_owned=True)
+        if ready.get("target") and (ready.get("finisherBonus") or s.get("transferTargets")):
+            result["readyTransfer"]=ready
+    if s["round"]<9:
+        return result or None
+    active=q.active
+    plan=main_plan(q.routes)
+    finishers=plan.get("finishers",[])
+    if iberia_line(q) and (q.held["蓝毒"] or ("蓝毒" in pool.cards and pool.cards["蓝毒"].remaining)):
+        result.update(line=IBERIA,carry=["蓝毒"],note="伊比利亚留蓝毒打输出，核心前按 BP 核对三精准、灵巧覆盖与射程")
+    elif finishers:
+        note=("火陈先核对贴身射程与灵巧覆盖，单人不强求转谢拉格" if finishers[0]==CHEN else
+              "先核对炎、迅捷和200层迅捷，优先五本碰六，不强冲六" if finishers[0]==BLAZE else
+              "把灵巧覆盖给远程主力，首领前核对三精准、奥术与本家三人档")
+        result.update(line=plan["name"],carry=finishers,note=note)
+    elif "灵巧" in active:
+        if "精准" in active and ("谢拉格" in active or "奥术" in active) and ("炎" not in active or "奥术" in active):
             line="精灵谢" if "谢拉格" in active else "精灵奥"
-            result.update(line=line,carry=["圣聆初雪","空弦","迷迭香","维什戴尔","逻各斯"],
+            result.update(line=line,carry=["圣聆初雪","艾雅法拉","空弦","迷迭香","维什戴尔","逻各斯"],
                           note=line+"优先远程输出，赤刃明霄陈不作默认终端")
-        elif "炎" in active and "谢拉格" in active:
-            result.update(line="炎灵巧谢",carry=["赤刃明霄陈","圣聆初雪"],note="炎灵巧谢先核对近战射程")
+        elif "炎" in active and (q.held[CHEN] or CHEN in pool.cards and pool.cards[CHEN].remaining):
+            result.update(line="炎灵巧",carry=[CHEN],note="炎灵巧先核对近战射程")
         if "carry" in result:
             result["carry"]=[n for n in result["carry"] if q.held[n] or (n in pool.cards and pool.cards[n].remaining)]
     if s["level"]>=5 and pair and not q.danger:
@@ -376,10 +512,17 @@ def foundation(s,pool,q):
         "叙拉古迅捷":(("叙拉古","迅捷"),("忍冬","伺夜","拉普兰德","斥罪","安洁莉娜","W")),
         "四家锏":(("卡西米尔","谢拉格","莱塔尼亚"),("车尔尼","初雪","雪猎","折光","耶拉","卡涅利安","玛恩纳")),
         "奇迹倒转":(("奇迹","投资人"),(CLOUD,"星源","复奏","安洁莉娜",WARF,"空弦")),
+        "伊比利亚":(("伊比利亚",),("旅骨","海沫","流明","温蒂")),
+        "卡西米尔":(("卡西米尔",),("砾","瑕光","历阵锐枪芬","远牙","玛恩纳","野鬃")),
     }
     display=line or "当前阵容"
-    if line=="炎":
+    line=ALIASES.get(line,line)
+    if line in COURTYARD:
+        line="四合院"
+    if line in ("炎","炎迅捷"):
         line="炎灵巧"
+    if line in ("砾叠层","卡西米尔砾"):
+        line="卡西米尔"
     if line in groups:
         goals,core=groups[line]
     else:
@@ -418,12 +561,17 @@ def foundation(s,pool,q):
                 need=needs[:5],deploy=deploy,preferFour=stay)
 
 
-def level_value(s,pool,q,rows,wind,base):
+def level_value(s,pool,q,rows,wind,base,iberia=None):
     """比较留本和上本获得关键牌的机会。三选一的抽样规则是按余量无放回的近似。"""
+    if iberia and s["level"]==5:
+        # 五本只比较当前追牌目标的实付概率，不再套用低本补阵容的奖励。
+        for row,odds in zip(rows,iberia["odds"]):
+            row["levelDelta"]=odds["delta"]
+        return
     if (q.danger or s["round"]>=14 or s["level"]>4 or s.get("target") or s.get("targets")
             or s.get("strategy") in ("奇迹","miracle") or s.get("route")=="关闭"):
         return
-    if s.get("bondGoals") and not (q.routes or {}).get("applied") and s["level"]<4:
+    if s.get("bondGoals") and not (q.routes or {}).get("applied") and s["level"]<4 and not iberia:
         return
     weights={}
     def seek(n,w):
@@ -436,15 +584,23 @@ def level_value(s,pool,q,rows,wind,base):
         seek(WARF,16)
     elif not q.held["霍尔海雅"]:
         seek("霍尔海雅",15)
-    if not q.held["空弦"] or (q.held["空弦"]==1 and q.next_copy("空弦").get("pairPlan")):
-        seek("空弦",16 if q.held[WARF] or q.held["空弦"] else 10)
+    if not q.held["空弦"]:
+        seek("空弦",16 if q.held[WARF] else 10)
+    if q.held[WARF] and not q.held[MEDIC] and MEDIC in pool.cards and q.next_copy(MEDIC)["lineup"].get("jointSupport"):
+        seek(MEDIC,16)
+    for n in REPEATS:
+        if iberia and n in iberia["need"]:
+            continue
+        fit=q.next_copy(n).get("stackFit") if n in pool.cards and q.held[n] else None
+        if fit and fit["value"]>=70 and (fit["pair"] or q.held[n]>q.plain[n]):
+            seek(n,16)
     if base and not base["ready"]:
         for n in base["need"][:3]:
             seek(n,10)
     free=s.get("free",0)
     vision=s["layers"].get("远见",0)
     baseline=0.
-    for row in rows:
+    for idx,row in enumerate(rows):
         lv=row["level"]
         reward=min(REWARD["maxTier"],lv+REWARD["extraTier"])
         count=pool.counts[reward-1]
@@ -463,11 +619,124 @@ def level_value(s,pool,q,rows,wind,base):
             baseline=access
         # 只调相对分，避免把未刷出的牌算成现货。跨五本未成型时单独检查。
         delta=(access-baseline)*.6
+        if iberia:
+            delta+=iberia["odds"][idx]["delta"]
         if s["level"]<=2 and lv>=3 and row["wallet"]>=(0 if free else shop.PAY)+3:
             delta+={4:4,5:9}.get(s["round"],16 if s["round"]>=6 else 0)
         if lv>=5 and base and not base["ready"] and (base["need"] or base["deploy"]):
             delta-=15 if base["preferFour"] else 5
         row.update(stackOdds=odds,levelDelta=round(delta,2))
+
+
+def five_timing(s,combat,pool,q,reserve=0,*,iberia=None):
+    """四升五只给能买到的补强计分。升本不会免费换店，手动预留和自动补强费都要扣。"""
+    if s["level"]!=4 or s["round"]>=14 or s.get("sellPlan") or s.get("target") or s.get("targets"):
+        return None
+    cost=s.get("upgradeCost")
+    free=s.get("free",0)
+    wallet=max(0,s["coins"]-reserve)
+    left=s["coins"]-cost if cost is not None else None
+    after=max(0,wallet-cost) if cost is not None else 0
+    vision=q.layers.get("远见",0)
+    margin=combat.get("margin")
+    unguarded=(combat.get("coverage") or {}).get("unguarded")
+    pressure=bool(q.danger or unguarded or q.front_pressure or
+                  combat.get("mass",{}).get("高危",0)>=.2 or (margin and margin[1]<1))
+    # 临界但生命充足且上界仍可通过时只调低升级收益，不因普通过渡牌就停止找核心。
+    urgent=bool(q.danger or unguarded or (margin and margin[1]<1) or (pressure and s["life"]<=10))
+    # 现有双辅只能说明有叠层来源。缺有效受益者，或有路漏人时仍比较四本补强。
+    linked=sum(bool(q.held[n]) for n in (WARF,"空弦","霍尔海雅"))
+    missing=[]
+    if iberia is None and iberia_line(q):
+        # 分档 D 牌也会直接调用此入口，需沿用相同的追金目标和预留费。
+        iberia=iberia_window(s,combat,pool,q,routes(s,pool,[],min(reserve,s["coins"])))
+    if iberia:
+        missing=list(iberia["seek"])
+    elif linked:
+        for name in (WARF,"空弦","霍尔海雅"):
+            c=pool.cards.get(name)
+            if not q.held[name] and c and c.remaining and not q.next_copy(name).get("excluded"):
+                missing.append(name)
+    defense={}
+    new=[]
+    air=q.env["air"]
+    for n,c in pool.cards.items():
+        if not c.remaining or c.tier>5 or (c.tier<5 and not pressure):
+            continue
+        v=q.next_copy(n)
+        if (v.get("excluded") or v.get("defer") or (v["breaks"] and not soft_drop(q,v)) or v["use"]=="整备区"
+                or {"失去唯一治疗","失去唯一对空","减少前排"}.intersection(v["reasons"])):
+            continue
+        if c.tier==5:
+            if v["strong"] or v["buyScore"]>=60 or v["lineup"].get("jointSupport"):
+                new.append(n)
+            continue
+        if q.held[n] and not v["elite"]:
+            continue
+        _,_,branch,heal,block,aerial,*_=role(n,v["elite"])
+        # 解放者不开技能时无法阻挡。控制效果仅提示核对，不假定敌人可以被控。
+        if air>=.25 and aerial and q.shortage["air"] and v["combat"]>=65:
+            use="补对空"
+        elif air<.75 and block>=3 and branch!="解放者" and v["combat"]>=60:
+            use="补第二道阻挡"
+        elif heal and not q.healers:
+            use="补治疗"
+        elif branch=="凝滞师" or (air<.75 and n in ("伊桑","霍尔海雅","W","仇白")):
+            use="补控制"
+        else:
+            continue
+        defense[n]=use
+    # 计实际可购概率而非出现概率，保底、远见折扣和免费刷新由 roll_buy 统一处理。
+    new.sort(key=lambda n:(-q.next_copy(n)["buyScore"],n))
+    new_odds=roll_buy(pool,5,new,after,free,vision)
+    four=missing+list(defense)
+    stay_odds=roll_buy(pool,4,four,wallet,free,vision)
+    keep_odds=roll_buy(pool,5,four,after,free,vision)
+    gap=max(0,stay_odds-keep_odds)
+    # 购入有价值的五阶牌时，返还一部分只看一轮的升级扣分。仍然全额扣实际金币。
+    delta=GOLD*min(6,cost or 0)*min(.8,new_odds) if not pressure else 0
+    if not iberia:
+        delta-=GOLD*(5 if pressure else 3)*gap
+    # 只在追金机会损失盖过新牌补强且当前仍可买到时暂缓。接近首领战时不锁四本。
+    protect=bool(iberia and missing and s["round"]<=11 and len(iberia["odds"])>1 and
+                 -iberia["odds"][1]["delta"]>GOLD*(1+3*new_odds) and gap>0)
+    wait=bool(cost and (not new_odds or urgent or
+              protect or (not iberia and missing and s["round"]<=11 and gap>new_odds)))
+    if pressure:
+        why="战力有缺口，优先复核阻挡、控制和治疗"
+    elif not new_odds:
+        why="升级后无法刷新并买到有效五阶牌"
+    elif protect:
+        why=f"留四本找{'、'.join(missing[:3])}，至少买到一张的概率由升五后的{keep_odds:.1%}提高到{stay_odds:.1%}"
+    elif wait:
+        why="留四更容易补齐关键牌"
+    else:
+        why="按本轮能买到的五阶补强比较"
+    if cost is not None:
+        why+=f"，升五花 {cost} 金，"+(f"余 {left} 金" if left>=0 else f"还差 {-left} 金")
+        if reserve:
+            why+=f"，扣预留后可用 {after} 金"
+    else:
+        why="升级价待核实，先看本店补强"
+    return dict(preferFour=wait,pressure=pressure,urgent=urgent,afterUpgrade=left,wallet=after,
+                seek=missing,new=new[:4],buyFive=round(new_odds,4),
+                stayBuy=round(stay_odds,4),afterBuy=round(keep_odds,4),
+                delta=round(delta,2),reason=why,defense=defense)
+
+
+def defense_pick(timing,offers,cash):
+    """先停下复核能即刻补漏的现货。不会根据单卡面板直接替换场上成员。"""
+    if not timing or not timing["urgent"]:
+        return
+    options=[a for a in offers if a["name"] in timing["defense"] and a["cost"]<=cash
+             and not a.get("defer") and not a.get("avoidSale")]
+    if not options:
+        return
+    card=max(options,key=lambda a:a.get("rating",{}).get("combat",a.get("dynamic",0)))
+    n=card["name"]
+    why=timing["defense"][n]
+    return dict(op="defend",name=n,cost=card["cost"],slot=card["slot"],
+                text=f"先核对{n}能否{why}，确认接敌位置和替换损失后再花钱")
 
 
 def evaluate(s, combat):
@@ -477,7 +746,9 @@ def evaluate(s, combat):
     lv, cash, r = s["level"], s["coins"], s["round"]
     ratings = Ratings(s,combat)
     points, reasons, goals = priorities(s,pool,ratings)
-    pair = sorted(pairs(s["roster"]), key=lambda n:(n not in goals,-ratings.next_copy(n)["buyScore"],n))
+    pair = pairs(s["roster"])
+    priority_pairs = {n for n in pair if not ratings.next_copy(n)["lineup"].get("rewardOnly")}
+    pair.sort(key=lambda n:(n not in priority_pairs,n not in goals,-ratings.next_copy(n)["buyScore"],n))
     vision, free = s["layers"].get("远见",0), s.get("free",0)
     cost = s.get("upgradeCost")
     danger = combat["verdict"]=="高危" or s["life"]<=3
@@ -500,6 +771,7 @@ def evaluate(s, combat):
     if s.get("rateNames"):
         result["ratings"] = [ratings.next_copy(n) for n in shop.parts(s["rateNames"])]
     notes = result["notes"]
+    yan=investor_window(ratings,pool)
     if s.get("inventory"):
         held_gear=inventory_plan(ratings)
         if held_gear:
@@ -535,7 +807,17 @@ def evaluate(s, combat):
         if base["preferFour"] and lv==4:
             notes.append("先补阵容基础，再上五本"+("，可调入"+"、".join(base["deploy"]) if base["deploy"] else "")
                          +("，优先找"+"、".join(base["need"][:3]) if base["need"] else ""))
-    level_value(s,pool,ratings,choices,wind,base)
+    iberia=iberia_window(s,combat,pool,ratings,choices)
+    if iberia:
+        result["iberia"]=iberia
+        if iberia["need"]:
+            note="、".join(f"{n}差{k}张" for n,k in iberia["need"].items())
+            notes.append(f"伊比利亚追金，{note}。留{lv}本至少买到其中一张的概率{iberia['odds'][0]['buy']:.1%}")
+        if iberia["sixth"]:
+            notes.append("可补第六名伊比利亚干员，需核实六人能同时站场")
+        if iberia["regeneration"]:
+            notes.append("械前找"+"、".join(iberia["regeneration"])+"补双聚合，复核海沫是否在覆盖内")
+    level_value(s,pool,ratings,choices,wind,base,iberia)
     # 付费上六的机会成本在两种决策入口共用，不改真实概率和钱包。
     if lv<6 and choices[-1]["level"]==6:
         six=choices[-1]
@@ -550,6 +832,8 @@ def evaluate(s, combat):
         result["latePlan"]=late
         if late.get("note"):
             notes.append(late["note"])
+        if late.get("readyTransfer"):
+            notes.append(late["readyTransfer"]["reason"])
         if "viaPair" in late:
             via=late["viaPair"]
             notes.append("碰"+"、".join(via["pairs"])+"找六阶三选一。若见缪尔赛思，"+via["transfer"]["reason"]+"。奖励未必出现")
@@ -560,6 +844,14 @@ def evaluate(s, combat):
             notes.append("四合院先在四本找"+"、".join(window["needs"])+
                          ("，本局缺医兔，五本少一个叠层选择" if not window["medic"] else "，上五前确认远见"))
     wait_four=bool((base and base["preferFour"]) or (window and window["preferFour"]))
+    timing=five_timing(s,combat,pool,ratings,reserve,iberia=iberia)
+    if timing:
+        timing["preferFour"]=wait_four or timing["preferFour"]
+        result["fiveTiming"]=timing
+        notes.append(timing["reason"])
+        wait_four=timing["preferFour"]
+        for row in choices[1:]:
+            row["levelDelta"]=round(row.get("levelDelta",0)+timing["delta"],2)
     targeted = ratings.focus.on and not (s.get("targets") or s.get("target"))
     if s.get("brief") or s.get("bondGoals") or ratings.routes:
         result["budget"] = dict(level=lv,coins=cash,reserve=reserve,free=free)
@@ -584,6 +876,13 @@ def evaluate(s, combat):
         result["withoutReserve"] = routes(s,pool,goals)
 
     def finish(op, text, **details):
+        if iberia and op in ("roll","upgrade") and "seek" not in details:
+            goal=details.get("planLevel",details.get("level",lv))
+            seek=next((o["seek"] for o in iberia["odds"] if o["level"]==goal),[])
+            if seek:
+                details["seek"]=seek
+                if op=="roll":
+                    text=f"留{lv}本找{'、'.join(seek[:2])}，至少留{iberia['buyCost']}金买牌，刷一次后重算"
         result["next"] = dict(op=op,text=text,**details)
         if (op in ("buy","gear") and "windOption" in result and
                 (details.get("name") in pair or details.get("name")==MIMIC)):
@@ -652,8 +951,20 @@ def evaluate(s, combat):
     copy=copy_target(s) if any(offer_name(x)=="塞雷娅" for x in s.get("store") or [] if x) else None
     if copy and s.get("frozen") is not True and (s.get("endTurn") or (not free and not cash)):
         return finish("freeze",copy+"，冻结整店",name="塞雷娅")
+    def lock_agility(ending=False):
+        if (s.get("frozen") or not s.get("autoFreeze",True) or not s.get("store")
+                or s.get("remainingSeconds",99)<=2 or sale or r>8):
+            return
+        names=[offer_name(x) if x else None for x in s["store"]]
+        if any(not n and (not isinstance(x,dict) or x.get("kind")!="empty")
+               for n,x in zip(names,s["store"])):
+            return
+        keep=agility_lock(lock_context(ratings,pool),names,cash-reserve,ending=ending)
+        if keep:
+            return finish("freeze",keep["why"],name=keep["name"],slot=keep["slot"],
+                          members=keep["members"],needGold=keep["cost"])
     if s.get("endTurn"):
-        return finish("hold","收尾先核对锁店状态与全员站位")
+        return lock_agility(ending=True) or finish("hold","收尾先核对锁店状态与全员站位")
     if (opening_step and opening_step["op"]=="command"
             and s.get("remainingSeconds",99)>2 and not s.get("setupPending")):
         return finish(**opening_step)
@@ -715,6 +1026,10 @@ def evaluate(s, combat):
         cycle=None
         if not row["rating"].get("excluded") and n not in pair and not (s.get("target") or s.get("targets")):
             cycle=hire_trade(ratings,n,cost_now,cash-reserve)
+        if not cycle and (row["rating"]["lineup"]["filler"] or row["rating"].get("checkFit")):
+            row["defer"]=row["rating"].get("checkFit","低收益盟约挂件，保留刷新费")
+            row["reason"]=row["defer"]
+            continue
         if row["rating"].get("excluded") or (row["rating"].get("defer") and not cycle):
             row["defer"] = row["rating"].get("excluded") or row["rating"]["defer"]
             row["reason"] = row["defer"]
@@ -740,7 +1055,7 @@ def evaluate(s, combat):
                 notes.append(f"为{n}成对的出售代价偏高，考虑冻结或放过")
                 if n in goals or n==DOG:
                     lock.append((points.get(n,0),n))
-        if (s.get("targets") or s.get("target")) and n not in goals and n not in pair:
+        if (s.get("targets") or s.get("target")) and n not in goals and n not in priority_pairs:
             if cost_now and any(b["buy"]>0 for b in choices):
                 row["defer"] = "保留指定目标的刷新和购买预算"
                 continue
@@ -753,7 +1068,9 @@ def evaluate(s, combat):
             lock.append((points[n],n))
         if cycle:
             amount=trade_value(cycle)
-            if amount>max(0,row["value"]) or (amount>0 and row["rating"].get("defer")):
+            # 仇白的获得收益在留牌、卖回两条路径都生效，不把同一份层数算两次。
+            recycle=cycle.get("yanTrade") and (ratings.held[n] or n==SWIRE and "炎" in ratings.active)
+            if recycle or amount>max(0,row["value"]) or (amount>0 and row["rating"].get("defer")):
                 row.update(hireTrade=cycle,value=amount,reason=cycle["why"])
             elif row["rating"].get("defer"):
                 row["defer"]=row["rating"]["defer"]
@@ -766,6 +1083,17 @@ def evaluate(s, combat):
         if recruit["seek"] in visible or recruit["total"]>cash-reserve:
             priority_buys=[v for v in priority_buys if v[2]!=item["slot"]]
             item["defer"]="先拿店内目标或留足购买费"
+    # 还买得起有用现货时先买，重新读取店面后再决定是否保留余牌。
+    if (not free and cash-reserve<floor+shop.PAY and not priority_buys
+            and not any(a.get("rating") and a["cost"]<=cash-reserve and not a.get("defer")
+                        and a["value"]>0 for a in result["offers"])):
+        keep=lock_agility()
+        if keep:
+            return keep
+    rescue=defense_pick(timing,result["offers"],cash-manual_reserve)
+    if rescue:
+        result["defenseCandidate"]=rescue["name"]
+        return finish(**rescue)
     ctx=fund_plan.prepare(s,combat,pool,ratings)
     if ctx:
         action,info=fund_plan.choose(ctx,result["offers"],cash-manual_reserve,free,frozen=s.get("frozen"))
@@ -819,6 +1147,19 @@ def evaluate(s, combat):
             result["recoverVision"]=True
             return finish("buy",f"补{pick['name']}恢复远见，保留{guard['names'][0]}",
                           name=pick["name"],slot=pick["slot"],cost=pick["cost"])
+    # R15 没有下一店冻结收益。缺少一两金时按实际替换损失核对，不能提前拆投资人。
+    if r==15 and not sale and not manual_reserve and "投资人" in ratings.active:
+        book=book or sale_values(ratings)
+        carry=book["yanFunding"]
+        for a in result["offers"]:
+            if a["name"] in carry and not a.get("defer") and 1<=a["cost"]-cash<=2:
+                proposal=trade(book,dict(a,score=a["rating"]["buyScore"]),
+                               cash,len(ratings.bench))
+                if proposal and proposal["worth"]:
+                    result["salePlan"]=proposal
+                    who="、".join(f"{v['name']}#{v['uid']}" for v in proposal["sell"])
+                    return finish("check",f"核对卖{who}补{proposal['refund']}金买{a['name']}",
+                                  name=a["name"],slot=a["slot"],cost=a["cost"])
     # 现货有多张时比较先买一张再锁与原样冻结。变现只给复核建议。
     if r<15 and not uncertain and not opening_step and not sale:
         local=[a for a in result["offers"] if "rating" in a and not a.get("defer")
@@ -855,7 +1196,8 @@ def evaluate(s, combat):
                               name=take["name"],slot=take["slot"])
     if (five and r<14 and not uncertain and not (s.get("target") or s.get("targets"))
             and s.get("transferTargets")!={} and s.get("remainingSeconds",99)>5):
-        order=before_merge(five,result["offers"],cash-reserve,len(ratings.bench))
+        order=before_merge(five,[a for a in result["offers"] if a["name"] not in pair or a["name"] in priority_pairs],
+                           cash-reserve,len(ratings.bench))
         if order:
             first,third=order
             five["sequence"]=[first["name"],third["name"]]
@@ -874,6 +1216,15 @@ def evaluate(s, combat):
             card=min(seen,key=lambda a:(a["name"] not in pair,seek.index(a["name"]),a["cost"]))
             why="四合院补"+card["name"]+"，再核对远见和开技站位"
             return finish("buy",why,name=card["name"],cost=card["cost"],slot=card["slot"])
+    if (yan and not uncertain and not sale and not lock and not any(
+            n in priority_pairs or n==MIMIC or (v>=97 and n not in (QIU,SWIRE))
+            for v,_,_,n,_ in priority_buys)):
+        invest=investor_pick(yan,result["offers"],cash-reserve)
+        if invest and (invest["then"] or not any(
+                a.get("rating") and a["rating"]["buyScore"]>=80 and a["name"]!=invest["name"]
+                and not a.get("defer") and a["cost"]<=cash-reserve for a in result["offers"])):
+            return finish("check",invest["why"],name=invest["name"],slot=invest["slot"],
+                          cost=invest["cost"],yanInvestor=invest)
     cycles=[a for a in result["offers"] if a.get("hireTrade") and not a.get("defer")]
     if (not cycles and not lock and not sale and not priority_buys and not uncertain
             and not (s.get("target") or s.get("targets"))
@@ -883,12 +1234,12 @@ def evaluate(s, combat):
         if pending:
             return finish("check",pending["why"],pendingHire=pending)
     if cycles and not uncertain and not lock and not sale and not any(
-            a[3] in pair or a[3]==MIMIC or a[0]>=97 for a in priority_buys):
-        best=max(cycles,key=lambda a:(not a["hireTrade"]["net"],a["value"]))
+            a[3] in priority_pairs or a[3]==MIMIC or a[0]>=97 for a in priority_buys):
+        best=swire_first(cycles,cash-reserve) or max(cycles,key=lambda a:(not a["hireTrade"]["net"],a["value"]))
         alternatives=[a["value"] for a in result["offers"] if not a.get("defer")
                       and not a.get("hireTrade") and a["cost"]<=cash-reserve]
         net=best["hireTrade"]["net"]
-        if not net or (best["value"]>=max(alternatives,default=0) and
+        if net<=0 or (best["value"]>=max(alternatives,default=0) and
                        (not targeted or (best["value"]>=GOLD*4 and cash-reserve-net>=floor))):
             return finish("check",best["hireTrade"]["why"],name=best["name"],slot=best["slot"],cost=best["cost"])
     if targeted and r>1:
@@ -909,7 +1260,7 @@ def evaluate(s, combat):
                     return finish("defend",f"先确认{item['name']}能否{gap}，可动用补强预留金",
                                   name=item["name"],cost=item["cost"],slot=item["slot"])
         # 先看确定合成，再比较本店、刷新、上本与保留现金。
-        certain = [a for a in priority_buys if a[3] in pair or a[3]==MIMIC or a[0]>=97]
+        certain = [a for a in priority_buys if a[3] in priority_pairs or a[3]==MIMIC or a[0]>=97]
         if certain:
             _,neg,slot,n,why = max(certain)
             return finish("buy",f"先拿{n}，{why}",name=n,cost=-neg,slot=slot)
@@ -918,16 +1269,22 @@ def evaluate(s, combat):
         take = max(usable,key=lambda a:(a["value"],-a["cost"]),default=None)
         search = max((x for x in result["comparison"] if x["net"] is not None and not x["defer"]),
                      key=lambda x:(x["net"],-x["upgrade"]),default=None)
+        if (iberia and take and search and search["level"]==lv and search["net"]>0 and not uncertain
+                and iberia["odds"][0]["seek"] and take["name"] not in iberia["seek"]
+                and take.get("rating",{}).get("lineup",{}).get("role") in ("羁绊补位","过渡")
+                and cash-reserve-take["cost"]<iberia["buyCost"]+via_roll):
+            # 只拦即将花掉最后一次有效刷新的过渡牌，不限制点亮六伊、输出或保命补强。
+            return finish("roll","保留伊比利亚的刷新和买牌费",cost=via_roll)
         # 只在买牌和刷新相差不超过一次刷新、且还能买到空弦时，保留核心预算。
         if (take and search and search["level"]==lv and search["net"]>0
-                and 0<=take["value"]-search["net"]<=GOLD and lv in (3,4) and r<12
+                and abs(take["value"]-search["net"])<=GOLD and lv in (3,4) and r<12
                 and ratings.held["霍尔海雅"] and not ratings.held["空弦"]
                 and "rating" in take and take["name"] not in ("空弦",WARF,CLOUD)
                 and not set(take["rating"]["unlocks"]).intersection(ratings.focus.need)
                 and not take["rating"]["strong"] and not take["rating"]["elite"]
                 and (s.get("route")=="四合院" or "精准" in ratings.focus.need
                      or (ratings.routes and ratings.routes["applied"] and ratings.routes["picks"]
-                         and ratings.routes["picks"][0]["name"]=="四合院"))):
+                         and ratings.routes["picks"][0]["name"] in COURTYARD))):
             before=roll_buy(pool,lv,["空弦"],cash-reserve,free,vision)
             after=roll_buy(pool,lv,["空弦"],cash-reserve-take["cost"],free,vision)
             if before>after:

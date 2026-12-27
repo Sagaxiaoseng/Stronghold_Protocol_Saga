@@ -130,6 +130,26 @@ def normalized(frame):
     return cv2.resize(frame,(1152,720),interpolation=cv2.INTER_AREA)
 
 
+def _cyan(img):
+    b,g,r=cv2.split(img)
+    return (b>145)&(g>165)&(r<100)
+
+
+# 右侧协议指令头像的青色外圈。只看四段圆弧，避免把路过的敌人或特效当成技能。
+_y,_x=np.ogrid[-39:41,-40:40]
+_ring=np.abs(np.hypot(_x,_y)-33)<2.3
+
+
+def skill_lit(small):
+    """仅证明指令环亮起。未看见环不等于技能已用或正在冷却。"""
+    area=small[150:230,1071:1151]
+    if area.shape!=(80,80,3):
+        return False
+    lit=_cyan(area)&_ring
+    return all(np.count_nonzero(lit[y:y+40,x:x+40])>=42
+               for y in (0,40) for x in (0,40))
+
+
 class Vision:
     def __init__(self, reader, profile=None, gallery=None):
         self.reader = reader
@@ -138,6 +158,37 @@ class Vision:
 
     def text(self, im, box):
         return self.reader.line(crop(im,*box))
+
+    def decision_overlay(self, small):
+        """悬赏可以暂时收起。两种画面都不能读作普通备战。"""
+        title=(145,22,280,64)
+        for color_box,box,keyword,screen in (
+            (title,title,"悬赏决策","bounty"),
+            ((1030,330,1092,389),(517,578,660,608),"正在决策","decision")
+        ):
+            x,y,u,v=color_box
+            patch=small[y:v,x:u]
+            if patch.shape!=(v-y,u-x,3) or np.count_nonzero(_cyan(patch))<700:
+                continue
+            label,confidence=self.text(small,box)
+            if confidence>=.75 and keyword in norm(label):
+                return screen
+        return None
+
+    def check_skill(self, frame, expected=None):
+        small=normalized(frame)
+        if self.decision_overlay(small):
+            raise ValueError("悬赏或决策尚未结束。待商店恢复后重新核对指令")
+        header=self.header(frame)
+        if not all(header.values()) or (expected is not None and header["round"]!=expected):
+            raise ValueError("未确认指令所属回合、规程等级或生命")
+        for box,allowed in (((1027,78,1130,107),("准备就绪",)),((1051,664,1094,692),("展开","收起"))):
+            label,confidence=self.text(small,box)
+            if confidence<.80 or norm(label) not in allowed:
+                raise ValueError("备战画面不稳定，未使用指令")
+        if not skill_lit(small):
+            raise ValueError("未确认指令可用，未点击。悬赏或动画结束后请重新 scan")
+        return header
 
     def detail_name(self, frame):
         small = normalized(frame)
@@ -166,9 +217,18 @@ class Vision:
         label,score = self.text(im,(85,15,182,39))
         match = re.search(r"规程等级\s*(\d{1,2})(?!\d)",label)
         value = int(match[1]) if match and score>.75 else None
-        return {"actualDifficulty":value if planner.personal_difficulty(value) else None,
-                "round":numeric(self.text(im,(448,16,476,39)),1,15),
-                "life":numeric(self.text(im,(701,16,727,38)),0,99)}
+        difficulty = value if planner.personal_difficulty(value) else None
+        token,confidence = self.text(im,(448,16,476,39))
+        current = numeric((token,confidence),1,15)
+        life_box = (701,16,727,38)
+        # 隐秘核心的“回合??”横幅更宽。仅在独立标题也吻合时改用右侧生命栏。
+        if difficulty and confidence>=.85 and token.strip().replace("？","?")=="??":
+            title,quality = self.text(im,(412,11,487,41))
+            if quality>=.85 and re.fullmatch(r"回合\s*[?？]{2}",title.strip()):
+                current = 15
+                life_box = (724,16,749,38)
+        return {"actualDifficulty":difficulty,"round":current,
+                "life":numeric(self.text(im,life_box),0,99)}
 
     def read_preview(self, im):
         """W 面板列出即将开战的敌人，名称不含数量。"""
@@ -266,8 +326,15 @@ class Vision:
 
     def scan(self, frame, preview=None, *, shop_only=False):
         small = normalized(frame)
+        decision=self.decision_overlay(small)
+        if decision:
+            return dict(screen=decision,protocolSkill="blocked",actualDifficulty=None,
+                        round=None,life=None,level=None,coins=None,board=None,bench=None,store=None,
+                        issues=["悬赏或决策未结束，结束后重新 scan 核对指令与资金"],previews=[])
         out = dict(self.header(frame), level=None, coins=None, board=None, bench=None, store=None,
                    issues=[], previews=[])
+        if skill_lit(small) and out["round"] and out["actualDifficulty"]:
+            out["protocolSkill"]="lit"
         if not out["round"] or out["life"] is None or not planner.personal_difficulty(out["actualDifficulty"]):
             out["issues"].append("当前无法确认个人规程等级、回合或生命")
             return out

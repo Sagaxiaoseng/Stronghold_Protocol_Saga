@@ -8,7 +8,7 @@ from stronghold.core import shop
 OPS = shop.PRESET | shop.CUSTOM
 RULES = planner.DB["staticRules"]
 # 每行从左到右，依次为 y=4,3,2,1。X 代表初始可见的占位物，保守避开。
-# # 禁用，_ 只能通行，= 工事，^ 高台，! 活性源石，m 泥沼，g 草地，s 加速。
+# # 禁用，_ 只能通行，= 带框工事（可部署，地面不可通行），^ 高台，! 活性源石，m 泥沼，g 隐匿模块，s 加速。
 from stronghold.core.routes import TABLE, TILES, contacts
 GATES = {"上": (8, 4), "下": (8, 1)}
 BLUE = (0, 1)
@@ -34,6 +34,8 @@ class Board:
             if tuple(pt) not in self.grid:
                 raise ValueError("占位坐标越界")
             self.grid[tuple(pt)] = "X"
+        # 敌人寻路和地面召唤共享通行格。干员能否站上去由 legal 单独判断。
+        self.walkable = frozenset(p for p, t in self.grid.items() if t in "._!mgs")
         self.paths = M04 if key == "m04" and not closed and not opened else {
             g: self.route(red) for g, red in GATES.items()}
         self.lanes = {g: frozenset(path[1:-1]) for g, path in self.paths.items()}
@@ -47,7 +49,7 @@ class Board:
         while queue:
             x,y=queue.popleft()
             for p in ((x+1,y),(x,y+1),(x,y-1),(x-1,y)):
-                if p not in dist and self.grid.get(p,"#") in "._!mgs":
+                if p not in dist and p in self.walkable:
                     dist[p]=dist[x,y]+1
                     queue.append(p)
         paths=[tuple(route)]
@@ -71,7 +73,7 @@ class Board:
             for pt in ((x-1,y),(x,y-1),(x,y+1),(x+1,y)):
                 if pt == BLUE:
                     return path + [pt]
-                if pt not in seen and self.grid.get(pt, "#") in "._!mgs":
+                if pt not in seen and pt in self.walkable:
                     queue.append(path + [pt])
                     seen.add(pt)
         raise ValueError(f"{self.key} 的红门 {red} 无可用地面路径，请核对障碍。")
@@ -144,7 +146,7 @@ def coverage(board, units, loads, stops=None):
     return dict(stops=points, unguarded=gaps, turns=turns)
 
 
-def formation(board, units, loads, limit=RULES["maxBoard"]):
+def formation(board, units, loads, limit=RULES["maxBoard"], *, state=None):
     """只重排指定上场名单。优先守住有怪的路线，阵容和装备不变。"""
     if len(units) > limit or len({u["uid"] for u in units}) != len(units):
         raise ValueError("上场人数超限或 uid 重复")
@@ -155,6 +157,10 @@ def formation(board, units, loads, limit=RULES["maxBoard"]):
     lanes = board.lanes
     total = sum(loads.get(g, 0) for g in lanes)
     weights = {g: loads.get(g, 0)/total if total else .5 for g in lanes}
+    from stronghold.core.terrain import blast_zone
+    s = state or {}
+    blast = blast_zone(s,board)
+    avoid = {tuple(p) for p in s.get("avoidTiles",())}
     points, held, healing, guards = {}, set(), set(), set()
 
     def value(pos):
@@ -173,17 +179,22 @@ def formation(board, units, loads, limit=RULES["maxBoard"]):
             score += .8*min(x, 5) - .6*abs(x-5)
         elif is_healer(u):
             score = 9*len(box & guards) + .35*sum(board.legal(u,p) for p in box)
-            score += 1.2*sum(board.grid.get(p) == "!" for p in box)
         else:
             score = sum(weights[g]*len(lane & box) for g,lane in lanes.items())
             score += 2*len(box & guards) + .6*(pos in healing)
             score += .5*(board.grid[pos] in "^=")
-        if board.grid[pos] == "!":
-            score += .7 if pos in healing and not blocker(u) else -30
+        if pos in blast or board.grid[pos] == "!":
+            score -= 30 if s.get("round",1)<=4 or pos not in healing else 6
+        if board.grid[pos]=="g" and role(u)["position"]=="远程":
+            # 草丛就在下路路径上。只有前面已有阻挡，才当作后排的隐匿位。
+            safe=all(any(p in guards for p in board.paths[g][:board.paths[g].index(pos)])
+                     for g in on if weights[g]>0)
+            score += 2 if safe else -9
         return score + 1.1*stay, -abs(y-2.5), -x
 
     for u in tanks + meds + attackers:
-        options = [p for p in board.grid if board.legal(u,p) and p not in points.values()]
+        options = [p for p in board.grid if board.legal(u,p) and p not in points.values()
+                   and p not in avoid]
         if not options:
             raise ValueError("可部署位置不足")
         xy = points[u["uid"]] = max(options, key=value)

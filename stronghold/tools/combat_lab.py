@@ -35,6 +35,9 @@ def timeline(n,elite):
     buff=PARAMS.get(n,({},{ }))[i]
     solo="独行" in affiliations(n)
     atk=p["atk"]*(1.6 if solo else 1)
+    chen=n=="赤刃明霄陈"
+    if chen:
+        atk*=1.13
     init=(sk.get("initSp") or (0,0))[i]+(15 if solo else 0)
     duration=(sk.get("duration") or (0,0))[i] or 0
     cd=(sk.get("cd") or sk.get("spCost") or (0,0))[i]
@@ -60,11 +63,13 @@ def timeline(n,elite):
             span=cd
             count+=1
             skill=True
+            if chen:
+                attacks.append((start,atk*buff["projectile_min_atk_scale"],"sword",1,0,0,1))
         else:
             skill=t<end
         f=buff if skill else {}
         hit=atk*(1+f.get("atk",0))
-        step=max(.25,p["baseAttackTime"]+f.get("base_attack_time",0))*100/max(20,p["attackSpeed"]+f.get("attack_speed",0))
+        step=max(.25,p["baseAttackTime"]+f.get("base_attack_time",0))*100/max(20,p["attackSpeed"]+f.get("attack_speed",0)+13*chen)
         # 第一击等一个出手间隔，自动技能就绪时刻保留在时间轴上。
         t=round(t+step,6)
         if t>WINDOW:
@@ -81,6 +86,9 @@ def timeline(n,elite):
         repeat=2 if branch=="剑豪" else 1
         repeat=max(repeat,f.get("hits",1))
         mult=f.get("attack@atk_scale",1)
+        if chen:
+            kind="weak"
+            repeat=3 if skill else 1
         if n=="圣聆初雪" and skill:
             mult=f["attack@atk_scale_s3"]
         if not duration and skill:
@@ -106,8 +114,6 @@ def timeline(n,elite):
         if n=="承曦格雷伊" and skill:
             for j in range(1,6):
                 attacks.append((t+1.5*j,hit*buff["atk_scale"],"arts",1,0,0,2))
-        if n=="赤刃明霄陈" and skill and t-step<=start+.001:
-            attacks.append((t,atk*buff["projectile_min_atk_scale"],"physical",1,0,0,1))
     return sorted(x for x in attacks if x[0]<=WINDOW),healing/WINDOW,first
 
 
@@ -163,7 +169,15 @@ def duel(n,elite,e,trait=""):
     for t,raw,kind,repeat,ep,pen,targets in events:
         if not can_hit:
             break
-        points=hurt(raw*.8 if n=="拉普兰德" and passing and kind=="physical" else raw,kind,e,pen)*repeat
+        if kind=="sword":
+            # 普通悬赏敌人可直接读剩余生命。领袖共享血池不能作为剑气的百分比基数。
+            if not e.get("boss"):
+                raw=max(raw,.06*max(0,e["hp"]-sum(x[1] for x in hits)))
+            points=hurt(raw,"arts",e)
+        elif kind=="weak":
+            points=max(hurt(raw,"physical",e),hurt(raw,"arts",e))*repeat
+        else:
+            points=hurt(raw*.8 if n=="拉普兰德" and passing and kind=="physical" else raw,kind,e,pen)*repeat
         if "正面减伤" in trait:
             points*=1-e.get("talent",{}).get("Weakness.damage_resistance",.8)
         hits.append((t,points))

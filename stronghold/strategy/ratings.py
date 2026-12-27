@@ -10,7 +10,8 @@ from pathlib import Path
 from stronghold.core.board import RULES, OPS, TILES, DIRECTIONS, Board, shop
 from stronghold.strategy.operator_traits import DATA, BONDS, CORE, REFERENCE, affiliations, estimate, extra_bond
 from stronghold.strategy.team_routes import partnerships, with_plan, route_bonus
-from stronghold.strategy.stack_plan import AGILITY, early_agility, second_archer
+from stronghold.strategy.stack_plan import AGILITY, early_agility, second_archer, legal as legal_slot
+from stronghold.strategy.roster_value import intentions, adjust_trial, lineup_profile
 from stronghold.combat.combat_rules import frenzy
 from stronghold.strategy.lineup_value import output_factor, layered_power, orb_reward, warfarin_value, hire_outlook, agility_sources
 from stronghold.market.market_guards import five_window
@@ -19,7 +20,7 @@ from stronghold.strategy.opening_roster import SKIP
 
 CALIBRATION = CALIBRATION_DIR/"对战战力.json"
 MATCHUPS = json.loads(CALIBRATION.read_bytes()) if CALIBRATION.exists() else {}
-from stronghold.strategy.bond_goals import BondGoals, TUNING
+from stronghold.strategy.bond_goals import BondGoals, TUNING, tier_weight
 
 BASE_WEIGHTS = (45,30,25)
 DECK = {b for b,v in BONDS.items() if v["condition"]=="BOARD_AND_DECK"}
@@ -96,7 +97,7 @@ def opening_score(score,priority):
         return clamp(88+.12*score)
     return clamp(80+.375*(score-80)) if score>80 else score
 
-LATE = {"圣聆初雪","Mon3tr"}
+LATE = {"圣聆初雪","Mon3tr","艾雅法拉","赤刃明霄陈"}
 
 
 @lru_cache(maxsize=None)
@@ -134,7 +135,7 @@ def battle(n,elite,seconds,env,active,layers,shortage,*,bonds=None,agile=False):
     if "协防干员" in bonds and "协防干员" in active:
         score += 10 if elite else 6
     if n=="艾雅法拉":
-        score += min(26,(layers.get("莱塔尼亚",0)+layers.get("奥术",0))*(.20 if elite else .10))
+        score += min(26,sum(layers.get(b,0) for b in ("莱塔尼亚","奥术") if b in active)*(.20 if elite else .10))
     if n=="逻各斯":
         score += min(26,(layers.get("奥术",0)+layers.get("远见",0))*(.14 if elite else .07))
     if not heal:
@@ -210,8 +211,9 @@ def counts(roster):
             elites += int(bool(u.get("elite")))
     raw = Counter(b for n in names for b in affiliations(n) if n in field or b in DECK)
     raw.update(b for n,b in {(u["name"],extra_bond(u)) for u in roster
-                            if u.get("equipment") or u.get("extraBond")}
-               if b and b not in affiliations(n) and (n in field or b in DECK))
+                            if (u.get("equipment") or u.get("extraBond"))
+                            and (u.get("pos") or u.get("deploy") or extra_bond(u) in DECK)}
+               if b and b not in affiliations(n))
     raw["绝技"] = elites
     if raw["调和"]:
         raw.update(CORE)
@@ -227,6 +229,47 @@ def stage(b,k):
     if b=="独行":
         return int(k==1)
     return sum(k>=v for v in THRESHOLDS[b])
+
+
+def reserve_members(q,bond,top):
+    """按实际可换入的不同名字算下一档，整备人选不提前计入战斗。"""
+    harmony=int(bond in CORE and q.raw["调和"]>0)
+    if q.active.get(bond,0)>=top or q.limit<top-harmony:
+        return ()
+    # 每个盟约名字至少留一人，优先保留固定的那张。其他人可提供换位格。
+    held=set()
+    swaps=[]
+    taken={tuple(u["pos"]) for u in q.field if u.get("pos")}
+    for u in sorted(q.field,key=lambda u:not (u.get("keep") or u.get("fixed"))):
+        if bond in member_bonds(u) and u["name"] not in held:
+            held.add(u["name"])
+        elif harmony and "调和" in member_bonds(u):
+            continue
+        elif not (u.get("keep") or u.get("fixed")):
+            swaps.append(tuple(u["pos"]) if u.get("pos") else None)
+    need=top-len(held)-harmony
+    free=q.limit-len(q.field)
+    bench={u["name"]:u for u in q.bench if u["name"] not in held and bond in member_bonds(u)
+           and not u.get("benchOnly") and not u.get("unavailable")}
+    if need<=0 or min(len(bench),free+len(swaps))<need:
+        return ()
+    if not q.board:
+        return tuple(sorted(bench)[:need])
+    slots=[(p,False) for p in swaps]
+    if free>0:
+        slots.extend((p,True) for p in q.board.grid if p not in taken)
+    def fit(names,remaining,room,count):
+        for idx,n in enumerate(names):
+            for i,(p,empty) in enumerate(remaining):
+                if (empty and room<=0) or (p and not legal_slot(q,n,p)):
+                    continue
+                if count==1:
+                    return (n,)
+                rest=fit(names[idx+1:],remaining[:i]+remaining[i+1:],room-int(empty),count-1)
+                if rest:
+                    return (n,*rest)
+        return ()
+    return fit(sorted(bench),slots,free,need)
 
 
 def weights(r,danger,safe):
@@ -255,6 +298,7 @@ class Ratings:
         self.before = self.raw.copy()
         self.before.update({b:max(0,k-self.raw[b]) for b,k in self.active.items()})
         self.focus = BondGoals(s,self.before,self.active,THRESHOLDS,self.danger,combat["verdict"],tuning)
+        self.primary_goals,self.secondary_goals,self.route_seek=intentions(self)
         self.plain = Counter(u["name"] for u in self.roster if not u.get("elite"))
         self.held = Counter(u["name"] for u in self.roster)
         self.five=None
@@ -265,6 +309,16 @@ class Ratings:
         self.solo = {n for n in self.held if "独行" in affiliations(n)}
         self.limit = s.get("maxBoard",RULES["maxBoard"])
         self.board = Board(s["map"],s.get("closed",[]),s.get("opened",[])) if s.get("map") in TILES else None
+        self.reserves={}
+        candidates={b for u in self.bench for b in member_bonds(u)
+                    if b in THRESHOLDS and b not in DECK and b not in ("独行","绝技","调和")}
+        for b in sorted(candidates):
+            next_at=next((v for v in THRESHOLDS[b] if v>self.before[b]),None)
+            if next_at:
+                ready=reserve_members(self,b,next_at)
+                if ready:
+                    self.reserves[b]=ready
+        self.precisionReserves=self.reserves.get("精准",())
         self.cache = {}
         occupied = Counter(u["pos"][1] for u in self.field if u.get("pos"))
         frontline = 0
@@ -284,6 +338,7 @@ class Ratings:
         if seconds is None:
             seconds = 100 if r>=14 else 65 if r>=5 and (s.get("slowWave") or combat["verdict"]=="宽裕") else 42
         self.ctx = dict(level=s["level"],round=r,layers=self.layers,investor=self.layers.get("投资人",0),
+                        warfarins=[a for a in self.field if a["name"]=="华法琳"],
                         capSources=[a for a in self.field if a["name"] in CAP_SOURCES],
                         waveSeconds=seconds,allies=count,bench=self.bench,benchSize=len(self.bench),
                         hires=(s.get("hires") or 0)+1,rolls=0,spent=0,
@@ -301,6 +356,7 @@ class Ratings:
                 self.ctx[k] = shop.whole(v,k)
         if "kills" in (s.get("events") or {}) and "siracusaKills" not in s["events"]:
             self.ctx["siracusaKills"]=min(self.ctx["siracusaKills"],self.ctx["kills"])
+        self.ctx["deploysByUid"]=(s.get("events") or {}).get("deploysByUid",{})
         flags=combat.get("flags",())
         self.front_pressure="前排承压" in flags
         self.heal_pressure=self.front_pressure or any("缺治疗" in f for f in flags)
@@ -324,18 +380,21 @@ class Ratings:
         matching = [u for u in self.roster if u["name"]==n and not u.get("elite")]
         others = [u for u in self.roster if not merge or u not in matching]
         field = [u for u in self.field if not merge or u not in matching]
-        if len(field)<self.limit:
+        occupied={tuple(a["pos"]) for a in field if a.get("pos")}
+        space=len(field)<self.limit and (not self.board or any(
+            p not in occupied and legal_slot(self,n,p) for p in self.board.grid))
+        if space:
             yield False,None,others,field
         else:
             for old in field:
-                if old["name"]==n or old.get("keep"):
+                if old["name"]==n or old.get("keep") or old.get("fixed"):
                     continue
-                if self.board and old.get("pos") and n in OPS and not self.board.legal({"name":n},tuple(old["pos"])):
+                if self.board and old.get("pos") and n in OPS and not legal_slot(self,n,tuple(old["pos"])):
                     continue
                 # 换下的干员留在整备区，奇迹、投资人、远见仍计人数。
                 reserve = dict(old,pos=None,deploy=False)
                 yield False,old,[reserve if u is old else u for u in others],[u for u in field if u is not old]
-        if not merge or not any(u in self.field for u in matching) or len(field)>=self.limit:
+        if not merge or not any(u in self.field for u in matching) or not space:
             yield True,None,others,field
 
     def projected(self,n,elite,bench,others):
@@ -407,6 +466,10 @@ class Ratings:
 
     def trial(self,n,merge,bench,old,others,field,*,swap=None,spot=None):
         active,gain,lost,near = self.projected(n,merge,bench,others)
+        projected_gain=gain
+        # 主线叠层核心本身能把换两人减为换一人，仍应比较含储备搭档的完整放法。
+        covered=[b for b in gain if b in self.reserves and not (swap and n in self.route_seek)]
+        gain=[b for b in gain if b not in covered]
         ctx = self.ctx
         if n=="罗比菈塔" and "rowCount" not in (self.s.get("events") or {}):
             rows = Counter(u["pos"][1] for u in field if u.get("pos"))
@@ -419,6 +482,8 @@ class Ratings:
                 ctx["capPlaces"]=[p for p in self.board.grid if self.board.legal({"name":n},p)] if self.board else [
                     (x,y) for x in range(1,8) for y in range(1,5)]
         partners = self.neighbors(n,field,spot)
+        if n=="阿米娅（医疗）":
+            ctx=dict(ctx,warfarins=[a for a in field if a["name"]=="华法琳"])
         if n=='华法琳':
             partners=self.warfarin_partners(field,partners,merge,active=active,ctx=ctx)
         agile=self.in_aura(spot,active,field)
@@ -426,21 +491,31 @@ class Ratings:
             ctx=dict(ctx,stuns=2 if self.env["crowd"]>=.3 else 1)
         v = estimate(n,merge,active,ctx,partners,bench=bench)
         tags = []
+        joint=False
+        if n=="阿米娅（医疗）" and v["link"] and ctx["warfarins"]:
+            solo=estimate(n,merge,active,dict(ctx,warfarins=[]),partners,bench=bench)
+            joint=sum(v["gain"].values())>sum(solo["gain"].values())
+            if joint:
+                tags.append("与华法琳同向辅助"+v["link"]+"，按实际触发次数额外叠层")
         if bench:
             fight = 0
         else:
             fight,tags = battle(n,merge,ctx["waveSeconds"],self.env,active,self.layers,self.shortage,agile=agile)
+        for b in covered:
+            tags.append("可调入"+"、".join(self.reserves[b])+"补"+b+"，不重复计升档收益")
         outlook=hire_outlook(self.s,n,merge,v["gain"],active,self.danger) if not bench else None
         stack = layer_score(v,active,self.layers)
         bonds = affiliations(n)
         fit = sum(9 for b in bonds if b in self.active and b in active and (not bench or b in DECK))
         synergy = affinity(n)*(.25 if not bench else 0)+fit+14*near
+        def tier(b,previous):
+            return tier_weight(b,previous,self.s["round"],self.danger)
         for b in gain:
-            synergy += 43 if b in self.active else 57
+            synergy += (43 if b in self.active else 57)*tier(b,self.before[b])
             if b=="奇迹" and self.held["云迹"] and self.s["round"]<14:
                 synergy += 22
         if lost:
-            synergy -= 32*len(lost)
+            synergy -= 32*sum(tier(b,active.get(b,0)) for b in lost)
         bond = clamp(synergy)
         same = self.plain[n]>0 and not merge
         penalty = 0
@@ -463,12 +538,30 @@ class Ratings:
         # 只为同名对子的后续合成保留价值，不能假定整备区里有第二份输出。
         if same and not bench:
             penalty += 9
-        penalty += 12*sum(max(1,stage(b,self.before[b])-stage(b,active.get(b,0))) for b in lost)
+        penalty += 12*sum(tier(b,active.get(b,0))*max(1,stage(b,self.before[b])-stage(b,active.get(b,0))) for b in lost)
         premium = 0
+        if joint and not self.danger and self.s["round"]<14:
+            premium+=min(20,6+sum(v["gain"].values()))
         opener=early_agility(self,n,active,v,bench)
         if opener:
             premium+=opener
             tags.append(("早叠灵巧" if "灵巧" in active else "先留灵巧首张，待点亮")+f"+{opener:g}")
+        # 点亮迅捷后，已上场 W 休整末的确定叠层与新卡自身的收益分开算。
+        # 这部分不依赖红桃 K 施放次数，也不预支随机返技。
+        swift=w_gain=0
+        if ("迅捷" in gain and not bench and not lost and n!="W" and not self.held[n]
+                and not {"减少前排","失去唯一治疗","失去唯一对空"}.intersection(tags)
+                and not any(u["name"]!="W" and "迅捷" in member_bonds(u)
+                            and not u.get("benchOnly") for u in self.bench)):
+            w_gain=sum(estimate("W",bool(u.get("elite")),active,ctx,[])["gain"].get("迅捷",0)
+                       for u in field if u["name"]=="W")
+            if w_gain:
+                cross=0<40-self.layers.get("迅捷",0)<=w_gain
+                swift=min(22,8+w_gain/2+4*cross)
+                if self.danger:
+                    swift=round(swift/2)
+                premium+=swift
+                tags.append(f"与W开迅捷，W休整末+{w_gain:g}层"+("，可跨40层" if cross else ""))
         if n=="空弦" and "远见" in active and not bench and not self.danger and self.s["round"]<14:
             refund=(self.layers.get("远见",0)%10+3*(1+int(merge)))//10*2
             premium+=5+3*refund
@@ -573,16 +666,18 @@ class Ratings:
         if bench and any(b in DECK for b in gain):
             # 无需替换在场干员就能达成的盟约，额外保留空位价值。
             premium += 6
-        return dict(name=n,base=base(n)["score"],combat=fight,stack=stack,bond=bond,
+        row=dict(name=n,base=base(n)["score"],combat=fight,stack=stack,bond=bond,jointSupport=joint,
                     swapPlan=moves,hireOutlook=outlook,transfer=orb,supportPlan=aim,
-                    agilityDelta=opener,pairPlan=pairing,
+                    agilityDelta=opener,swiftDelta=swift,swiftRest=w_gain,pairPlan=pairing,
                     outputFactor=round(output_factor(n,merge,active,self.layers,ctx["waveSeconds"],bonds,agile),4) if not bench else 0,
                     strong=strong,linkDelta=link,partners=partners_held,routeDelta=direction,
                     plainScore=total,plainBuyScore=clamp(total+premium-penalty),focusDelta=change,
                     score=clamp(total+change),buyScore=clamp(total+change+premium-penalty),bonus=premium,
-                    penalty=round(penalty,1),elite=merge,unlocks=gain,breaks=lost,
+                    penalty=round(penalty,1),elite=merge,unlocks=projected_gain,newTiers=gain,breaks=lost,
                     use="整备区" if bench else "替换上场" if old else "可上场",
                     replace=old["name"] if old else None,layers=v,reasons=tags)
+        adjust_trial(self,n,merge,bench,field,spot,active,row)
+        return row
 
     def joint_trials(self,n):
         """比较新雇一张叠层牌并同时调入一名整备区成员。只枚举能补档的可行方案。"""
@@ -596,22 +691,22 @@ class Ratings:
             if not need:
                 continue
             for src in self.bench:
-                if not need.intersection(member_bonds(src)) or src.get("keep"):
+                if not need.intersection(member_bonds(src)) or src.get("keep") or src.get("benchOnly") or src.get("unavailable"):
                     continue
                 if any(u["name"]==src["name"] for u in field):
                     continue
                 targets=[None] if len(field)+1<self.limit else field
                 for out in targets:
-                    if out and (out is self.stack_core or out.get("keep") or not out.get("pos") or out["name"]==n):
+                    if out and (out is self.stack_core or out.get("keep") or out.get("fixed") or not out.get("pos") or out["name"]==n):
                         continue
                     remaining=[u for u in field if u is not out]
                     occupied={tuple(u["pos"]) for u in remaining if u.get("pos")}
                     free=[p for p in self.board.grid if p not in occupied]
-                    pos=tuple(out["pos"]) if out else next((p for p in free if self.board.legal(src,p)),None)
-                    if not pos or not self.board.legal(src,pos):
+                    pos=tuple(out["pos"]) if out else next((p for p in free if legal_slot(self,src["name"],p)),None)
+                    if not pos or not legal_slot(self,src["name"],pos):
                         continue
                     spot=tuple(old["pos"]) if old and old.get("pos") else next(
-                        (p for p in free if p!=pos and self.board.legal({"name":n},p)),None)
+                        (p for p in free if p!=pos and legal_slot(self,n,p)),None)
                     if not spot or spot==pos:
                         continue
                     incoming=dict(src,pos=list(pos))
@@ -639,6 +734,13 @@ class Ratings:
             return
         # 切实补到其他目标的档位时，不能按纯挂件处理。
         goals=set(self.focus.need)
+        # 助力只给已经激活、可叠层的盟约加层。独行等人数图标不能算受益目标。
+        if ("助力" in row["unlocks"] and "助力" not in goals and row["combat"]<45
+                and not self.front_pressure and not row["linkDelta"] and not row["layers"]["link"]
+                and not set(affiliations(n)).intersection(goals)):
+            live=(set(self.active)|set(row["unlocks"]))-set(row["breaks"])-{"助力"}
+            if not any(BONDS[b]["canStack"] for b in live):
+                return "助力没有其他已激活的叠层目标，暂不为开助力买牌"
         another=(set(row["unlocks"])-{"精准"})&goals
         if not self.held["空弦"] and n!="空弦" and not another:
             # 对其他低本卡检查这笔钱是否只换来精准。能给另一个目标叠层或有实际配合时另算。
@@ -669,7 +771,8 @@ class Ratings:
             if self.plain[n] and not merge and reserve:
                 # 不为留对子拆现有档位或撤掉关键岗位。
                 protected = {"减少前排","失去唯一治疗","失去唯一对空"}
-                variants = [v for v in variants if not v["breaks"] and not protected.intersection(v["reasons"])]
+                variants = [v for v in variants if (not v["breaks"] or
+                            (v.get("stackFit") or {}).get("doubleIberia")) and not protected.intersection(v["reasons"])]
             best = max(variants,key=lambda v:(v["buyScore"],not v["breaks"],not v["replace"]))
             if n in SKIP:
                 best.update(excluded="不再选用能天使",buyScore=0,plainBuyScore=0,use="跳过")
@@ -704,6 +807,7 @@ class Ratings:
                 best["reasons"].insert(0,reason)
                 best["buyScore"]=min(20,best["buyScore"])
                 best["plainBuyScore"]=min(20,best["plainBuyScore"])
+            best["lineup"]=lineup_profile(self,n,best)
             self.cache[n] = best
         return self.cache[n]
 
@@ -712,7 +816,7 @@ class Ratings:
         n,elite = u["name"],bool(u.get("elite"))
         field = u in self.field
         ctx = dict(self.ctx,hires=self.s.get("hires",0) or 0,extraBond=extra_bond(u))
-        ctx.update(sourcePos=u.get("pos"),sourceFacing=u.get("facing"))
+        ctx.update(sourcePos=u.get("pos"),sourceFacing=u.get("facing"),sourceUid=u.get("uid"))
         if u.get("pos"):
             ctx["rowCount"] = sum(bool(a.get("pos")) and a["pos"][1]==u["pos"][1] for a in self.field)
         teammates = [a for a in self.field if a is not u]
@@ -728,7 +832,8 @@ class Ratings:
                        bonds=member_bonds(u),agile=agile)[0] if field else 0
         less = counts([a for a in self.roster if a is not u])
         lost = [b for b in self.active if stage(b,self.before[b])>stage(b,self.before[b]-self.raw[b]+less[b])]
-        bond = clamp(55*len(lost)+sum(10 for b in affiliations(n) if b in self.active and (field or b in DECK)))
+        loss=sum(tier_weight(b,self.before[b]-self.raw[b]+less[b],self.s["round"],self.danger) for b in lost)
+        bond = clamp(55*loss+sum(10 for b in affiliations(n) if b in self.active and (field or b in DECK)))
         link,partners = partnerships(n,[a for a in self.field if a is not u],
                                      [a for a in self.bench if a is not u],reserve=not field,
                                      danger=self.danger,last=self.s["round"]>=14)

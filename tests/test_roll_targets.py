@@ -41,20 +41,20 @@ class AdaptiveOrders(unittest.TestCase):
         self.assertEqual(s["coins"],5)
         self.assertEqual(decide(p,observe(s))["op"],"roll")
 
-    def test_score_changes_are_relative_to_the_batch_start(self):
-        from stronghold.market.roll_targets import reweight
+    def test_score_changes_use_current_state_once(self):
+        from stronghold.market.roll_targets import reweight, unit_score
         def entry(dynamic):
-            return dict(model=70,kind="unit",firstPart=False,dynamic=dynamic,score=.85*70+.15*dynamic,reason="")
+            return dict(model=70,kind="unit",firstPart=False,dynamic=dynamic,score=unit_score(70,dynamic),reason="")
         first={"table":{"甲":entry(50)}}
         second={"甲":entry(70)}
         reweight(first,second)
-        self.assertEqual(second["甲"]["score"],87)
+        self.assertEqual(second["甲"]["score"],70)
         third={"甲":entry(70)}
         reweight({"table":second},third)
         self.assertEqual(third,second)
-        final={"甲":entry(35)}
+        final={"甲":entry(34)}
         reweight({"table":third},final)
-        self.assertEqual(final["甲"]["score"],52)
+        self.assertEqual(final["甲"]["score"],46.6)
 
     def test_gap_reopens_same_shop_and_closes_after_one(self):
         s=snapshot()
