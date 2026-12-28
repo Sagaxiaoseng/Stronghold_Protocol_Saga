@@ -4,6 +4,7 @@ from functools import lru_cache
 from stronghold.core.board import shop
 from stronghold.strategy.miracle import fee
 from stronghold.market.offer_value import GOLD, gear_score, value, trade_value
+from stronghold.market.recruit_gear import brief_offer
 from stronghold.strategy.ratings import Ratings
 
 DEPTH = 3
@@ -113,7 +114,8 @@ def comparison(s, combat, pool, q, pairs, routes):
     out = []
     for route in routes:
         lv, wallet, upgrade = (route[k] for k in ("level","wallet","upgrade"))
-        local = q if lv==s["level"] else Ratings(dict(s,level=lv),combat)
+        # 钱包已扣升级和预留，不能按原有余额估算升本后的碰牌收益。
+        local = q if lv==s["level"] else Ratings(dict(s,level=lv,coins=wallet,upgradeReserve=0),combat)
         items = catalogue(s,pool,local,lv,pairs,wallet)
         ev = search_value(pool,lv,items,wallet,free)
         can_buy = wallet-(0 if free else shop.PAY)
@@ -176,13 +178,13 @@ def compact(o):
             row.update(use=v["use"],replace=v["replace"],link=v["layers"]["link"],
                        combat=v["combat"],partners=v["partners"],linkDelta=v["linkDelta"],routeDelta=v["routeDelta"],
                        acquire=v["layers"]["acquire"],gain=v["layers"]["gain"])
-            for key in ("benchmark","frenzy","excluded","swapPlan","hireOutlook","transfer","supportPlan","pairPlan","stackFit","lineup","outputFactor","openingDelta"):
+            for key in ("benchmark","frenzy","excluded","swapPlan","hireOutlook","transfer","supportPlan","pairPlan","stackFit","lineup","outputFactor","openingDelta","investor","leeIncome"):
                 if v.get(key) is not None:
                     row[key]=v[key]
         else:
             row.update(target=v["target"])
             if v.get("recruit"):
-                row["recruit"]=v["recruit"]
+                row["recruit"]=brief_offer(v["recruit"])
             if v.get("transfer"):
                 row["transfer"]=v["transfer"]
         if x.get("defer"):
@@ -194,7 +196,7 @@ def compact(o):
     if "gearChoices" in eco:
         ans["gearChoices"]=eco["gearChoices"]
     if "recruitGear" in eco:
-        ans["recruitGear"]=eco["recruitGear"]
+        ans["recruitGear"]=[brief_offer(a) for a in eco["recruitGear"]]
     if "salePlan" in eco:
         ans["salePlan"]=eco["salePlan"]
     if "comparison" in eco:

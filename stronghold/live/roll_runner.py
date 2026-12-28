@@ -6,6 +6,8 @@ from pathlib import Path
 
 from stronghold.market.roll_policy import HIGH,names,confirmed,prepare,replan_purchase,freeze_target
 from stronghold.market.roll_targets import changes
+from stronghold.market.recruit_gear import brief_offer
+from stronghold.market.coin_budget import amounts,budget
 
 
 def center(count,slot):
@@ -189,6 +191,13 @@ class RollSession:
             report=dict(r=b.get("round"),c=b.get("coins"),refresh=n,risk=p['combat']['verdict'],free=p['free'],
                         updates=updates,pending=p["pending"],
                         shop=[x+":"+str(p["table"][x]["score"]) if x in p["table"] else x for x in cards])
+            if a.get("coinSlots")==b.get("coinSlots") and a.get("coins")==b.get("coins"):
+                values=amounts(b) if "coinSlots" in b else p.get("coinAmounts")
+                wallet=budget(b.get("coins"),values,order.get("reserve",0))
+                if wallet:
+                    report["coinBudget"]=wallet
+            if d.get("possibleBundle"):
+                report["possibleBundle"]=d["possibleBundle"]
             # 只附当前店面的用途，完整分解留在本地。禁买项只提示，不能私自恢复权重。
             roles={x:p["table"][x]["lineup"]["role"] for x in cards
                    if p["table"].get(x,{}).get("lineup",{}).get("role")}
@@ -204,9 +213,9 @@ class RollSession:
                 d=self.freeze(first,frame,b,d)
                 report.update(frozen=d["verified"],lockTarget=d["name"])
             if p.get("recruitGear"):
-                report["recruitGear"]=p["recruitGear"]
+                report["recruitGear"]=[brief_offer(item) for item in p["recruitGear"]]
             if d.get("recruit"):
-                report["recruit"]=d["recruit"]
+                report["recruit"]=brief_offer(d["recruit"])
             if d.get("salePlan"):
                 report["salePlan"]=d["salePlan"]
             if d.get("hireTrade"):
@@ -246,6 +255,9 @@ class RollSession:
                     and all(post.get(k)==b.get(k) for k in ("round","level","life","actualDifficulty")))
                 self.log(bought=d["name"],post=post,verified=ok,elapsed=round(time.perf_counter()-t,3))
                 report.update(attempted=d["name"],verified=ok,c=post.get("coins"))
+                report.pop("coinBudget",None)
+                if ok and post.get("coinSlots"):
+                    report["coinBudget"]=budget(post["coins"],amounts(post),order.get("reserve",0))
                 if not ok:
                     d=dict(d,op="review",why="购买后状态待核对，禁止自动重试")
                 else:

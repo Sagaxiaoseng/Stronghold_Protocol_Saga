@@ -1,6 +1,7 @@
 """分档刷新时，按已确认的持牌寻找只缺一名的关键盟约。"""
 from stronghold.strategy.operator_traits import CORE, DATA, member_bonds, affiliations
 from stronghold.strategy.miracle import market
+from stronghold.strategy.roster_value import triple_score
 from stronghold.strategy.stack_plan import legal
 
 
@@ -17,7 +18,8 @@ def unit_priority(q, name, raw, weight):
     if weight>=60 and (raw.get("stackFit") or profile["seek"] or profile["routePriority"] or raw["elite"]
                        or set(profile["main"]).intersection(raw["newTiers"])):
         model=profile["intent"]
-    if not weight or raw.get("excluded") or raw.get("defer") or profile["rewardOnly"]:
+    if (not weight or raw.get("excluded") or raw.get("defer") or profile["rewardOnly"]
+            or profile.get("triple",{}).get("rewardOnly")):
         return model,value,basis
     safe=(not raw["breaks"] and not {"减少前排","失去唯一治疗","失去唯一对空",
                                    "撤下叠层核心华法琳"}.intersection(raw["reasons"]))
@@ -30,7 +32,7 @@ def unit_priority(q, name, raw, weight):
     if safe and raw["use"]!="整备区" and not q.held[name] and not profile["filler"]:
         if "补前排" in raw["reasons"] or "缺治疗" in raw["reasons"]:
             opportunity(min(72,57+raw["combat"]*.22),"补实际岗位缺口")
-        if q.s["round"]<14:
+        if q.s["round"]<14 and not profile.get("offRouteStack"):
             # 按单项最高有效增量计，避免多盟约和触发不稳的低收益牌反复加分。
             gains=raw["layers"]["gain"]
             best=max((layers for b,layers in gains.items() if b in q.active or b in raw["newTiers"]),default=0)
@@ -41,6 +43,21 @@ def unit_priority(q, name, raw, weight):
 
 def unit_score(model,dynamic):
     return round(MODEL_SHARE*model+(1-MODEL_SHARE)*dynamic,1)
+
+
+def reward_offer(card,order,cash):
+    """已在手的对子可以直接兑现。按本次刷新后的现金重算，只交回复核。"""
+    profile=card.get("lineup",{})
+    t=profile.get("triple",{})
+    if (not t.get("rewardOnly") or card.get("hireTrade") or card.get("opportunity")
+            or card["reason"] or card["model"]==0):
+        return card
+    score=triple_score(t["rewardTier"],t["missing"],t["cost"],cash)
+    if t["missing"]!=1 or profile["filler"] or cash-t["cost"]<order.get("floor",3):
+        return dict(card,score=0,reason=profile["why"])
+    if card["model"] is not None or not order.get("dynamicTargets",True):
+        score=min(card["score"],score)
+    return dict(card,score=min(score,order.get("high",80)-.1),reviewOnly=profile["why"])
 
 
 def shop_pair(card,store,low,*,for_lock=False):

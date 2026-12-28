@@ -221,6 +221,14 @@ class Pilot:
             report = {k: obs.get(k) for k in ("screen", "actualDifficulty", "round", "life",
                                               "level", "coins", "remaining", "issues", "ms")}
             report["store"] = names(obs.get("store") or [])
+            if obs.get("coinSlots") or obs.get("coinValue"):
+                from stronghold.market.coin_budget import amounts,budget
+                if obs.get("coinValue"):
+                    report["coinValue"]=obs["coinValue"]
+                    report["coinBudget"]=budget(obs.get("coins"),[obs["coinValue"]])
+                else:
+                    report["coinSlots"]=obs["coinSlots"]
+                    report["coinBudget"]=budget(obs.get("coins"),amounts(obs))
             if obs.get("protocolSkill"):
                 report["protocolSkill"]=obs["protocolSkill"]
                 if obs["protocolSkill"]=="lit":

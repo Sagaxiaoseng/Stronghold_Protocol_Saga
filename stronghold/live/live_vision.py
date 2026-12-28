@@ -135,6 +135,28 @@ def _cyan(img):
     return (b>145)&(g>165)&(r<100)
 
 
+def coin_slots(small):
+    """展开商店的 5 个装备位。只看露在整备区头像上方的币面、暗色边缘和星芒。"""
+    slots=[]
+    for i,x in enumerate((470,542,615,687,760),1):
+        b,g,r=small[394:401,x-6:x+7].mean(axis=(0,1))
+        if not (75<b<140 and 140<g<204 and 168<r<235 and 51<r-b<119):
+            continue
+        rim=small[392:399,x-16:x-10,2].mean()
+        star=small[383:388,x-5:x+3,2].max()
+        if r-rim<40 or star<225:
+            continue
+        # 金币的金色光柱延伸至币面上方。过渡区、背景冲突时保留未知面额。
+        blue,green,red=small[374:381,x-10:x+10].mean(axis=(0,1))
+        value=None
+        if red>193 and red-blue>106 and red>green>blue:
+            value=2
+        elif red<170 and red-blue<75 and green>65:
+            value=1
+        slots.append(dict(slot=i,value=value))
+    return slots
+
+
 # 右侧协议指令头像的青色外圈。只看四段圆弧，避免把路过的敌人或特效当成技能。
 _y,_x=np.ogrid[-39:41,-40:40]
 _ring=np.abs(np.hypot(_x,_y)-33)<2.3
@@ -158,6 +180,17 @@ class Vision:
 
     def text(self, im, box):
         return self.reader.line(crop(im,*box))
+
+    def coin_detail(self, im):
+        """收店点开道具后复核。名称、完整效果及资金局部读数必须同时一致。"""
+        def label(box):
+            text,score=self.text(im,box)
+            return norm(text) if score>=.9 else ""
+        if label((8,214,107,242))!="盟约之币":
+            return
+        match=re.fullmatch(r"装备时销毁并获得([12])资金",label((73,427,255,450)))
+        if match and label((151,427,233,450))=="并获得"+match[1]+"资金":
+            return int(match[1])
 
     def decision_overlay(self, small):
         """悬赏可以暂时收起。两种画面都不能读作普通备战。"""
@@ -338,6 +371,12 @@ class Vision:
         if not out["round"] or out["life"] is None or not planner.personal_difficulty(out["actualDifficulty"]):
             out["issues"].append("当前无法确认个人规程等级、回合或生命")
             return out
+        if np.mean(small[335:338,10:275,0]>180)>.75:
+            value=self.coin_detail(frame)
+            if value:
+                out.update(screen="coinDetail",coinValue=value,
+                           coins=numeric(self.text(frame,(1074,553,1108,577))))
+                return out
         if preview is not None:
             if all(preview.get(k)==out[k] for k in ("actualDifficulty","round","life")):
                 out["previews"].append(preview)
@@ -347,6 +386,16 @@ class Vision:
         remain,score = self.text(frame,(1013,441,1149,466))
         m = re.search(r"剩余可放置角色\D*([0-8])$",remain)
         if not m or score < .70:
+            # 兑换后仍处于收店画面。仅回读现金，不能当成可自动买牌的商店。
+            if np.mean(small[335:338,10:275,0]>180)<=.75:
+                tab,conf=self.text(frame,(1051,664,1094,692))
+                if conf>=.9 and norm(tab)=="展开":
+                    ready,conf=self.text(frame,(1027,78,1130,107))
+                    if conf>=.85 and norm(ready)=="准备就绪":
+                        out.update(screen="shopClosed",coins=numeric(self.text(frame,(1074,553,1108,577))))
+                        if out["coins"] is None:
+                            out["issues"].append("费用未确认")
+                        return out
             if np.median(small[95:171,750:987])<65:
                 try:
                     out["previews"] = [self.read_preview(frame)]
@@ -367,6 +416,8 @@ class Vision:
         if out["coins"] is None:
             out["issues"].append("费用未确认")
         self.level_shop(frame,small,out)
+        if out.get("store"):
+            out["coinSlots"]=coin_slots(small)
         if shop_only:
             out["shopOnly"]=True
             return out

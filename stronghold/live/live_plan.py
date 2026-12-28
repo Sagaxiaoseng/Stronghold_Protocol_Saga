@@ -1,5 +1,6 @@
 """把已识别的备战画面转换成分层推演状态。缺失的动态读数不能从示例局补。"""
 from stronghold.core.board import OPS, TILES, planner, shop
+from stronghold.market.coin_budget import amounts, budget
 from stronghold.demo import decide
 from stronghold.strategy.miracle import V, fee
 from stronghold.strategy.ratings import counts, activated
@@ -53,6 +54,8 @@ def integrate(obs, profile=None, budget_ms=0):
         issues.append("回合未确认，停止推演")
         return result
     s = {k:profile[k] for k in KEYS if k in profile}
+    if "coinSlots" in obs:
+        s["coinSlots"]=obs["coinSlots"]
     s.update({k:obs[k] for k in ("bans","banned","custom") if obs.get(k) is not None})
     s=with_opening(s)
     seen = {str(k):v for k,v in profile.get("seen",{}).items() if 1 <= int(k) <= r}
@@ -135,6 +138,12 @@ def integrate(obs, profile=None, budget_ms=0):
                            affordable=price<=s["coins"] if price is not None else None,
                            owned=sum(u.get("copies",3 if u.get("elite") else 1) for u in roster if u["name"]==name)))
     result["offers"] = offers
+    wallet=budget(s["coins"],amounts(s),s.get("upgradeReserve",0))
+    if wallet:
+        result["coinBudget"]=wallet
+        for offer in offers:
+            if offer["price"] is not None:
+                offer["affordableAfterRedeem"]=offer["price"]<=wallet["spendableAfter"]
     if s.get("target") and any(a["name"] == s["target"] for a in offers):
         result["targetVisible"] = s.pop("target")
         more = s.get("targets") or []
@@ -153,7 +162,7 @@ def integrate(obs, profile=None, budget_ms=0):
                       "hires","setupPending","benchFull","commandReady","commandCooldown","commandUsed",
                       "waveSeconds","twoPrecisionSeconds","bossCenter","bossSize","largeBoss","slowWave","targets","bounties","capabilities","eliteChoices","gearChoices",
                       "stops","sellPlan","openingRolled","events","rateNames","endTurn","laneLoads","avoidTiles","recruitTargets",
-                      "bossStop","bossBindable","frozen","expectedFormation","postMoveVerified","confirmedSurplus"):
+                      "bossStop","bossBindable","frozen","expectedFormation","postMoveVerified","confirmedSurplus","coinSlots"):
                 future.pop(k, None)
             future["roster"]=[{k:v for k,v in u.items() if k not in ("currentAtk","currentHp","currentDef")} for u in roster]
             result["nextIfUnchanged"] = decide(future,0)

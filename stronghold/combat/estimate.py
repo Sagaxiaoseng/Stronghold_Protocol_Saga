@@ -5,6 +5,7 @@ from stronghold.combat.boss_survival import Survival, load_boss, blocking
 from collections import Counter, defaultdict
 from math import ceil
 from stronghold.strategy import miracle
+from stronghold.strategy import yu
 from stronghold.combat import bounty
 from stronghold.combat import boss_position
 from stronghold.market import economy
@@ -182,6 +183,8 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
             heal=hazard["sustain"]
             if hazard["shotEstimate"] and hit+hazard["shotEstimate"]>=tank["hp"]:
                 flags.add("炮击与接敌叠加")
+        if tank["name"]==yu.YU and any(t in enemy["damage"] for t in ("PHYSIC","MAGIC","ARTS")):
+            hit*=1-yu.skill(tank["elite"])[4]
         incoming=hit/interval+(hazard["terrainDps"] if hazard else 0)
         if hit >= tank["hp"] or incoming > heal + tank["hp"]/4:
             flags.add("前排承压")
@@ -202,6 +205,11 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
         holds = any((g is a or path[path.index(g["pos"])-1] in a["box"]) for g in guards)
         contact = 1 if holds else min(1, len(tiles)/(3*max(.5,enemy["speed"])))
         k1,k2 = SKILLS.get(a["skill"],(.95,1.8))
+        if a["name"]==yu.YU and a in guards and path[first]==a["pos"]:
+            lo,hi=yu.blocked_dps(a,enemy,seconds,dps,leader(enemy))
+            low+=lo
+            high+=hi
+            continue
         low += dps*contact*k1
         upper = dps*min(1,contact+.25)*k2
         if a["name"]=="镜匠" and a["skill"]=="“多面镜”" and a in guards:

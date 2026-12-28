@@ -555,6 +555,13 @@ def decide_miracle(s, combat):
             due=False
             missing.append("奇迹未亮或不足100层，付费上六后找牌预算不足，优先留五本碰牌")
     afford = next((a for a in visible if -a[1]+reserve <= gold), None)
+    # 定向检索沿用商店同一份估值。保留恢复盟约、关键输出和已确认高分现货的顺序。
+    candidate=combat.get("economy",{}).get("next",{})
+    lookup=candidate.get("recruit") or {}
+    if (candidate.get("op")=="check" and lookup.get("investor") and lookup["score"]>=60
+            and lookup["total"]+lookup["floor"]<=gold-reserve and not risk
+            and (not afford or afford[0]<100) and not (due and cost==0)):
+        return choose(**candidate)
     if due and cost is not None and (cost == 0 or gold >= cost+safety and (
             not afford or (gold + afford[1] >= cost+safety) or afford[0] < 100)):
         return choose("upgrade", f"花 {cost} 金升到 {lv+1} 级，保留当前店面后重新判断", cost=cost, level=lv+1)

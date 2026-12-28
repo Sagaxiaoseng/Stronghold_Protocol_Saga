@@ -88,12 +88,16 @@ class YanTrade(unittest.TestCase):
 
     def test_budget_and_priority(self):
         s=scene("","锡人",10)
+        # 后期从零开始、无铃兰时，不再只因本店有余钱就拿第一张锡人。
+        self.assertNotEqual(strategy(s)["next"].get("name"),"锡人")
+        self.assertNotEqual(decide(batch(s),s,preview=True).get("name"),"锡人")
+        s=scene("山 老鲤","锡人",10)
         self.assertEqual(strategy(s)["next"]["yanInvestor"]["name"],"锡人")
         self.assertEqual(decide(batch(s),s,preview=True)["name"],"锡人")
         self.assertNotIn("yanInvestor",decide(batch(s,reserve=6),s,preview=True))
         self.assertNotIn("yanInvestor",decide(batch(s,weights={"锡人":0}),s,preview=True))
         for kw in [dict(round=15),dict(benchFull=True),dict(remainingSeconds=3),
-                   dict(route="关闭"),dict(life=2),dict(banned=["山","凛御银灰","可露希尔"])]:
+                   dict(route="关闭"),dict(life=2),dict(banned=["锡人","凛御银灰","可露希尔"])]:
             self.assertFalse(batch(dict(s,**kw)).get("yanInvestor"))
         main=scene("锡人 山","仇白 老鲤 "+CHEN,10,hires=2)
         self.assertEqual(strategy(main)["next"]["name"],CHEN)

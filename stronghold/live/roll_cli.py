@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 from stronghold.market.roll_policy import prepare,decide,names
+from stronghold.market.coin_budget import budget
 
 
 def summary(state,order):
@@ -13,6 +14,8 @@ def summary(state,order):
     action=decide(p,obs,preview=True)
     report=dict(round=p["round"],mode=p["mode"],coins=p["coins"],risk=p["combat"]["verdict"],
                 shop=[p["table"].get(n,n) for n in names(state.get("store") or [])],next=action)
+    if p["coinAmounts"]:
+        report["coinBudget"]=budget(p["coins"],p["coinAmounts"],p["orders"].get("reserve",0))
     if "agilityWarning" in p["combat"]:
         report["agilityWarning"]=p["combat"]["agilityWarning"]
     if p["vision"]["message"]:

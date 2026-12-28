@@ -13,8 +13,11 @@ from stronghold.strategy.team_routes import partnerships, with_plan, route_bonus
 from stronghold.strategy.stack_plan import AGILITY, early_agility, second_archer, legal as legal_slot
 from stronghold.strategy.roster_value import intentions, adjust_trial, lineup_profile
 from stronghold.combat.combat_rules import frenzy
+from stronghold.strategy import yu
 from stronghold.strategy.lineup_value import output_factor, layered_power, orb_reward, warfarin_value, hire_outlook, agility_sources
-from stronghold.market.market_guards import five_window
+from stronghold.market.market_guards import five_window, INVESTORS
+from stronghold.market.lee_income import lee_value
+from stronghold.market.investor_value import score_investor
 from stronghold.strategy.operator_traits import member_bonds, HIRES, CAP_SOURCES
 from stronghold.strategy.opening_roster import SKIP
 
@@ -128,6 +131,9 @@ def battle(n,elite,seconds,env,active,layers,shortage,*,bonds=None,agile=False):
     weakness = n in ("水灯心","山","杰克","伺夜")
     damage = p["atk"]/period
     score = panel_score(n,elite)
+    if n==yu.YU:
+        score+=yu.vigor(elite,seconds,env)
+        tags.append("三挡，阻挡时庇护、法伤和灼燃，二技能聚怪并加两挡")
     power = BURST.get(sk.get("name"),.58)
     if branch in AREA:
         score += 12*env["crowd"]
@@ -489,6 +495,14 @@ class Ratings:
         agile=self.in_aura(spot,active,field)
         if n=="佩佩" and "stuns" not in ctx and self.env["air"]<.75 and not self.env["boss"]:
             ctx=dict(ctx,stuns=2 if self.env["crowd"]>=.3 else 1)
+        fire=None
+        if n==yu.YU and not bench:
+            fire=yu.forecast(self,merge,active,field,spot,ctx)
+            ctx=dict(ctx,bursts=fire["localBursts"])
+        elif n==yu.BLAZE and not bench and self.held[yu.YU]:
+            fire=yu.blaze_link(self,merge,active,field,spot,ctx)
+            if fire and "bursts" not in ctx:
+                ctx=dict(ctx,bursts=fire["burns"] if fire["covered"] else 0)
         v = estimate(n,merge,active,ctx,partners,bench=bench)
         tags = []
         joint=False
@@ -595,17 +609,14 @@ class Ratings:
                     pts=min(18,6+benefit)
                     premium+=pts
                     tags.append(f"提高可兑现叠层上限+{pts}分")
-            if n in self.five["seek"]:
-                need=self.five["investors"]["need"]
-                pts={1:16,2:8,3:4}.get(need,0)
-                premium+=pts
-                tags.append(f"五本碰六阶前补投资人，还缺{need}名，+{pts}分")
         if outlook and outlook["bonus"]:
             premium+=outlook["bonus"]
             tags.append(f"后续雇佣预期+{outlook['bonus']}")
-        if n=="老鲤" and self.s["round"]<14:
-            premium += 5
-            tags.append("下轮资金")
+        if n=="老鲤":
+            flow=lee_value(self.s)
+            premium+=flow["bonus"]
+            if flow["income"]:
+                tags.append(f"老鲤剩余收入{flow['income']}金，折现加{flow['bonus']}分")
         if gain:
             tags.append("点亮或升档"+"、".join(gain))
         if lost:
@@ -676,6 +687,14 @@ class Ratings:
                     penalty=round(penalty,1),elite=merge,unlocks=projected_gain,newTiers=gain,breaks=lost,
                     use="整备区" if bench else "替换上场" if old else "可上场",
                     replace=old["name"] if old else None,layers=v,reasons=tags)
+        if fire:
+            row["yu"]=fire
+            if fire["talentDamage"] and not self.held[n]:
+                # 选择替换对象时也计入烛煌的边际收益，不能先把搭档换掉。
+                bonus=yu.link_points(fire)
+                row["buyScore"]=clamp(row["buyScore"]+bonus)
+                row["bonus"]+=bonus
+                tags.append(f"余与烛煌联动，预计全场灼燃{fire['burns']}次，补{fire['ammo']}发")
         adjust_trial(self,n,merge,bench,field,spot,active,row)
         return row
 
@@ -807,7 +826,11 @@ class Ratings:
                 best["reasons"].insert(0,reason)
                 best["buyScore"]=min(20,best["buyScore"])
                 best["plainBuyScore"]=min(20,best["plainBuyScore"])
+            if n in EQUIPMENT:
+                best["gearOnHire"]=True
             best["lineup"]=lineup_profile(self,n,best)
+            if n in INVESTORS:
+                score_investor(self,n,best)
             self.cache[n] = best
         return self.cache[n]
 
@@ -823,6 +846,14 @@ class Ratings:
         teammates = self.neighbors(n,teammates,u.get("pos"),u.get("facing"))
         if n=='华法琳':
             teammates=self.warfarin_partners(self.field,teammates,elite,u)
+        fire=None
+        if n==yu.YU and field:
+            fire=yu.forecast(self,elite,self.active,[a for a in self.field if a is not u],u.get("pos"),ctx)
+            ctx=dict(ctx,bursts=fire["localBursts"])
+        elif n==yu.BLAZE and field and self.held[yu.YU]:
+            fire=yu.blaze_link(self,elite,self.active,self.field,u.get("pos"),ctx,u.get("facing"))
+            if fire and "bursts" not in ctx:
+                ctx=dict(ctx,bursts=fire["burns"] if fire["covered"] else 0)
         v = estimate(n,elite,self.active,ctx,teammates,bench=not field)
         v["acquire"] = {}
         stack = layer_score(v,self.active,self.layers)
@@ -837,6 +868,9 @@ class Ratings:
         link,partners = partnerships(n,[a for a in self.field if a is not u],
                                      [a for a in self.bench if a is not u],reserve=not field,
                                      danger=self.danger,last=self.s["round"]>=14)
+        if yu.link_points(fire):
+            link+=yu.link_points(fire)
+            partners=[*partners,yu.BLAZE if n==yu.YU else yu.YU]
         total = clamp(weighted((fight,stack,bond),self.weights)+link)
         change, tags = self.focus.adjust(n,elite,v,self.active,ctx,teammates,not field,[],lost,holding=True)
         return dict(name=n,uid=u.get("uid"),elite=elite,combat=fight,stack=stack,bond=bond,field=field,

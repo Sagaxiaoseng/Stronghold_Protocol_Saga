@@ -1,16 +1,18 @@
 """只计算 D 牌和买入。每步都使用本回合的名单、预算与实际库存。"""
 from stronghold.core.board import OPS,RULES,shop,planner
 from stronghold.strategy.ratings import Ratings,counts,activated
-from stronghold.market.economy import pairs, five_timing, defense_pick
+from stronghold.market.economy import pairs, five_timing, defense_pick, investor_before_merge
 from stronghold.market.synergy_lock import lock_context, agility_lock
 from stronghold.market.offer_value import gear_score, orb_review
 from stronghold.strategy.miracle import fee, market, MEMBERS
 from stronghold.market import fund_plan
-from stronghold.market.market_guards import vision_guard, before_merge
+from stronghold.market import coin_budget
+from stronghold.market.market_guards import vision_guard, INVESTORS
+from stronghold.market.investor_value import card_value, recruit_value
 from stronghold.market.yan_trade import QIU, SWIRE, investor_window, investor_pick, on_purchase, swire_first
-from stronghold.market.roll_targets import update_targets, reweight, unit_priority, unit_score, shop_pair
+from stronghold.market.roll_targets import update_targets, reweight, unit_priority, unit_score, shop_pair, reward_offer
 from stronghold.strategy.lineup_value import hire_trade, copy_target, hire_increment, pending_hire
-from stronghold.market.recruit_gear import RECRUIT, HR, inventory_plan
+from stronghold.market.recruit_gear import RECRUIT, HR, inventory_plan, recruit_available, describe
 from stronghold.market.sale_value import sale_values, trade, check_sell_plan
 from stronghold.strategy.miracle_opening import fund_opening
 from stronghold.combat.estimate import plan as estimate
@@ -62,7 +64,8 @@ def prepare(s,orders,*,previous=None):
     if not 0<=orders.get("low",LOW)<orders.get("high",HIGH)<=100:
         raise ValueError("档位重叠")
     # 不将地图默认障碍假设覆盖实机已确认的站位。
-    state=dict(s,mode="个人20",active=activated(counts(s["roster"])),store=[],free=orders.get("free",0))
+    state=dict(s,mode="个人20",active=activated(counts(s["roster"])),store=[],free=orders.get("free",0),
+               upgradeReserve=orders.get("reserve",0))
     state.pop("_routes",None)
     if "transferTargets" in orders:
         state["transferTargets"]=orders["transferTargets"]
@@ -79,6 +82,12 @@ def prepare(s,orders,*,previous=None):
     pair=pairs(s["roster"])
     table={}
     weights=dict(orders["weights"])
+    q.noRecruit={n for n,w in weights.items() if w==0}
+    if not orders.get("dynamicTargets",True):
+        q.noRecruit.update(INVESTORS-weights.keys())
+    q.investorFloor=orders.get("floor",3)
+    q.investorRolls=orders.get("rolls",0)
+    yan=q.investorPlan=investor_window(q,stock)
     guard=vision_guard(s,(s.get("sellPlan") or {}).get("sell",()))
     pool={k for k,v in OPS.items() if v.get("tier") and v["tier"]<=lv}
     pool.update(n for n,tier in s.get("custom",{}).items() if tier<=lv)
@@ -120,6 +129,12 @@ def prepare(s,orders,*,previous=None):
             table[n].update(requested=orders["weights"][n],rawDynamic=raw["buyScore"],basis=basis)
         if not gear:
             table[n]["lineup"]=raw["lineup"]
+            if "yu" in raw:
+                table[n]["yu"]=raw["yu"]
+            if "leeIncome" in raw:
+                table[n]["leeIncome"]=raw["leeIncome"]
+            if "investor" in raw:
+                table[n]["investor"]=raw["investor"]
             if (n not in weights and not reject and orders.get("dynamicTargets",True)
                     and raw["lineup"]["routePriority"] and not (s.get("target") or s.get("targets"))):
                 # 这轮名单没有列入的核心牌只停下来确认，不替代显式零权重。
@@ -163,9 +178,13 @@ def prepare(s,orders,*,previous=None):
                 # 可以胜过一般中档牌，但即使原始估值超过自动买入线，买卖也要单独核对。
                 card.update(hireTrade=offer,initial=card["score"],
                             reason="",score=min(max(card["score"],priority),high-.1))
+    for n in pair:
+        if n in table:
+            table[n]=reward_offer(table[n],orders,s["coins"]-orders.get("reserve",0))
     goals={n:v["score"] for n,v in table.items() if v["kind"]=="unit" and v["score"]>=orders.get("high",HIGH)}
     q.noRecruit={n for n,w in weights.items() if w==0}
-    q.s=dict(q.s,upgradeReserve=orders.get("reserve",0))
+    q.investorWindow=yan if orders.get("recruitTargets",s.get("recruitTargets")) is None else None
+    q.s=dict(q.s)
     if "recruitTargets" in orders:
         q.s["recruitTargets"]=orders["recruitTargets"]
     elif goals and not (s.get("target") or s.get("targets") or s.get("recruitTargets") is not None):
@@ -194,18 +213,12 @@ def prepare(s,orders,*,previous=None):
                    and bool(hire_increment(q.field,q.active,0)) and len(q.bench)<RULES["maxDeck"])
     disabled=sorted(n for n,v in table.items() if v["model"]==0 and not v["reason"]
                     and v.get("lineup",{}).get("routePriority"))
-    yan=investor_window(q,stock) if orders.get("dynamicTargets",True) else None
-    if yan:
-        yan["floor"]=max(yan["floor"],orders.get("floor",3))
-        yan["seek"]=[n for n in yan["seek"] if weights.get(n)!=0]
-        if len(yan["seek"])<yan["need"]:
-            yan=None
     return dict(mode=state["mode"],actualDifficulty=s.get("actualDifficulty"),disabledTargets=disabled,
                 yanInvestor=yan,
                 combat=combat,round=r,level=lv,life=s["life"],coins=s["coins"],orders=orders,table=table,
                 saleBook=book,saleWarning=check_sell_plan(s,book),unknownHires=unknown_hires,
                 gaps=gaps,pending=pending,pendingHire=pending_hire(q) if orders.get("dynamicTargets",True) else None,
-                recruitGear=inventory_plan(q),
+                recruitGear=inventory_plan(q),coinAmounts=coin_budget.amounts(s),
                 closing=bool(s.get("endTurn") or s.get("setupPending")),
                 vision=guard,orbReview=orb_review(q) if lv==6 and weights.get("缪尔赛思")!=0 else None,
                 five=q.five if r<14 and state.get("transferTargets")!={} and weights.get("缪尔赛思")!=0 else None,
@@ -244,6 +257,8 @@ def replan_purchase(s,plan,item,post):
         s=dict(s,layers={**s["layers"],**{b:s["layers"].get(b,0)+v for b,v in gain.items()}})
     s=dict(s,roster=[*roster,unit],coins=post["coins"],hires=(s["hires"]+1 if s.get("hires") is not None else None),
            free=plan["free"],store=post["store"])
+    if "coinSlots" in post:
+        s["coinSlots"]=post["coinSlots"]
     s.pop("postMoveVerified",None)
     s.pop("expectedFormation",None)
     s["active"]=activated(counts(s["roster"]))
@@ -309,7 +324,7 @@ def freeze_target(plan,obs,rolls,*,ending=False):
         # 本轮无法调入时仍可留到下轮，买入路径另行校验可用位置。
         v=shop_pair(v,store,order.get("low",LOW),for_lock=True)
         explicit=n in order.get("lockTargets",[])
-        if v.get("hireTrade") and not explicit:
+        if (v.get("hireTrade") or v.get("lineup",{}).get("triple",{}).get("rewardOnly")) and not explicit:
             continue
         priority=v["score"]>=high and (v["model"] is not None or v.get("opportunity",{}).get("auto"))
         # 两张同店的中档目标或能合成的最后一张，错过的代价高于普通单卡。
@@ -323,6 +338,34 @@ def freeze_target(plan,obs,rolls,*,ending=False):
         return dict(op="freeze",name=n,slot=slot,why=why+"，冻结整店")
     disabled={n for n in store if order["weights"].get(n)==0}
     return agility_lock(plan.get("agility"),store,cash,ending=ending,disabled=disabled)
+
+
+def _refresh_gear(window,item,cash):
+    if not item.get("investor"):
+        return item
+    outcomes={tuple(names):p for names,p in item["outcomes"]}
+    new=recruit_value(dict(window,recruitAll=item["recruitAll"]),outcomes,cash,item["price"],
+                      hr=item["gear"]==HR,owned=item["owned"])
+    result=dict(item,score=new["score"],value=new)
+    result["why"]=describe(item["gear"],result)
+    return result
+
+
+def _refresh_card(window,v,cash):
+    """只重算眼前这一店。复用原始卡池，扣除已花的刷新费和次数。"""
+    if (v.get("recruit") or {}).get("investor"):
+        offer=_refresh_gear(window,dict(v["recruit"],gear=v["name"]),cash)
+        score=offer["score"] if v["model"] is None else min(v["model"],offer["score"])
+        return dict(v,recruit=offer,dynamic=offer["score"],score=score)
+    if not v.get("investor") or v.get("opportunity") or v.get("hireTrade"):
+        return v
+    info=card_value(window,v["name"],cash,v["cost"])
+    independent=v["investor"]["independent"]
+    value=max(independent,info["score"] if info["score"]>=60 else 0)
+    if v.get("basis"):
+        value=max(value,v["dynamic"])
+    points=unit_score(v["model"],value) if v["model"] is not None else min(70,.68*value)
+    return dict(v,dynamic=value,score=round(points,1),investor=dict(info,independent=independent))
 
 
 def decide(plan,obs,rolls=0,*,preview=False):
@@ -353,6 +396,10 @@ def decide(plan,obs,rolls=0,*,preview=False):
             n not in ("-","?") and OPS.get(n,{}).get("tier",0)>plan["level"] for n in store[-3:]):
         return dict(op="review",why="疑似合成后三选一")
     cash=obs["coins"]-order.get("reserve",0)
+    window=plan.get("yanInvestor")
+    if window:
+        window=dict(window,model=dict(window["model"],free=plan["free"],
+                                      rolls=max(0,order.get("rolls",0)-rolls)))
     floor=order.get("floor",3)
     low,high=order.get("low",LOW),order.get("high",HIGH)
     available=[]
@@ -366,6 +413,9 @@ def decide(plan,obs,rolls=0,*,preview=False):
         if (not v.get("excluded") and guard.get("restore") and len(guard["names"])==1 and n in MEMBERS["远见"]
                 and n not in guard["names"] and v["cost"]<=cash and v["model"]!=0):
             repair.append(dict(v,slot=i))
+        if window and not v["reason"] and v["model"]!=0:
+            v=_refresh_card(window,v,cash)
+        v=reward_offer(v,order,cash)
         if not v["reason"] and v["score"]>0:
             available.append(dict(shop_pair(v,store,low),slot=i))
     if plan.get("pendingFreeze"):
@@ -378,6 +428,10 @@ def decide(plan,obs,rolls=0,*,preview=False):
     lock=freeze_target(plan,obs,rolls,ending=bool(plan.get("lockOnly") or plan.get("closing")))
     if plan.get("closing"):
         return lock or dict(op="stop",why="停止刷新，核对站位")
+    if not (plan.get("lockOnly") or step or repair):
+        coins=coin_budget.review(plan,obs,store,available,low)
+        if coins:
+            return coins
     if plan.get("lockOnly"):
         # 已达本批购买上限，仍可把筹资建议交回复核，不能直接接着买。
         target=next((a for a in available if lock and a["slot"]==lock["slot"]),None)
@@ -426,32 +480,45 @@ def decide(plan,obs,rolls=0,*,preview=False):
         # R1 先拿能保留升级费的首发四选，其他操作暂停，交回上层升本。
         available=[a for a in available if a["openingPick"] and a["cost"]+step["cost"]<=cash]
     visible={a["name"] for a in available if a["kind"]=="unit" and a["cost"]<=cash}
-    available=[a for a in available if not a.get("recruit") or a["recruit"]["seek"] not in visible]
+    available=[a for a in available if not a.get("recruit") or recruit_available(a["recruit"],visible,cash)]
+    inventory=[_refresh_gear(window,a,cash) for a in plan.get("recruitGear",()) if recruit_available(a,visible,cash)]
+    inventory=sorted((a for a in inventory if not a.get("investor") or a["score"]>=low),
+                     key=lambda item:-item["score"])
+    if inventory:
+        available=[v for v in available if not ((v.get("recruit") or {}).get("investor")
+                   and any(a.get("investor") and a["score"]>=v["score"] for a in inventory))]
+    # 同店有尚未持有的主输出，优先为主输出留位。投资人的未来层数不能替代终端。
+    if plan.get("yanInvestor") and not (lock or repair or step):
+        finishers=[a for a in available if a["score"]>=low and a.get("lineup",{}).get("routePriority")
+                   and a["lineup"]["role"]=="输出核心" and not a["lineup"]["ownedCopies"]]
+        if finishers:
+            available=finishers
     # 同一缺口有可负担的替代品时，先比较能买到的选择。单次刷新不用重算整支队伍。
     affordable={a["opportunity"]["bond"] for a in available if "opportunity" in a and a["cost"]<=cash}
     available=[a for a in available if not (a["cost"]>cash and a.get("opportunity",{}).get("bond") in affordable)]
     available.sort(key=lambda a:(-a["score"],-a.get("hireTrade",{}).get("score",0),a["cost"],a["slot"]))
     # 本店最后一名投资人与仇白/诗怀雅同现时先检查顺序。新一刷要用眼前余额重算。
     invest=None
-    if (plan.get("yanInvestor") and not repair and not step and not lock and not plan.get("recruitGear")
-            and not any(a["score"]>=low and a["merge"] for a in available)):
-        invest=investor_pick(plan["yanInvestor"],available,cash)
+    if (plan.get("yanInvestor") and not repair and not step and not lock and not inventory
+            and not any(a["score"]>=low and a["merge"] and not a["lineup"]["rewardOnly"] for a in available)):
+        invest=investor_pick(window,available,cash)
         if invest and not any(a["score"]>=high and a["name"] not in (invest["name"],invest["then"])
                               for a in available):
             first=next(a for a in available if a["slot"]==invest["slot"])
-            if invest["then"] or not any(a["score"]>=low and a["name"]!=invest["name"] for a in available):
+            if invest["then"] or invest.get("nextGain") or not any(
+                    a["score"]>=max(low,invest["value"]["score"]) and a["name"]!=invest["name"] for a in available):
                 if first["model"] is None or first["score"]<high or first.get("hireTrade"):
                     return dict(first,op="review",yanInvestor=invest,why=invest["why"])
                 available=[first]
     if plan.get("five") and not repair:
-        sequence=before_merge(plan["five"],available,cash,plan["bench"])
+        sequence=investor_before_merge(plan["five"],available,cash,plan["bench"])
         if sequence:
             first,third=sequence
             if third["score"]>=low:
                 if first["model"] is None or first["score"]<high:
                     return dict(first,op="review",why=f"先补{first['name']}可亮投资人，再碰{third['name']}，核对转职需求")
                 available=[first]
-    if not (lock or repair or plan.get("recruitGear") or any(
+    if not (lock or repair or inventory or any(
             a["score"]>=high or a["merge"] and a["score"]>=low for a in available)):
         free_cycle=swire_first(available,cash)
         if free_cycle:
@@ -459,7 +526,7 @@ def decide(plan,obs,rolls=0,*,preview=False):
     for a in available:
         if a["score"]<low: break
         if a.get("hireTrade"):
-            if (not lock and not repair and not plan.get("recruitGear") and a["cost"]<=cash
+            if (not lock and not repair and not inventory and a["cost"]<=cash
                     and not any(v.get("merge") and v["score"]>=low for v in available)):
                 return dict(a,op="review",why=a["hireTrade"]["why"])
             continue
@@ -474,8 +541,8 @@ def decide(plan,obs,rolls=0,*,preview=False):
             continue
         offer=a.get("recruit")
         if offer:
-            if offer["total"]>cash:
-                continue
+            if offer.get("investor"):
+                return dict(a,op="review",why=offer["why"])
             if (a["name"]==HR or a["score"]<high or
                     (a["model"] is None and not offer["certain"]) or plan["bench"]>=10):
                 return dict(a,op="review",why=f"给{offer['carrier']}找{offer['seek']}，核对消耗与候选")
@@ -515,11 +582,10 @@ def decide(plan,obs,rolls=0,*,preview=False):
             if sale:
                 return sale
         return lock
-    if plan.get("recruitGear"):
-        item=next((a for a in plan["recruitGear"] if a["total"]<=cash and a["seek"] not in visible),None)
-        if item:
-            return dict(op="review",name=item["gear"],recruit=item,
-                        why=f"已有{item['gear']}可给{item['carrier']}找{item['seek']}，先核对再刷新")
+    if inventory:
+        item=inventory[0]
+        return dict(op="review",name=item["gear"],recruit=item,
+                    why=item.get("why") or f"已有{item['gear']}可给{item['carrier']}找{item['seek']}，先核对再刷新")
     if plan["bench"]<RULES["maxDeck"]:
         extra=max((a for a in available if a.get("hireTrade") and a["cost"]<=cash),
                   key=lambda a:(a["hireTrade"]["score"],-a["cost"]),default=None)
@@ -544,6 +610,8 @@ def decide(plan,obs,rolls=0,*,preview=False):
 
 
 def confirmed(plan,a,b,rolls):
+    if a.get("coinSlots")!=b.get("coinSlots"):
+        return dict(op="review",why="两帧不一致")
     if names(a.get("store") or [])!=names(b.get("store") or []) or a.get("remaining")!=b.get("remaining"):
         return dict(op="review",why="两帧不一致")
     first=decide(plan,a,rolls)

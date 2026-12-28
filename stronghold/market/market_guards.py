@@ -2,7 +2,8 @@
 from collections import Counter
 
 from stronghold.core.board import shop, OPS, RULES
-from stronghold.strategy.operator_traits import BONDS, member_bonds
+from stronghold.strategy.operator_traits import (BONDS, LINK, member_bonds, faces, own_casts,
+                                                warfarin_gain, trait_sale, ACQUIRE, extra_bond)
 
 VISION = "远见"
 MIN_NAMES = BONDS[VISION]["activeCount"]
@@ -75,6 +76,62 @@ def sale_units(s,sale):
     return selected
 
 
+def vision_income(s, members):
+    """按当前站位和空位估算下一档。已获得的黍、逻各斯不能再次贡献获得层。"""
+    current=s.get("layers",{}).get(VISION,0)
+    gap=10-current%10
+    turns=max(0,15-s["round"])
+    roster=s["roster"]
+    field=[u for u in roster if u.get("pos") or u.get("deploy")]
+    targets=[u for u in members if u in field]
+    rank=lambda u:2 if u.get("elite") else 1
+    def base(u):
+        # 寒檀在结束和下次休整开始各给一次。
+        return rank(u)*{"空弦":3,"渡桥":2,"寒檀":6}.get(u["name"],0)
+    gain=sum(map(base,targets))
+    seen=set()
+    for u in field:
+        n=u["name"]
+        if n not in LINK and n!="华法琳":
+            continue
+        for t in targets:
+            if not faces(u,t.get("pos")):
+                continue
+            if n=="华法琳":
+                key=(tuple(t["pos"]),rank(u))
+                if key not in seen:
+                    uses=own_casts(t,s.get("waveSeconds") or 42,s.get("active",{}),s.get("layers",{}))
+                    gain+=warfarin_gain(t,rank(u),uses,field)
+                    seen.add(key)
+            elif n!="青枳":  # 青枳按身后格，不以身前推断。
+                gain+=rank(u)*(trait_sale(t) if n=="旅骨" else LINK[n])
+    # 已满编时不假定会挤掉主力上空弦。空位可用的换入收益单独列出，不计入当前余额。
+    slots=max(0,s.get("maxBoard",RULES["maxBoard"])-len(field))
+    possible=sorted((base(u) for u in members if u not in field and not u.get("unavailable")
+                     and not u.get("benchOnly")),reverse=True)
+    reserve=sum(possible[:slots])
+    goals=s.get("bondGoals") or {}
+    explicit=isinstance(goals,dict) and VISION in goals and (goals[VISION] is None or goals[VISION]>current)
+    # 已在店的黍、逻各斯可在最后一轮产生返款。未确认的未来商店不计。
+    investors=investment(s)
+    times=investors["ifActive"] if not investors["need"] else 1
+    immediate=0
+    for card in s.get("store") or ():
+        card=card if isinstance(card,dict) else {"name":card}
+        n=card.get("name")
+        if n not in ("黍","逻各斯"):
+            continue
+        price=card.get("price",card.get("cost"))
+        if price is None:
+            price=max(1,OPS[n]["price"]-int(current>=80)-int(current>=150))
+        if price<=s.get("coins",0):
+            immediate=max(immediate,ACQUIRE[n][VISION]*times)
+    # 不能从当前名单独立估出转职球的替代成本，保留复核。
+    transfer=any(extra_bond(u)==VISION for u in members)
+    return dict(gap=gap,turns=turns,perRound=gain,ifDeployed=reserve,storeGain=immediate,
+                protect=bool(explicit or transfer or (gain+reserve)*turns+immediate>=gap))
+
+
 def vision_guard(s, sale=()):
     """金卡和普通同名只计一个名字。逐张扣除，不预支之后才会买到的牌。"""
     members = [u for u in s["roster"] if VISION in member_bonds(u)]
@@ -85,10 +142,12 @@ def vision_guard(s, sale=()):
     marked = s.get("active",{}).get(VISION,0) >= MIN_NAMES
     active = len(names) >= MIN_NAMES
     uncertain = marked and not active
-    guard = names if len(names)==MIN_NAMES or uncertain else []
+    income=vision_income(s,members)
+    protect=income["protect"]
+    guard = names if (len(names)==MIN_NAMES and protect) or uncertain else []
     after = [n for n in names if n not in lost]
-    reject = bool(sale) and (uncertain or active and len(after)<MIN_NAMES)
-    restore = not active and not marked and s.get("layers",{}).get(VISION,0)>0
+    reject = bool(sale) and (uncertain or active and protect and len(after)<MIN_NAMES)
+    restore = protect and not active and not marked and s.get("layers",{}).get(VISION,0)>0
     message = ""
     if uncertain:
         message = "远见显示已亮，但名单不足两名，先核对场上和整备区再卖"
@@ -98,10 +157,12 @@ def vision_guard(s, sale=()):
         message = "远见保留"+"、".join(guard)+"各至少一张，金卡与普通卡同名只计一次"
     elif restore:
         message = "远见已熄灭，补不同名的远见干员，整备区也计入"
+    elif active and not protect:
+        message = f"远见距返款还差{income['gap']}层，按现有站位和空位预计不够，按干员本身价值决定出售"
     elif active:
         message = "远见至少保留两名不同干员，批量出售前重算"
     return dict(names=names, after=after, keep=guard, active=active, restore=restore,
-                reject=reject, message=message)
+                reject=reject, message=message,income=income)
 
 
 def sixth_cost(s, price, pair_chance=0.):

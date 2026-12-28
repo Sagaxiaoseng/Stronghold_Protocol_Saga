@@ -7,7 +7,7 @@ from stronghold.strategy.miracle import MEMBERS, fee, market, offer_name
 from stronghold.strategy.miracle_opening import FUND, opening, fund_opening
 from stronghold.strategy.ratings import Ratings, OPENING, role
 from stronghold.strategy.operator_traits import member_bonds, equipment_names
-from stronghold.market.yan_trade import QIU, SWIRE, investor_window, investor_pick, swire_first
+from stronghold.market.yan_trade import QIU, SWIRE, investor_plan, investor_window, investor_pick, swire_first
 from stronghold.strategy.roster_value import REPEATS, IBERIA_MEDICS, iberia_five, mech_healing
 from stronghold.market.market_plan import comparison
 from stronghold.market import fund_plan
@@ -19,7 +19,7 @@ from stronghold.strategy.team_routes import with_plan
 from stronghold.strategy.finishers import main_plan, COURTYARD, CHEN, BLAZE, ALIASES
 from stronghold.strategy.stack_plan import stack_plan, AGILITY
 from stronghold.market.market_guards import vision_guard, sixth_cost, before_merge, MUE, sale_units
-from stronghold.market.recruit_gear import inventory_plan, describe
+from stronghold.market.recruit_gear import inventory_plan, describe, recruit_available, brief_offer
 from stronghold.market.sale_value import sale_values, group_loss, trade, sale_warning, check_sell_plan
 
 DOG, WARF, CLOUD = "承曦格雷伊", "华法琳", "云迹"
@@ -235,9 +235,12 @@ def priorities(s, pool, ratings=None):
             v=ratings.next_copy(n)
             if v["layers"].get("capExtra") and not v["breaks"]:
                 prefer(n,94,"留五本补叠层辅助，按实际受益人重新排位")
-        if ratings.five["investors"]["need"]==1:
-            for n in ratings.five["seek"]:
-                prefer(n,91,"可开投资人，留出合成费，领取奖励前复核")
+    investment=investor_plan(ratings)
+    if investment:
+        for n in investment["seek"]:
+            estimate=ratings.next_copy(n).get("investor")
+            if estimate and estimate["score"]>=60:
+                prefer(n,min(96,estimate["score"]),estimate["why"])
     for n in pairs(s["roster"]):
         if not ratings.next_copy(n)["lineup"].get("rewardOnly"):
             prefer(n,110,"补齐精锐并领取高一阶奖励" if s["level"]<6 else "补齐精锐并领取六阶奖励")
@@ -739,16 +742,30 @@ def defense_pick(timing,offers,cash):
                 text=f"先核对{n}能否{why}，确认接敌位置和替换损失后再花钱")
 
 
+def investor_before_merge(plan,offers,cash,bench):
+    """普通商店与连续刷新共用。只为奖励碰牌时，先给更重要的现货留钱。"""
+    if not plan or plan["investors"]["need"]!=1 or not plan["seek"]:
+        return
+    def profile(a):
+        return a.get("rating",a).get("lineup",{})
+    # 真正的主力三连仍然优先，按原来的顺序开投资人再拿第三张。
+    main=[a for a in offers if not profile(a).get("rewardOnly")]
+    order=before_merge(plan,main,cash,bench)
+    if order:
+        return order
+    if any(a["name"] not in plan["seek"] and not a.get("defer") and a["cost"]<=cash
+           and (a.get("score",a.get("rating",{}).get("buyScore",0))>=80
+                or profile(a).get("routePriority") or a.get("rating",{}).get("strong")) for a in main):
+        return
+    # 只为随机奖励合成时，连同投资人的花费一起算，买完仍须有三金机动资金。
+    return before_merge(plan,[a for a in offers if not profile(a).get("filler")],cash-3,bench)
+
+
 def evaluate(s, combat):
     s=with_opening(s)
     pool = market(s)
     s = with_plan(s,pool)
     lv, cash, r = s["level"], s["coins"], s["round"]
-    ratings = Ratings(s,combat)
-    points, reasons, goals = priorities(s,pool,ratings)
-    pair = pairs(s["roster"])
-    priority_pairs = {n for n in pair if not ratings.next_copy(n)["lineup"].get("rewardOnly")}
-    pair.sort(key=lambda n:(n not in priority_pairs,n not in goals,-ratings.next_copy(n)["buyScore"],n))
     vision, free = s["layers"].get("远见",0), s.get("free",0)
     cost = s.get("upgradeCost")
     danger = combat["verdict"]=="高危" or s["life"]<=3
@@ -758,6 +775,15 @@ def evaluate(s, combat):
     # 小贾 R2 可以把补强预算直接花在合适的现货上，手动预留仍为硬约束。
     early = fund_plan.applies(s) and lv==1
     reserve = min(cash, max(manual_reserve,3 if (danger or uncertain) and not opening_step and not early else 0))
+    ratings = Ratings(s,combat)
+    # 自动补强预留只限制本次碰牌，不覆盖风絮等按原余额估算的招募收益。
+    ratings.tripleCash=cash-reserve
+    ratings.investorReserve=reserve
+    ratings.investorPlan=investor_window(ratings,pool)
+    points, reasons, goals = priorities(s,pool,ratings)
+    pair = pairs(s["roster"])
+    priority_pairs = {n for n in pair if not ratings.next_copy(n)["lineup"].get("rewardOnly")}
+    pair.sort(key=lambda n:(n not in priority_pairs,n not in goals,-ratings.next_copy(n)["buyScore"],n))
     choices = routes(s,pool,goals,reserve)
     now = choices[0]
     result = dict(targets=goals, pairs=pair, routes=choices, offers=[], notes=[],
@@ -771,7 +797,7 @@ def evaluate(s, combat):
     if s.get("rateNames"):
         result["ratings"] = [ratings.next_copy(n) for n in shop.parts(s["rateNames"])]
     notes = result["notes"]
-    yan=investor_window(ratings,pool)
+    yan=ratings.investorPlan
     if s.get("inventory"):
         held_gear=inventory_plan(ratings)
         if held_gear:
@@ -876,6 +902,12 @@ def evaluate(s, combat):
         result["withoutReserve"] = routes(s,pool,goals)
 
     def finish(op, text, **details):
+        if op in ("buy","gear"):
+            item=next((a for a in result["offers"] if a["slot"]==details.get("slot")),None)
+            recruit=(item or {}).get("gear",{}).get("recruit") or {}
+            if recruit.get("investor"):
+                op,text="check",recruit["why"]
+                details["recruit"]=brief_offer(recruit)
         if iberia and op in ("roll","upgrade") and "seek" not in details:
             goal=details.get("planLevel",details.get("level",lv))
             seek=next((o["seek"] for o in iberia["odds"] if o["level"]==goal),[])
@@ -1026,8 +1058,10 @@ def evaluate(s, combat):
         cycle=None
         if not row["rating"].get("excluded") and n not in pair and not (s.get("target") or s.get("targets")):
             cycle=hire_trade(ratings,n,cost_now,cash-reserve)
-        if not cycle and (row["rating"]["lineup"]["filler"] or row["rating"].get("checkFit")):
-            row["defer"]=row["rating"].get("checkFit","低收益盟约挂件，保留刷新费")
+        profile=row["rating"]["lineup"]
+        if not cycle and (profile["filler"] or row["rating"].get("checkFit")):
+            reason=profile["why"] if profile.get("triple",{}).get("rewardOnly") else "低收益盟约挂件，保留刷新费"
+            row["defer"]=row["rating"].get("checkFit",reason)
             row["reason"]=row["defer"]
             continue
         if row["rating"].get("excluded") or (row["rating"].get("defer") and not cycle):
@@ -1076,13 +1110,17 @@ def evaluate(s, combat):
                 row["defer"]=row["rating"]["defer"]
     # 同店已经有可买的目标，避免先买招募道具或被人事部特殊刷新冲掉。
     visible={a["name"] for a in result["offers"] if a.get("rating") and not a.get("defer") and a["cost"]<=cash-reserve}
+    owned_search=max((a for a in result.get("recruitGear",[]) if a.get("investor")
+                      and a["score"]>=60 and recruit_available(a,visible,cash-reserve)),
+                     key=lambda a:a["score"],default=None)
     for item in result["offers"]:
         recruit=item.get("gear",{}).get("recruit")
         if not recruit:
             continue
-        if recruit["seek"] in visible or recruit["total"]>cash-reserve:
+        if (not recruit_available(recruit,visible,cash-reserve)
+                or (owned_search and recruit.get("investor") and owned_search["score"]>=recruit["score"])):
             priority_buys=[v for v in priority_buys if v[2]!=item["slot"]]
-            item["defer"]="先拿店内目标或留足购买费"
+            item["defer"]="优先核对已有招募装备" if owned_search else "先拿店内目标或留足购买费"
     # 还买得起有用现货时先买，重新读取店面后再决定是否保留余牌。
     if (not free and cash-reserve<floor+shop.PAY and not priority_buys
             and not any(a.get("rating") and a["cost"]<=cash-reserve and not a.get("defer")
@@ -1196,8 +1234,7 @@ def evaluate(s, combat):
                               name=take["name"],slot=take["slot"])
     if (five and r<14 and not uncertain and not (s.get("target") or s.get("targets"))
             and s.get("transferTargets")!={} and s.get("remainingSeconds",99)>5):
-        order=before_merge(five,[a for a in result["offers"] if a["name"] not in pair or a["name"] in priority_pairs],
-                           cash-reserve,len(ratings.bench))
+        order=investor_before_merge(five,result["offers"],cash-reserve,len(ratings.bench))
         if order:
             first,third=order
             five["sequence"]=[first["name"],third["name"]]
@@ -1216,15 +1253,29 @@ def evaluate(s, combat):
             card=min(seen,key=lambda a:(a["name"] not in pair,seek.index(a["name"]),a["cost"]))
             why="四合院补"+card["name"]+"，再核对远见和开技站位"
             return finish("buy",why,name=card["name"],cost=card["cost"],slot=card["slot"])
-    if (yan and not uncertain and not sale and not lock and not any(
-            n in priority_pairs or n==MIMIC or (v>=97 and n not in (QIU,SWIRE))
-            for v,_,_,n,_ in priority_buys)):
+    # 铃兰已有确定的朝向时，补最后一人有下轮实益。临界局仍扣除防守预算。
+    linked=bool(yan and yan["need"]==1 and yan["nextGain"])
+    if (yan and (linked or not uncertain) and not sale and not lock and not any(
+            n in priority_pairs or n==MIMIC or (v>=(109 if linked else 97) and n not in (QIU,SWIRE))
+            for v,_,_,n,_ in priority_buys) and not any(
+            a["name"] not in yan["seek"] and a.get("rating",{}).get("lineup",{}).get("routePriority")
+            and not a.get("defer") and a["cost"]<=cash-reserve for a in result["offers"])):
         invest=investor_pick(yan,result["offers"],cash-reserve)
-        if invest and (invest["then"] or not any(
+        if invest and (invest["then"] or invest.get("nextGain") or not any(
                 a.get("rating") and a["rating"]["buyScore"]>=80 and a["name"]!=invest["name"]
                 and not a.get("defer") and a["cost"]<=cash-reserve for a in result["offers"])):
             return finish("check",invest["why"],name=invest["name"],slot=invest["slot"],
                           cost=invest["cost"],yanInvestor=invest)
+        if owned_search:
+            return finish("check",owned_search["why"],name=owned_search["gear"],cost=0,
+                          recruit=brief_offer(owned_search))
+        if linked:
+            for a in result["offers"]:
+                gear=a.get("gear",{})
+                recruit=gear.get("recruit") or {}
+                if recruit.get("investor") and gear["buyScore"]>=80 and not a.get("defer"):
+                    return finish("check",recruit["why"],name=a["name"],slot=a["slot"],
+                                  cost=a["cost"],recruit=brief_offer(recruit))
     cycles=[a for a in result["offers"] if a.get("hireTrade") and not a.get("defer")]
     if (not cycles and not lock and not sale and not priority_buys and not uncertain
             and not (s.get("target") or s.get("targets"))

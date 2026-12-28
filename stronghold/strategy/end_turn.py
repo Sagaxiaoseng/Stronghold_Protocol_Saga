@@ -16,10 +16,13 @@ from time import perf_counter
 from stronghold.core.board import Board, RULES, DIRECTIONS, blocker, is_healer, reach, role, panel, planner
 from stronghold.combat.boss_position import encounter, hitbox, OUTPUTS, front_tip, scope_range
 from stronghold.strategy.position_guard import blast_zone, support_stops, formation_key, ready_check, guard_seed
+from stronghold.strategy.position_guard import ground_windows, confluence_seeds
 from stronghold.strategy.opening_roster import SKIP
 from stronghold.combat.estimate import cases, gate, plan
 from stronghold.strategy.lineup_value import agility_bonus, blue_poison_bonus
 from stronghold.strategy.finishers import BLAZE, BRANCHES, CHEN, MAGE, SWIFT_TARGET, main_plan
+from stronghold.strategy import yu
+from stronghold.combat.boss_aggro import covered_pairs
 from stronghold.strategy.move_plan import shortest
 from stronghold.strategy.operator_traits import member_bonds, own_casts, CAP_SOURCES, CAST, EVENT, BONDS, warfarin_gain, amiya_extra, capped, HIRES, END
 from stronghold.strategy.ratings import Ratings, counts, activated, battle, THRESHOLDS, DECK, CORE
@@ -245,6 +248,8 @@ def formation_plan(s,*,width=5,passes=2):
     copies_to_check={i for i,n in names.items() if n in ("旅骨","砾","霍尔海雅")}
     alchemy_ids={i for i in copies_to_check if names[i]=="旅骨"}
     dual_slow=bool(not late and load and len(alchemy_ids)>=2)
+    yu_ids={i for i in units if names[i]==yu.YU}
+    blaze_ids={i for i in units if names[i]==BLAZE}
     power={i:battle(names[i],rank[i]==2,q.ctx["waveSeconds"],q.env,q.active,q.layers,
                     q.shortage,bonds=bonds[i])[0] for i in units}
     avoid={tuple(p) for p in s.get("avoidTiles",[])}
@@ -278,6 +283,11 @@ def formation_plan(s,*,width=5,passes=2):
         core_values["聚合"]*=.2
     poison={i for i in units if names[i]=="蓝毒"}
     non_precision={i for i in range_dps if "精准" not in bonds[i]}
+    care_ids={i for i in eligible if "聚合" in bonds[i]}
+    wind_ids={i for i in care_ids if names[i]=="风絮"}
+    # 风絮同一轮既能叠炎又能叠聚合。双路承压、元素波和低生命优先保留能实际补治疗的方案。
+    care_pressure=cautious or len(load)>1 or s["life"]<=6 or "元素" in (s.get("types") or ())
+    compare_care=bool(wind_ids and len({names[i] for i in care_ids})>=2)
     amiyas={i for i in units if names[i]=="阿米娅（医疗）"}
     medics={i for i in units if names[i]=="华法琳"}
     sarias={i for i in units if names[i]=="塞雷娅"}
@@ -344,6 +354,11 @@ def formation_plan(s,*,width=5,passes=2):
             score+=12
         # 有聚合来源才预留组合名额。实际覆盖和回复叠加按最终位置计算。
         potential=55 if mech and ids&regen_fronts and have["聚合"]>=2 else 0
+        if compare_care and have["聚合"]>=2 and wind_ids&ids:
+            potential+=22 if care_pressure else 10
+        if ids&yu_ids and load:
+            # 仅用于候选筛选，最终按真正接敌点和烛煌射程计分。
+            potential+=8*(have["炎"]>=3)+14*bool(ids&blaze_ids)
         if dual_slow and len(ids&alchemy_ids)>=2:
             potential+=44
         if cautious and have["精准"]>=3:
@@ -377,9 +392,9 @@ def formation_plan(s,*,width=5,passes=2):
         return score+six,potential,six
     team_count=0
     fallback=None
-    pair_option=None
+    pair_option=care_option=None
     def candidates():
-        nonlocal team_count,fallback,pair_option
+        nonlocal team_count,fallback,pair_option,care_option
         for ids in combinations(eligible,size):
             team_count+=1
             value,potential,six=team_score(ids)
@@ -391,6 +406,11 @@ def formation_plan(s,*,width=5,passes=2):
                 if dual_slow and len(alchemy_ids.intersection(ids))>=2 and not six:
                     if pair_option is None or value+potential>pair_option[0]:
                         pair_option=value+potential,value,ids
+                # 即使初筛宽度很小，也实际排一次双聚合，不能只在名单上点亮。
+                if (compare_care and wind_ids.intersection(ids)
+                        and len({names[i] for i in ids if i in care_ids})>=2
+                        and (care_option is None or value+potential>care_option[0])):
+                    care_option=value+potential,value,ids
                 yield value,ids,potential
     pool=[(value,ids) for value,ids,_ in nlargest(width,candidates(),key=lambda a:a[0]+a[2])]
     if not pool:
@@ -399,6 +419,8 @@ def formation_plan(s,*,width=5,passes=2):
         pool.append(fallback[1:])
     if pair_option and not any(ids==pair_option[2] for _,ids in pool):
         pool.append(pair_option[1:])
+    if care_option and not any(ids==care_option[2] for _,ids in pool):
+        pool.append(care_option[1:])
     if len(start)==size and set(start)<=set(eligible) and not any(set(v)==set(start) for _,v in pool):
         pool.append((team_score(start)[0],tuple(start)))
     tested=0
@@ -437,6 +459,13 @@ def formation_plan(s,*,width=5,passes=2):
         anchors=[i for i in team if sales[i]>1 and gain_tags[i]]
         casters={i for i in team if names[i]=="霍尔海雅"}
         terrain=Terrain(s,board,{i:units[i] for i in team},active)
+        # 只用当前面板和已观测招募次数。未来叠层不写回现有面板或生命。
+        care_gain=max((2*rank[i]*min(HIRES["风絮"],s.get("hires") or 0)
+                       for i in ids&wind_ids if "聚合" in active),default=0)
+        care_targets=fronts|set(primary)|terrain.weak|terrain.regen
+        # 有首领模型时已逐格估算承伤与回复。地形模型也单独评价危险格，避免重复加分。
+        care_weight=0 if leader or (terrain.hazards and not care_gain) else .55 if spare else 1
+        care_weight*=1 if care_pressure else .65
         factor=agility_bonus(active,layers)
         def make(poses,i):
             return dict(units[i],pos=list(poses[i][0]),facing=poses[i][1])
@@ -445,6 +474,7 @@ def formation_plan(s,*,width=5,passes=2):
         survival=Survival(leader,board,{i:units[i] for i in team},active,layers) if leader else None
         peps={}
         paths={g:board.paths[g] for g in load}
+        burns={i:yu.forecast(q,rank[i]==2,active,[],None,q.ctx) for i in team if i in yu_ids}
         alt=[(g,path) for g in load for path in board.variants[g][1:]]
         field=[units[i] for i in team]
         # 只在有佩佩时估算路径上的提前击杀压力，按普攻量级计，非精确战斗。
@@ -512,6 +542,21 @@ def formation_plan(s,*,width=5,passes=2):
             # 首领有实测停留点时优先验证该处。道中只奖励迎敌路径上的有效窗口。
             reached={i for i in priority if area[i] & (stop_area or boss or (
                      contacts_area if i in air_dps else ground_area))}
+            windows={}
+            if not late and board.key=="m12" and chens and load:
+                # 伪双路左侧合流。候选格按两路实际可见的路径比例比较，不能穿过前排或对墙计分。
+                for i in chens:
+                    cover=ground_windows(board,load,at,effective,i,area[i],s.get("stops") or {})
+                    windows[i]=cover
+                    if any(cover.values()):
+                        reached.add(i)
+                    else:
+                        reached.discard(i)
+                    score+=14*sum(w*cover[g] for g,w in load.items())
+                    if len(load)==2:
+                        score+=22*min(cover.values())
+                    if front[m[i]] not in board.walkable:
+                        score-=8
             # 三精准的新增覆盖只计实际有输出窗口的人，蓝毒也必须打得到。
             hits=(precision&reached)|{i for i in precision if i not in priority and area[i]&(boss or contacts_area)}
             if mech and active.get("精准",0)>=2:
@@ -566,6 +611,20 @@ def formation_plan(s,*,width=5,passes=2):
             if flights:
                 cells=set().union(*(area[i] for i in air_dps))
                 score+=sum(w*min(20,len(cells&track)*2) for track,w in flights)
+            burn_count={}
+            if burns:
+                for lane,point in stops.items():
+                    source=cleared[lane][0]
+                    if source not in burns:
+                        continue
+                    info=burns[source]
+                    # 同一前排守两路不重复计同一批灼燃。
+                    burn_count[source]=info["localBursts"]
+                    for ally in ids&blaze_ids:
+                        if point in area[ally] and info["burns"]:
+                            burn_count[ally]=max(burn_count.get(ally,0),info["burns"])
+                if ids&blaze_ids and any(burns[i]["burns"] for i in ids&yu_ids if i in burn_count):
+                    score+=8+min(12,3*max((burn_count.get(i,0) for i in ids&blaze_ids),default=0))
             slow_lanes={}
             if compare_slows:
                 # 触礁作用于地面。只比较迎敌前的可选目标，不能把攻击范围当成常驻减速区。
@@ -586,6 +645,23 @@ def formation_plan(s,*,width=5,passes=2):
                             value+=six_values["伊比利亚"]*(.55 if spare else .25)
                         score+=w*(value+4*sum(sorted((rank[i] for i in covered),reverse=True)[:2]))
             protected=set().union(*(area[i] for i in terrain.regen))
+            care=[]
+            if terrain.regen and (care_weight or explain):
+                # 直接治疗与聚合相互独立。优先照顾接敌位和输出，医疗自身优先由另一来源交叉覆盖。
+                bonus=0.
+                for i in team:
+                    p=m[i][0]
+                    if p not in protected or (not explain and i not in care_targets):
+                        continue
+                    hps=sum(rate for j,rate in terrain.passive.items() if p in area[j])
+                    if i in care_targets:
+                        other=hps-(terrain.passive.get(i,0) if p in area[i] else 0)
+                        weight=1.5 if i in fronts or i in primary or i in terrain.weak else 1
+                        bonus+=weight*min(6,other/22)
+                    if explain:
+                        care.append(dict(uid=i,sources=sorted(j for j in terrain.regen if p in area[j]),
+                                         hpPerSecond=round(hps,1),elementPerSecond=round(hps/2,1)))
+                score+=care_weight*min(34,bonus)*(1+min(.3,care_gain/100))
             healed=(set().union(*(area[i] for i in med))-{m[i][0] for i in terrain.banned}) | protected
             shelter=[]
             if active.get("聚合",0)>=3 and (late or explain):
@@ -807,6 +883,8 @@ def formation_plan(s,*,width=5,passes=2):
                     if name in EVENT:
                         event,inc,cap=EVENT[name]
                         count=triggers(name,q.ctx)
+                        if i in burn_count and (i in yu_ids or "bursts" not in q.ctx):
+                            count=burn_count[i]
                         if name=="伺夜" and not (s.get("events") or {}).get("siracusaKills"):
                             if not any(area[i]&board.lanes[g] for g in load) and not flights:
                                 count=0
@@ -822,9 +900,12 @@ def formation_plan(s,*,width=5,passes=2):
             if explain:
                 terrain_report=terrain.evaluate(at,area,True)
                 return dict(score=round(score,2),unblocked=gaps,unhealed=sorted(unhealed),
+                            chenLanes=windows,
                             contacts=cleared,sharedGuard=shared,backlineFirst=exposed,routeRisks=sorted(route_risks),
                             archers=archers,alchemy=alchemy,slowLanes=slow_lanes,casters=caster_rows,redeploy=redeploy,
                             pepe=pepper,visionLayers=future,visionGold=funds,
+                            regeneration=care,windCareLayers=care_gain,
+                            yuBursts=burn_count,
                             survival=survival.score(m,area,True,at) if survival else None,
                             miss=sorted(miss),noAgility=sorted(aura_miss),warfarin=links,active=active,
                             copies=copies,copyLayers=[dict(uid=i,target=j,gain=copied_effects[i,j]) for i,j,_ in copies],
@@ -858,6 +939,9 @@ def formation_plan(s,*,width=5,passes=2):
             seed=guard_seed(board,load,poses,fronts,pinned,legal,effective)
             if seed and quality(seed)>quality(poses):
                 poses=seed
+            if chens and not late and board.key=="m12" and len(load)==2:
+                seeds=confluence_seeds(board,load,poses,chens,fronts,pinned,legal,effective)
+                poses=max([poses,*seeds],key=quality)
             if terrain.hazards and not late:
                 safe={i:[p for p in legal[i] if i in pinned or p not in terrain.hazards] for i in team}
                 seed=guard_seed(board,load,poses,fronts,pinned,safe,effective)
@@ -991,6 +1075,15 @@ def formation_plan(s,*,width=5,passes=2):
             if not changed:
                 break
         result=quality(poses,True)
+        if survival and survival.aggro and survival.aggro.code=="boss_7" and med:
+            targets=result["survival"]["aggro"].get("half",[])
+            if set(targets).intersection(result["survival"]["noHealing"]):
+                top=result["score"]
+                for option in covered_pairs(poses,targets,med,pinned,legal,boxes):
+                    value=quality(option)
+                    if value>top+1e-6:
+                        poses,top=option,value
+                result=quality(poses,True)
         target=[make(poses,i) for i in team]
         steps=shortest(board,roster,target,limit)
         choices.append((result["score"]-.5*len(steps),result,target,steps))

@@ -11,7 +11,7 @@ from stronghold.strategy.finishers import (ALIASES as FINISHER_ALIASES, CHEN, CO
 
 # 每项依次是主要盟约、主要成员、可协助成型的其他牌。
 LINES = {
-    "炎灵巧": (("炎","灵巧"), ("风絮","仇白",CHEN), ("黍","截云","老鲤","华法琳","夕")),
+    "炎灵巧": (("炎","灵巧"), ("风絮","仇白",CHEN), ("黍","截云","老鲤","华法琳","夕","余")),
     "叙拉古迅捷": (("叙拉古","迅捷"), ("拉普兰德","忍冬","荒芜拉普兰德","伺夜"), ("安洁莉娜","W","铃兰","斥罪","焰尾")),
     "四合院": (("精准","奥术","灵巧"), ("华法琳","霍尔海雅","阿米娅（医疗）","空弦"),
              ("佩佩","Mon3tr","薇薇安娜","帕拉斯","凛御银灰","奥尔佳")),
@@ -291,6 +291,8 @@ def select(s,pool=None):
         seek=[n for n in main_live if n not in owned and n in live]
         details={}
         if line=="炎灵巧":
+            if "余" in live and "余" not in owned and ("炎" in active or wind_open):
+                seek.append("余")
             if CHEN not in available:
                 label="炎"
             elif label!="炎":

@@ -7,6 +7,31 @@ from stronghold.core.terrain import blast_zone, field_report, warnings
 from stronghold.strategy.lineup_value import copy_target
 
 
+def ground_windows(board,lanes,at,blocks,uid,area,stops):
+    """逐条等长地面路线验射程。怪物在前排前一格停下，不能预支被挡后的路程。"""
+    covered={}
+    for gate in lanes:
+        paths=board.variants[gate]
+        if gate in stops:
+            # 观测接敌点优先于估算，其他岔路不虚构额外目标。
+            covered[gate]=int(tuple(stops[gate]) in area)
+            continue
+        hits=0
+        for path in paths:
+            for cell in path[1:-1]:
+                occupant=at.get(cell)
+                if occupant in blocks and occupant!=uid:
+                    break
+                # 自己阻挡的敌人也可攻击。别人挡住时只算走到阻挡位之前的格子。
+                if cell in area:
+                    hits+=1
+                    break
+                if occupant==uid and uid in blocks:
+                    break
+        covered[gate]=hits/len(paths)
+    return covered
+
+
 def support_stops(board,lanes,at,support,can_block,damage,area):
     """按第一名实际会阻挡的友方检查，区分高台和可通行的地面格。"""
     stalls=[]
@@ -105,3 +130,33 @@ def guard_seed(board,lanes,poses,fronts,pinned,legal,can_block):
         if len(locked)==len(poses):
             return {k:(x,poses[k][1]) for k,x in locked.items()}
     return None
+
+
+def confluence_seeds(board,lanes,poses,chens,fronts,pinned,legal,blocks):
+    """联合尝试火陈挡一路并朝向另一路的接敌点。先挪一人会卡在两路都被远端拦住的布局。"""
+    if board.key!="m12" or len(lanes)!=2:
+        return
+    for i in chens:
+        if i not in fronts:
+            continue
+        for gate,other in (("下","上"),("上","下")):
+            route=board.paths[other]
+            for point in board.paths[gate][1:-1]:
+                if point not in legal[i]:
+                    continue
+                x,y=point
+                for d,(dx,dy) in DIRECTIONS.items():
+                    if i in pinned and poses[i]!=(point,d):
+                        continue
+                    contact=x+dx,y+dy
+                    if contact not in route[1:-2]:
+                        continue
+                    block=route[route.index(contact)+1]
+                    for j in sorted(fronts-{i}):
+                        if block not in legal[j] or (j in pinned and poses[j][0]!=block):
+                            continue
+                        trial={**poses,i:(point,d),j:(block,poses[j][1])}
+                        # 仅使用指定的两个前排生成候选，其余人同样不能挡在接敌点之前。
+                        seed=guard_seed(board,lanes,trial,{i,j},pinned|{i,j},legal,blocks)
+                        if seed:
+                            yield seed

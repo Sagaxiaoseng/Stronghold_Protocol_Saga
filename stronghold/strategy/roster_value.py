@@ -1,8 +1,9 @@
 """把本局主线、上场名额和同名实体的下一次有效叠层带入购买决策。"""
-from stronghold.core.board import DIRECTIONS, reach
+from stronghold.core.board import DIRECTIONS, reach, shop
 from stronghold.strategy.operator_traits import BONDS, DATA, affiliations, member_bonds, trait_sale, deployment_count
 from stronghold.strategy.stack_plan import legal
-from stronghold.strategy.finishers import main_plan, CHEN, BLAZE
+from stronghold.strategy.finishers import main_plan, CHEN, BLAZE, FIRE_LINES
+from stronghold.strategy import yu
 
 
 ROLE_LOSS={"减少前排","失去唯一治疗","失去唯一对空","撤下叠层核心华法琳"}
@@ -276,7 +277,100 @@ def lineup_profile(q,n,row):
     profile=dict(intent=intent,why=why,main=sorted(main),secondary=sorted(side),
                  seek=seek,ownedCopies=copies,usable=usable,filler=filler,covered=covered)
     purchase_role(q,n,row,profile,requested)
+    if n==yu.YU:
+        yu.priority(q,row,profile)
+    if middle and not requested and not q.danger and not row.get("excluded") and not row.get("defer"):
+        discount_off_route_stacking(q,n,row,profile)
+    triple_value(q,n,row,profile,requested)
     return profile
+
+
+def discount_off_route_stacking(q,n,row,profile):
+    """炎队只折价与主输出无关的叠层和联动，不改变面板、实算产量和持有价值。"""
+    line=main_plan(q.routes).get("name")
+    if line not in FIRE_LINES or row["strong"] or {"补前排","缺治疗","补对空"}.intersection(row["reasons"]):
+        return
+    # 双空弦实际对向时用这套站位的收益，不能同时假定空弦还对着另一位灵巧干员。
+    fit=row.get("stackFit")
+    layers=row["layers"]
+    gain=fit["gain"] if fit and not fit["waiting"] else layers["gain"]
+    live={b for source in (gain,layers["acquire"],layers.get("capExtra",{}))
+          for b,v in source.items() if v>0}
+    keep={"炎","灵巧"}|q.primary_goals
+    if (keep.intersection(affiliations(n)) or
+            (keep|{"远见","投资人","奇迹"}) & (live|set(row["newTiers"]))):
+        return
+    if not live.intersection({"精准","奥术"}) and n not in ("空弦","霍尔海雅","薇薇安娜"):
+        return
+    # 仅折去叠层和联动分的四成。薇薇安娜首张还可能拿到五本抬上限的加分。
+    source=row["stack"]*q.weights[1]/100+row["linkDelta"]
+    if layers.get("capExtra") and not profile["ownedCopies"]:
+        source+=min(18,row["bonus"])
+    combat=row["combat"]*q.weights[0]/100
+    cut=round(min(22,.4*source,max(0,row["buyScore"]-combat)),1)
+    if cut<=0:
+        return
+    why=f"{line}主线，精准和奥术叠层对当前输出帮助有限，购买分下调{cut:g}"
+    row["buyScore"]=round(row["buyScore"]-cut,1)
+    if fit:
+        fit["value"]=min(fit["value"],row["buyScore"])
+    profile.update(offRouteStack=cut,intent=max(0,round(profile["intent"]-cut,1)),why=why,routePriority=False)
+    row["reasons"].append(why)
+
+
+def triple_score(tier,missing,cost,available):
+    """单次随机三选一的启发式分数。只扣尚未支付的成本和不能立即兑现的风险。"""
+    score={6:70,5:55,4:48}.get(tier,40)
+    score-=10*max(0,cost-3)+12*(missing-1)
+    if available<cost:
+        score-=20
+    elif available-cost<3:
+        score-=12
+    return max(0,score)
+
+
+def triple_value(q,n,row,profile,requested):
+    """只给已确认的普通卡抵扣成本。金卡、商店现货和未兑现的电话都不抵扣。"""
+    owned=q.plain[n]
+    required=DATA[n].get("upgradeCopies") or 3
+    if not 0<owned<required:
+        return
+    from stronghold.strategy.miracle import fee
+    price=DATA[n].get("price")
+    if price is None:
+        custom=(q.s.get("custom") or {}).get(n,6)
+        price=shop.RULES["customPool"]["price"][str(custom)]
+    rule=shop.RULES["refresh"]["eliteReward"]
+    level=q.s["level"]
+    tier=min(rule["maxTier"],level+rule["extraTier"])
+    missing=required-owned
+    cost=missing*fee(n,price,q.layers.get("远见",0))
+    available=getattr(q,"tripleCash",max(0,q.s.get("coins",0)-(q.s.get("upgradeReserve") or 0)))
+    score=triple_score(tier,missing,cost,available)
+    triple=dict(owned=owned,missing=missing,cost=cost,rewardTier=tier,score=score,rewardOnly=False)
+    profile["triple"]=triple
+    if (requested or q.s["round"]<5 or level<3
+            or row.get("excluded") or row.get("defer") or row.get("checkFit")
+            or profile["routePriority"] or row.get("stackFit")):
+        return
+    # 面板分高但需挤掉现有主力的整备区工具人，不能仅靠精锐面板绕过三连成本。
+    combat_use=(row["combat"]>=80 and profile["usable"] and
+                (q.danger or not row["replace"] or any(u["name"]==n for u in q.field)))
+    # 只处置无独立增益的过渡牌。主力升金、有效叠层和明确岗位缺口仍按实战收益评估。
+    if not profile["rewardOnly"] and (
+            profile["role"] not in ("羁绊补位","过渡") or profile["seek"]
+            or row["transfer"] or row.get("gearOnHire") or row["layers"]["acquire"] or row["layers"]["support"]
+            or combat_use or set(row["newTiers"])-{"绝技"}
+            or set(row["reasons"])&{"补前排","补对空","缺治疗"}):
+        return
+    triple["rewardOnly"]=True
+    reason=f"已有{owned}张普通{n}，还差{missing}张共{cost}金，主要收益为{tier}阶随机三选一"
+    # 能当场兑现且不挤占下一张主力的预算时，才把高阶奖励放回一般候选。
+    consider=missing==1 and score>=60 and not row["breaks"] and not ROLE_LOSS.intersection(row["reasons"])
+    profile.update(rewardOnly=missing==1,filler=not consider,intent=score,why=reason)
+    for key in ("buyScore","plainBuyScore"):
+        row[key]=score if consider else min(row[key],score)
+    row["reasons"].append(reason)
 
 
 def field_archer(q):

@@ -13,6 +13,7 @@ from stronghold.core.board import RULES
 from stronghold.core.planner import personal_difficulty
 from stronghold.paths import LOCAL, LOCAL_HISTORY
 from stronghold.demo import decide
+from stronghold.market.coin_budget import amounts,budget
 from stronghold.market.economy import evaluate
 from stronghold.market.market_plan import compact
 from stronghold.strategy.ratings import counts, activated
@@ -52,6 +53,8 @@ def thin(out):
     action={k:nxt[k] for k in ("op","name","slot","cost","target","level","orbs") if k in nxt}
     if nxt.get("yanInvestor"):
         action["why"]=nxt["yanInvestor"]["why"]
+    if (nxt.get("recruit") or {}).get("investor"):
+        action["why"]=nxt["recruit"]["why"]
     if out.get("fundPlan") or (not nxt.get("name") and op not in ("roll","upgrade")):
         action["why"]=nxt["text"][:56]
     if op in ("roll","upgrade"):
@@ -79,6 +82,9 @@ def thin(out):
 
 def small(s,out,issues=(),difficulty=None):
     info=dict(r=s["round"],hp=s["life"],lv=s["level"],gold=s["coins"])
+    wallet=budget(s["coins"],amounts(s),s.get("upgradeReserve",0))
+    if wallet:
+        info["coinBudget"]=wallet
     if difficulty is not None:
         info["actual"]=difficulty
     if s.get("customInferred"):
@@ -240,6 +246,8 @@ def after_roll(prev,obs):
     result.pop("remainingSeconds",None)
     if "remainingSeconds" in obs:
         result["remainingSeconds"]=obs["remainingSeconds"]
+    if "coinSlots" in obs:
+        result["coinSlots"]=obs["coinSlots"]
     return result
 
 class Session:
@@ -317,6 +325,9 @@ class Session:
         for k,alias in (("round","r"),("life","hp"),("actualDifficulty","actual"),("level","lv"),("coins","gold")):
             if obs.get(k) is not None:
                 info[alias]=obs[k]
+        wallet=budget(obs.get("coins"),[obs["coinValue"]] if obs.get("coinValue") else amounts(obs))
+        if wallet:
+            info["coinBudget"]=wallet
         return self.save(dict(reply=info,observation=obs,issues=issues))
 
     def accept(self,obj):

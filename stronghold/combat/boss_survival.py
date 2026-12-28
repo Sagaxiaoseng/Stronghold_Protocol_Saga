@@ -3,6 +3,7 @@ from math import floor
 from stronghold.core.board import panel, role, planner, is_healer
 from stronghold.core.terrain import can_receive, regeneration
 from stronghold.combat.mech_summons import MechSummons
+from stronghold.combat.boss_aggro import Aggro
 from stronghold.strategy.operator_traits import equipment_names, member_bonds
 
 
@@ -20,6 +21,12 @@ def load_boss(s, options):
     skills={v["prefabKey"]:v.get("params",{}) for v in stats.get("skills",[])}
     result=dict(name=stats["name"],atk=stats["atkExact"],magic="MAGIC" in stats["damage"],
                 key=enemy,skills=skills)
+    if planner.BOSS_BY_KEY[enemy] in ("boss_2","boss_9"):
+        spawn={(x,y) for _,_,_,actions in options for key,n,_,_,_,y,x,_ in actions
+               if key==enemy and n and None not in (x,y)}
+        # 铳会移动。实测中心优先，否则仅筛查从出生点开始的首轮冲锋风险。
+        result["chargeStart"]=s.get("bossStop") or s.get("bossCenter") or (
+            next(iter(spawn)) if len(spawn)==1 else None)
     if "acfnc" in enemy:
         adds=p.stats("enemy_9028_acfncb",s["round"],wave)
         drop=p.stats("enemy_9027_acfnca",s["round"],wave)
@@ -98,6 +105,8 @@ class Survival:
         self.coop=active.get("协防干员",0)>=2
         self.rows={i:budget(u,active,boss) for i,u in units.items()}
         self.med={i for i,u in units.items() if is_healer(u)}
+        self.aggro=(Aggro(boss,board,units,self.rows,self.med)
+                    if planner.BOSS_BY_KEY.get(boss.get("key")) in ("boss_7","boss_2","boss_9") else None)
         self.attack=set(units)-self.med-{i for i,u in units.items() if u["name"]=="魔王"}
         self.banned={i for i,u in units.items() if not can_receive(u)}
         self.passive=regeneration(units,active,layers or {})
@@ -150,6 +159,22 @@ class Survival:
                 if care and all(sum((p[k]-m[j][0][k])**2 for k in (0,1))<=splash**2 for j in care):
                     score-=10
             score-=min(21,cost/24)
+        targets=None
+        if self.aggro:
+            penalty,targets=self.aggro.assess(m,healed,explain)
+            score-=penalty
+            if explain:
+                if not targets["targets"]:
+                    flags.append("首领没有已确认的开场可选目标，破隐后重新复核")
+                elif "half" in targets:
+                    flags.append("萨米按嘲讽及部署顺序预估，首个眩晕目标"+targets["targets"][0]+
+                                 "，半血后可能控制"+"、".join(targets["targets"]))
+                    if targets["columnRisk"]:
+                        flags.append("冰凌同列波及 "+"、".join(self.names[i] for i in targets["columnRisk"]))
+                else:
+                    flags.append("铳冲锋按最高防御预估 "+targets["targets"][0]+"，移动或防御改变后复核")
+                    if targets["chargeRisk"]:
+                        flags.append("冲锋路径可能波及 "+"、".join(self.names[i] for i in targets["chargeRisk"]))
         if self.mech:
             penalty,detail=self.mech.evaluate(m,area,healed,at if at is not None else
                                                {pose[0]:i for i,pose in m.items()},explain)
@@ -172,4 +197,5 @@ class Survival:
             flags.append("无外部治疗或聚合回复覆盖 "+"、".join(self.names[i] for i in no_heal))
         return dict(boss=self.boss["name"],coDefense=self.coop,rows=self.rows,
                     summonTargets=sorted(self.targets),weak=weak,blind=exposed,
-                    summons=summons,regeneration=recovery,noHealing=no_heal,flags=flags,score=round(score,1))
+                    summons=summons,regeneration=recovery,noHealing=no_heal,flags=flags,score=round(score,1),
+                    aggro=targets)
