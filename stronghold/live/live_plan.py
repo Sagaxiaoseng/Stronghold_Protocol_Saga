@@ -24,8 +24,7 @@ def infer_active(roster):
 
 def wave_summary(s):
     r = s["round"]
-    game = planner.Planner(s["mode"], types=s.get("types", []), boss=s.get("boss",""),
-                           hidden=s.get("hidden",""), players=s.get("players"))
+    game = planner.from_state(s)
     report = game.forecast(r, s.get("seen",{}), s.get("extras",{}), full=False)
     top = max(report["cases"], key=lambda a: a["p"])
     return {"round":r, "types":report["types"], "cases":len(report["cases"]),
@@ -136,7 +135,8 @@ def integrate(obs, profile=None, budget_ms=0):
                 price = fee(name, base_price, s["layers"].get(V, 0))
         offers.append(dict(slot=card.get("slot",index),name=name,price=price,
                            affordable=price<=s["coins"] if price is not None else None,
-                           owned=sum(u.get("copies",3 if u.get("elite") else 1) for u in roster if u["name"]==name)))
+                           owned=sum(u.get("copies",(OPS[name].get("upgradeCopies") or 3) if u.get("elite") else 1)
+                                     for u in roster if u["name"]==name)))
     result["offers"] = offers
     wallet=budget(s["coins"],amounts(s),s.get("upgradeReserve",0))
     if wallet:

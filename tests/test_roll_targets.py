@@ -83,7 +83,10 @@ class AdaptiveOrders(unittest.TestCase):
         self.assertEqual(decide(p,observe(s))["op"],"roll")
         self.assertEqual(p["table"]["灵知"]["score"],0)
         self.assertNotIn("角峰",p["gaps"]["谢拉格"]["candidates"])
-        self.assertEqual(decide(prepare(s,orders(dynamicTargets=False)),observe(s))["op"],"roll")
+        # 禁止扩展名单且已有圣聆初雪，下一张低于门槛，不能靠名单外商品抬高刷新收益。
+        blocked=decide(prepare(s,orders(dynamicTargets=False)),observe(s))
+        self.assertEqual(blocked["op"],"stop")
+        self.assertLess(blocked["economyCheck"]["roll"]["value"],0)
         few=snapshot("凛御银灰 凛御银灰*")
         self.assertFalse(prepare(few,orders())["gaps"])
         self.assertNotIn("谢拉格",prepare(snapshot("凛御银灰 圣聆初雪 耶拉"),orders())["gaps"])

@@ -166,9 +166,52 @@ def link_points(fire):
     return min(10,fire["burns"]+fire["ammo"]*.5+3*fire["covered"])
 
 
+def reserve_blocker(q):
+    """只把能在缺口接敌的整备区三挡算作替代。两路都空时不靠一人兜底。"""
+    lanes=q.unguarded
+    if isinstance(lanes,(list,tuple,set)) and len(lanes)>1:
+        return
+    if q.board:
+        occupied={tuple(u["pos"]) for u in q.field if u.get("pos")}
+        cells=set()
+        for lane,path in q.board.paths.items():
+            if lanes and isinstance(lanes,(list,tuple,set)) and lane not in lanes:
+                continue
+            for pos in path[1:-1]:
+                if pos in occupied:
+                    break
+                if pos in q.board.walkable:
+                    cells.add(pos)
+    for u in q.bench:
+        if u.get("benchOnly") or u.get("unavailable"):
+            continue
+        name=u["name"]
+        unit=DATA[name]["unit"]
+        if unit["position"]!="近战" or unit["elite" if u.get("elite") else "normal"]["blockCnt"]<3:
+            continue
+        if not q.board or any(legal(q,name,p) for p in cells):
+            return name
+
+
+def repeat_defer(q,row):
+    """只限制另付钱买普通余。首张、当场三连和指定目标由调用方单独处理。"""
+    held="已有金余" if q.held[YU]>q.plain[YU] else "已有余"
+    if not q.shortage["front"] or q.env["air"]>=.9:
+        return held+"，没有额外阻挡需求，留钱找输出和叠层"
+    spare=reserve_blocker(q)
+    if spare:
+        return f"{held}，先调入整备区的{spare}补前排，不卖牌追余"
+    if row["use"]=="整备区" or (row.get("yu") or {}).get("contacts")==():
+        return held+"，第二名余暂时没有有效接敌位"
+    row["checkFit"]=held+"，先核对缺口能否换位解决，再考虑买余补防"
+
+
 def priority(q, row, profile):
     """只提升有合法上场方案的首张，保留现有的同名、合成及保岗位规则。"""
-    if profile["ownedCopies"] or row.get("defer") or row.get("excluded"):
+    if row.get("defer"):
+        profile.update(intent=0,why=row["defer"],seek=False,routePriority=False)
+        return
+    if profile["ownedCopies"] or row.get("excluded"):
         return
     yan="炎" in q.primary_goals
     pair=row.get("yu")

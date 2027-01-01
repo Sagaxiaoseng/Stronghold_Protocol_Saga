@@ -56,7 +56,7 @@ def before_merge(plan,offers,cash,bench):
 
 
 def sale_units(s,sale):
-    """每张场上或整备区实体回收 1 金。可用 uid 精确指定同名的不同实体。"""
+    """逐张解析出售对象。可用 uid 精确指定同名的不同实体。"""
     remaining=list(s["roster"])
     selected=[]
     for ref in sale:

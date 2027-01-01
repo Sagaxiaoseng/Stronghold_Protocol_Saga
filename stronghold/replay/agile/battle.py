@@ -3,6 +3,7 @@ from collections import Counter
 from math import dist, floor
 from stronghold.core.board import planner as pl, role
 from stronghold.combat.estimate import fighter
+from stronghold.combat.gun_shield import PATROL, patrol_cell
 from stronghold.combat.combat_rules import PARAMS, hurt
 from stronghold.strategy.ratings import AREA
 from stronghold.strategy.operator_traits import member_bonds
@@ -10,26 +11,10 @@ import json,random
 from stronghold.paths import NOTES
 AUX=json.loads(NOTES.read_bytes())["enemies"]
 
-# h08_02_s 的原始巡逻节点（列、行），起点取波次原始坐标。
-PATROL={
-    "enemy_9017_achunt_2":[(7,1),(1,1)],
-    "enemy_9018_actrpa":[(7,1),(7,4),(1,1)],
-    "enemy_9019_actrpb":[(7,4),(1,1),(7,1)],
-    "enemy_9020_actrpc":[(1,1),(7,1),(7,4)],
-}
 LINK_RATIO=1.0
 
 def patrol(e,t):
-    pts=PATROL[e["z"]["id"]]
-    length=(t-e["at"])*e["z"]["speed"]
-    start=e["spawn"]
-    i=0
-    while True:
-        end=pts[i%len(pts)]
-        step=dist(start,end)
-        if length<=step:
-            return tuple(round(a+(b-a)*length/step) for a,b in zip(start,end))
-        length-=step;start=end;i+=1
+    return patrol_cell(e["z"]["id"],e["spawn"],(t-e["at"])*e["z"]["speed"])
 
 def fight(s,board,p,groups,limit):
     r=s["round"];layers=s["layers"];active=s["active"]

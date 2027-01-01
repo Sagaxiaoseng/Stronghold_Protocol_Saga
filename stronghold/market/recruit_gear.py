@@ -119,6 +119,45 @@ def _score(desirability,prob,price,cost):
     return round(min(100,30+.18*min(100,desirability)+51*prob+2*(3-price)-3*cost),1)
 
 
+def investor_phone(q,price,*,owned=False,upgraded=False):
+    """一名投资人即可定向补第二名。只评当前抽取，缺钱或高危时只交回复核。"""
+    from stronghold.market.yan_trade import yan_line
+    s=q.s
+    disabled=getattr(q,"noRecruit",())
+    if (PHONE in disabled or not yan_line(q) or not 5<=s["round"]<=12
+            or s["level"]<3 or s.get("life",0)<=3 or s.get("benchFull")
+            or s.get("target") or s.get("targets") or s.get("setupPending")
+            or s.get("remainingSeconds",99)<=6 or (s.get("recruitTargets") is not None
+            and not getattr(q,"autoRecruitGoals",False))):
+        return
+    inv=investment(s)
+    if inv["need"]!=2 or len(inv["names"])!=1 or len(q.bench)+3>RULES["maxDeck"]:
+        return
+    n=inv["names"][0]
+    if not affiliations(n) or affiliations(n)[0]!="投资人":
+        return
+    u=next((u for u in q.roster if u["name"]==n and not u.get("unavailable")),None)
+    if u is None:
+        return
+    pool=_pool(q)
+    if not owned and (PHONE not in pool.gear or len(equipment_names(s.get("inventory")))>=RULES["maxInventory"]):
+        return
+    cards=candidates(pool,n,PHONE)
+    seek=sorted((set(cards)&INVESTORS)-set(inv["names"])-set(disabled))
+    # 不得将禁买的名字剔除分母。只有本机当前池中所有可出名字都可用，才做保底提示。
+    if len(seek)<2 or len(seek)!=len(cards) or any(q.next_copy(t).get("excluded") for t in seek):
+        return
+    info=_odds(pool,n,PHONE,cards,seek,upgraded)
+    price=0 if owned else price
+    cash=s["coins"]-s.get("upgradeReserve",0)
+    score=round(min(96,78+2*(12-s["round"])+min(8,8*cards.get("老鲤",0)/info["pool"])
+                         +4*int(owned)+4*int(upgraded)-4*int(q.danger)),1)
+    info.update(uid=u.get("uid"),directInvestor=True,seekAny=seek,candidates=seek,need=2,
+                purchase=0,total=price,price=price,score=score,affordable=cash>=price,owned=owned)
+    info["why"]=describe(PHONE,info)
+    return info
+
+
 def investor_recommend(q,gear,price,window,*,owned=False,upgraded=False):
     """比较各个首盟约下的招募结果对凑齐三投资人的增量收益。"""
     if not window or gear not in RECRUIT or not q.roster:
@@ -215,6 +254,11 @@ def recommend(q,gear,price,*,owned=False,upgraded=False):
     investor=investor_recommend(q,gear,price,window,owned=owned,upgraded=upgraded)
     if investor:
         choices.append(investor)
+    # 已算完整三投资预算时沿用其资金和刷新限制。
+    if gear==PHONE and not window:
+        direct=investor_phone(q,price,owned=owned,upgraded=upgraded)
+        if direct:
+            choices.append(direct)
     seen=set()
     for u in q.roster:
         n=u["name"]
@@ -257,6 +301,9 @@ def brief_offer(offer):
 
 
 def describe(gear,a):
+    if a.get("directInvestor"):
+        return (f"{gear}给{a['carrier']}，当前卡池必得不同名投资人（{'、'.join(a['seekAny'])}），"
+                "至少补至两名，保留携带者，第三名另计")
     chance="必出" if a["certain"] else f"估计{a['chance']:.1%}"
     if gear==HR:
         chance=f"按优先1格至全格估计{a['chance']:.1%}至{a['allSlots']:.1%}，另留{a['purchase']}金买牌"

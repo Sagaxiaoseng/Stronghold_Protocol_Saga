@@ -384,7 +384,10 @@ class Run:
         return tuple(n for n in chase_targets(self.r,self.lv,self.layers[M],self.layers[I],self.members,self.own)
                      if self.own[n]<self.pools.left.get(n,0))
 
-    def gain(self, n, depth=0):
+    def _cheap_pair(self, n, plain):
+        return plain == 2 and fee(n, self.pools.shop.cards[n].price, self.layers[V]) <= 2
+
+    def gain(self, n, depth=0, *, unused_reward=False):
         if not self.own[n]:
             for b in self.members:
                 self.members[b] += int(n in MEMBERS[b])
@@ -419,15 +422,17 @@ class Run:
                 if candidates:
                     self.gain(self.rng.choice(sorted(set(candidates))), depth+1)
             return
-        if not promoted and not units(n, self.represented(n))[1] and depth < 6:
+        plain = units(n, self.represented(n))[1]
+        # 先处理无用奖励，再判断是否溢出，避免为了卖奖励又多清一格。
+        if unused_reward and plain and not self._cheap_pair(n, plain):
+            self.remove(n)
+            return
+        if not promoted and not plain and depth < 6:
             reward = self.pools.draw(self.rng, self.own, min(6,self.lv+1),
                                      reward=True, held=self.offers)
             if reward:
                 chosen = max(reward, key=self.score)
-                useful = self.score(chosen) > 0
-                self.gain(chosen, depth+1)
-                if not useful and self.own[chosen] and units(chosen,self.represented(chosen))[1]:
-                    self.remove(chosen)
+                self.gain(chosen, depth+1, unused_reward=self.score(chosen) <= 0)
         # 精锐不拆卖。过量卡优先卖掉可被替代的一张普通卡。
         if sum(self.own.values()) + self.extra_cloud > RULES["maxDeck"] + RULES["maxBoard"]:
             limit = RULES["maxBoard"] + RULES["maxDeck"]
@@ -436,12 +441,15 @@ class Run:
                 if options:
                     def keep(k):
                         if k in (CLOUD,"可露希尔",EYJA):
-                            return 6
+                            return 7
                         if self.own[k]>1:
-                            return 1
+                            regular = units(k, self.represented(k))[1]
+                            if regular == 1:  # 已有精锐，额外一张普通牌
+                                return 1
+                            return 4 if self._cheap_pair(k, regular) else 3
                         if any(k in MEMBERS[b] and self.members[b]<=THRESHOLD[b] for b in (M,I,V)):
-                            return 5
-                        return 4 if k in self.team else 2
+                            return 6
+                        return 5 if k in self.team else 2
                     self.remove(min(options,key=keep))
 
     def store(self, level):

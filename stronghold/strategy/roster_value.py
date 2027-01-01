@@ -2,7 +2,7 @@
 from stronghold.core.board import DIRECTIONS, reach, shop
 from stronghold.strategy.operator_traits import BONDS, DATA, affiliations, member_bonds, trait_sale, deployment_count
 from stronghold.strategy.stack_plan import legal
-from stronghold.strategy.finishers import main_plan, CHEN, BLAZE, FIRE_LINES
+from stronghold.strategy.finishers import main_plan, CHEN, BLAZE, FIRE_LINES, QIU, qiu_fallback
 from stronghold.strategy import yu
 
 
@@ -279,6 +279,10 @@ def lineup_profile(q,n,row):
     purchase_role(q,n,row,profile,requested)
     if n==yu.YU:
         yu.priority(q,row,profile)
+        # 已经有金余时，两张赠送的白余只差一张便可兑现奖励，不能再算一次首个主力升金。
+        if (row["elite"] and not requested and q.held[n]>q.plain[n]
+                and (not q.shortage["front"] or yu.reserve_blocker(q))):
+            profile.update(rewardOnly=True,routePriority=False)
     if middle and not requested and not q.danger and not row.get("excluded") and not row.get("defer"):
         discount_off_route_stacking(q,n,row,profile)
     triple_value(q,n,row,profile,requested)
@@ -348,6 +352,15 @@ def triple_value(q,n,row,profile,requested):
     available=getattr(q,"tripleCash",max(0,q.s.get("coins",0)-(q.s.get("upgradeReserve") or 0)))
     score=triple_score(tier,missing,cost,available)
     triple=dict(owned=owned,missing=missing,cost=cost,rewardTier=tier,score=score,rewardOnly=False)
+    if (level==4 and missing==1 and not requested and not row.get("excluded") and not row.get("defer")
+            and not row.get("checkFit") and not row["breaks"] and not ROLE_LOSS.intersection(row["reasons"])):
+        from stronghold.market.yan_four import third_bonus
+        bonus=third_bonus(q,n,cost)
+        if bonus:
+            score+=bonus
+            triple.update(score=score,yanBonus=bonus)
+            for key in ("buyScore","plainBuyScore"):
+                row[key]=min(100,row[key]+bonus)
     profile["triple"]=triple
     if (requested or q.s["round"]<5 or level<3
             or row.get("excluded") or row.get("defer") or row.get("checkFit")
@@ -365,6 +378,8 @@ def triple_value(q,n,row,profile,requested):
         return
     triple["rewardOnly"]=True
     reason=f"已有{owned}张普通{n}，还差{missing}张共{cost}金，主要收益为{tier}阶随机三选一"
+    if triple.get("yanBonus"):
+        reason+="，可碰"+"、".join(q.yanRewards["targets"])
     # 能当场兑现且不挤占下一张主力的预算时，才把高阶奖励放回一般候选。
     consider=missing==1 and score>=60 and not row["breaks"] and not ROLE_LOSS.intersection(row["reasons"])
     profile.update(rewardOnly=missing==1,filler=not consider,intent=score,why=reason)
@@ -409,7 +424,7 @@ def purchase_role(q,n,row,profile,requested):
     else:
         role="过渡"
     profile.update(role=role,rewardOnly=False,jointSupport=joint,routePriority=False)
-    if row.get("excluded") or row.get("defer") or r<5 or requested or q.s["level"]<3:
+    if row.get("excluded") or row.get("defer") or r<5 or q.s["level"]<3:
         return
 
     def prioritize(intent,points,why):
@@ -422,6 +437,33 @@ def purchase_role(q,n,row,profile,requested):
         row["buyScore"]=min(row["buyScore"],limit)
         row["reasons"].append(why)
 
+    if (n=="风絮" and not copies and r<=13 and plan.get("name") in FIRE_LINES and
+            ("炎" in q.active or "炎" in row["unlocks"]) and not row.get("checkFit")):
+        profile["role"]="叠层核心"
+        prioritize(99,98 if r<=11 else 89,"先补第一张风絮，部署并点亮炎后再算招募叠层")
+        return
+    if (n==QIU and copies<3 and qiu_fallback(q) and "炎" in q.active
+            and not row.get("checkFit") and (r<14 or not copies or row["elite"])):
+        profile["role"]="备选输出"
+        if not copies or row["elite"]:
+            prioritize(94,95 if row["elite"] else 91,
+                       "未有火陈，仇白承接炎灵巧输出，优先保留首张和首金")
+            return
+    # 买入整备区与立刻替换上场分开。只保护已成型路线的首张终端。
+    if (role=="输出核心" and not copies and (primary or core)
+            and (len(q.field)<q.limit or any(not (u.get("fixed") or u.get("keep")) for u in q.field)) and
+            (set(profile["main"]) & set(q.active) or (core and "伊比利亚" in q.active))):
+        profile["reserveFinisher"]=True
+        prioritize(99,96,"主线首张终端先留整备区，回合结束再评估换位")
+        return
+    if (n in ("风絮","夕") and "炎" in q.primary_goals and 0<copies<3 and r<15 and (row["elite"] or not q.danger)
+            and any(u["name"]==n and not u.get("elite") for u in q.field)):
+        profile["role"]="叠层核心"
+        prioritize(98 if row["elite"] else 82,94 if row["elite"] else 72,
+                   "在场叠炎核心升金，按后续招募收益保留" if row["elite"] else "在场叠炎核心留对，不计重复部署收益")
+        return
+    if requested:
+        return
     if row.get("mechRegen"):
         profile["role"]="首领续航"
         prioritize(97,84,"械前补本家双聚合，确认海沫在回复范围内")
@@ -506,6 +548,15 @@ def purchase_role(q,n,row,profile,requested):
             and ("精准" not in row["breaks"] or q.before["精准"]>=3)
             and not ROLE_LOSS.intersection(row["reasons"])):
         prioritize(96,80,"阿米娅与华法琳共同面向"+row["layers"]["link"])
+        return
+    if (not requested and qiu_fallback(q) and q.held[QIU] and "炎" in q.active
+            and any(u["name"]=="风絮" for u in q.field) and row["newTiers"]
+            and set(row["newTiers"])<={"不屈","协防干员"} and not row["strong"]
+            and not row["elite"] and not (bonds|offensive)&{"炎","灵巧","聚合","投资人"}
+            and not row["layers"]["acquire"] and not row["layers"]["support"]
+            and (not q.front_pressure or q.frontline>=3 and row["replace"] in ("夕","风絮"))
+            and not {"补对空","补前排","缺治疗"}.intersection(row["reasons"])):
+        discount(44,"有仇白与风絮，防线足够时不为次要防御档挤掉周转预算")
         return
     if defense_only and not (set(row["newTiers"])-{"聚合","绝技","协防干员"}):
         discount(48 if row["elite"] else 42,"不为聚合单追精锐，保留输出叠层预算",row["elite"])

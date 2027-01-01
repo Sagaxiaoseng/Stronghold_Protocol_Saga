@@ -2,11 +2,10 @@
 from stronghold.core.board import DIRECTIONS, RULES
 from stronghold.market.market_guards import INVESTORS, investment
 from stronghold.market.investor_value import card_value, group_value, model
-from stronghold.strategy.finishers import CHEN, FIRE_LINES, main_plan
-from stronghold.strategy.operator_traits import ACQUIRE, HIRES, equipment_names
+from stronghold.strategy.finishers import CHEN, FIRE_LINES, main_plan, QIU, qiu_fallback
+from stronghold.strategy.operator_traits import ACQUIRE, equipment_names, suzuran_targets, suzuran_gain
 
 
-QIU="仇白"
 SWIRE="诗怀雅"
 
 
@@ -31,6 +30,8 @@ def on_purchase(name,times):
 
 def turnover(q,name,cost,gain):
     """仇白与诗怀雅的短线收益。净价仅用于比较，不能代替首付。"""
+    if name==QIU and not q.held[QIU] and qiu_fallback(q):
+        return
     times=investment(q.s)["orbs"]
     acquire,tokens=on_purchase(name,times)
     if name==SWIRE:
@@ -56,19 +57,40 @@ def turnover(q,name,cost,gain):
 
 def _links(s):
     """按已部署的位置计算下一次休整的基础值。金铃兰看前两格，金仇白单次翻倍。"""
-    field={tuple(u["pos"]):u for u in s["roster"] if u.get("pos")}
-    for (x,y),u in field.items():
-        if u["name"]!="铃兰" or u.get("facing") not in DIRECTIONS:
-            continue
-        dx,dy=DIRECTIONS[u["facing"]]
-        for step in range(1,3 if u.get("elite") else 2):
-            target=field.get((x+dx*step,y+dy*step))
-            if target and target["name"]==QIU:
-                yield ACQUIRE[QIU]*(2 if target.get("elite") else 1)
+    if s.get("round")==15:
+        return
+    for u in s["roster"]:
+        for target in suzuran_targets(u,s["roster"]):
+            if target["name"]==QIU:
+                # 这里计算基础触发，投资人增量由 investor_window 另算。
+                yield suzuran_gain(target,{},s)["炎"]
 
 
 def suzuran_qiu(s):
     return sum(_links(s))
+
+
+def suzuran_offer(q):
+    """首张铃兰能否在下一次休整触发在场仇白。相邻格只作候选，购买前仍核对换人。"""
+    if (q.s["round"]>=15 or q.held["铃兰"] or q.danger or not yan_line(q)
+            or not {"炎","灵巧"}<=q.active.keys() or q.s.get("remainingSeconds",99)<=4):
+        return
+    targets=[u for u in q.field if u["name"]==QIU and u.get("pos")]
+    if not targets or not q.s.get("map"):
+        return
+    from stronghold.core.board import Board
+    board=Board(q.s["map"],q.s.get("closed",[]),q.s.get("opened",[]))
+    avoid={tuple(p) for p in q.s.get("avoidTiles",())}
+    avoid.update(tuple(u["pos"]) for u in q.field if u.get("pos") and u.get("fixed"))
+    avoid.update(tuple(u["pos"]) for u in q.s.get("reconstructions",[]) if u.get("pos"))
+    for target in sorted(targets,key=lambda u:not u.get("elite")):
+        x,y=target["pos"]
+        if not any((x-dx,y-dy) not in avoid and board.legal({"name":"铃兰"},(x-dx,y-dy))
+                   for dx,dy in DIRECTIONS.values()):
+            continue
+        gain=ACQUIRE[QIU]*(2 if target.get("elite") else 1)
+        return dict(target=target["uid"],gain=gain,
+                    why=f"若能让铃兰正对仇白#{target['uid']}，下次休整炎、灵巧基础各+{gain}，先核对可替换的上场位")
 
 
 def investor_candidates(s,pool):
@@ -105,8 +127,8 @@ def investor_window(q,pool):
     # 留一张主力牌的钱。最后一位投资人与获益牌同店时用其实际价格。
     hires=s.get("hires")
     # 同店先拿最后一名投资人也占一次招募。若这之后连风絮/夕都已封顶，平价周转没有收益。
-    stack_room=type(hires) is int and any(u["name"] in HIRES and hires+need<HIRES[u["name"]]
-                                         for u in q.field)
+    from stronghold.strategy.lineup_value import hire_increment
+    stack_room=type(hires) is int and hires>=0 and bool(hire_increment(q.field,q.active,hires+need))
     window=dict(need=need,names=inv["names"],seek=choices,times=inv["ifActive"],stackRoom=stack_room,
                 nextGain=base*(inv["ifActive"]-1),remainingTriggers=15-s["round"],
                 links=len(links),floor=max(getattr(q,"investorFloor",0),
@@ -121,6 +143,68 @@ def investor_plan(q):
         from stronghold.strategy.miracle import market
         q.investorPlan=investor_window(q,market(dict(q.s,active=q.active)))
     return q.investorPlan
+
+
+def investor_setup(q,pool):
+    """提前留一张只作复核。五本候选不能当作四本商店的命中概率。"""
+    s=q.s
+    r,lv=s["round"],s["level"]
+    if (not 5<=r<=12 or not 3<=lv<=5 or q.danger or not yan_line(q)
+            or s.get("target") or s.get("targets") or s.get("benchFull")
+            or s.get("setupPending") or s.get("remainingSeconds",99)<=6):
+        return
+    inv=investment(s)
+    need=inv["need"]
+    if not need or len(q.bench)+need+1>RULES["maxDeck"]:
+        return
+    missing=INVESTORS-set(inv["names"])-getattr(q,"noRecruit",set())
+    possible={n:c.tier for n in missing if (c:=pool.cards.get(n))
+              and not c.banned and c.remaining and c.tier<=5}
+    if len(possible)<need:
+        return
+    current=sorted(n for n,t in possible.items() if t<=lv)
+    later=len(current)<need
+    if not current or (later and r+5-lv>11):
+        return
+    from stronghold.strategy.lineup_value import wind_progress
+    progress=wind_progress(q)
+    wind=(progress or {}).get("nextGain",{}).get("炎",0)
+    link=suzuran_qiu(s)*(inv["ifActive"]-1)
+    if not (link or (wind and q.held[QIU])):
+        return
+    return dict(need=need,seek=current,later=later,link=link,wind=wind,
+                reserve=4 if lv>=5 and not q.held[CHEN] else 3)
+
+
+def setup_review(ctx,offers,cash,floor):
+    """不预扣未见牌，不透支售卡款。只有合适的余钱或确定的整组收益才提示。"""
+    if not ctx:
+        return
+    choices={}
+    for a in offers:
+        if (a["name"] in ctx["seek"] and a.get("model")!=0 and not a.get("merge")
+                and not a.get("reason") and not a.get("excluded") and a["cost"]<=cash):
+            choices.setdefault(a["name"],a)
+    if not choices:
+        return
+    cards=sorted(choices.values(),key=lambda a:(a["cost"],a["name"]!="老鲤",a["slot"]))
+    group=cards[:ctx["need"]]
+    cost=sum(a["cost"] for a in group)
+    if (len(group)==ctx["need"] and ctx["link"] and cash-cost>=floor):
+        names="、".join(a["name"] for a in group)
+        why=(f"同店补{names}共{cost}金，剩{cash-cost}金。确认开三投资且铃兰仍对着仇白，"
+             f"下次休整炎、灵巧各额外+{ctx['link']}，先比较终端预算")
+    else:
+        # 只为有招募增量的低价散牌留位，保留一张主力和一次刷新的现金。
+        first=cards[0]
+        if (ctx["need"]<2 or not ctx["wind"] or first["cost"]>3
+                or cash-first["cost"]<max(floor,ctx["reserve"]+1)
+                or not (ctx["later"] or ctx["link"])):
+            return
+        tail="第三名要上五本找" if ctx["later"] else "成型后可放大铃兰对仇白的触发"
+        why=(f"可留{first['name']}兼顾风絮招募，购后剩{cash-first['cost']}金，"
+             f"还缺{ctx['need']-1}个不同名投资人，{tail}")
+    return dict(cards[0],op="review",reviewInvestor=True,why=why)
 
 
 def investor_pick(window,offers,cash):

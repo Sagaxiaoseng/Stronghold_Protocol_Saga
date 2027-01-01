@@ -13,6 +13,22 @@ LOCK = 64
 PRIORITY = 70
 
 
+def opening_pairs(s, q, pool):
+    """一、二本首发强卡的可用对子。只计已有一张且池中仍有机会凑三连的情况。"""
+    if (opening(s)!=FUND or s["round"]>4 or s["level"]>2 or s.get("target")
+            or s.get("targets") or s.get("sellPlan")):
+        return set()
+    result=set()
+    for name in OPENING:
+        if q.plain[name]!=1 or name not in pool.cards or pool.cards[name].remaining<2:
+            continue
+        row=q.next_copy(name)
+        if (not row.get("excluded") and not row.get("defer") and not row["breaks"]
+                and row["lineup"]["usable"] and not row["lineup"]["rewardOnly"]):
+            result.add(name)
+    return result
+
+
 def applies(s):
     return (opening(s)==FUND and s.get("round") in (2,3,4) and s.get("level") in (1,2,3)
             and not (s.get("target") or s.get("targets") or s.get("sellPlan")))
@@ -24,7 +40,9 @@ def prepare(s, combat, pool, q, *, weights=None):
         return
     r,lv=s["round"],s["level"]
     merge_only=lv==3 or (r>=3 and lv==2)
-    if merge_only and 2 not in q.plain.values():
+    # 升二保留整店时，不因升级把仍可用的开局对子从候选里删掉。
+    strong=opening_pairs(s,q,pool) if merge_only else set()
+    if merge_only and not strong and 2 not in q.plain.values():
         return
     lanes=combat.get("coverage") or {}
     danger=q.danger or bool(lanes.get("unguarded"))
@@ -37,7 +55,7 @@ def prepare(s, combat, pool, q, *, weights=None):
     for n,c in pool.cards.items():
         if c.tier>2 or not c.remaining or weights.get(n)==0:
             continue
-        if merge_only and q.plain[n]!=2:
+        if merge_only and q.plain[n]!=2 and n not in strong:
             continue
         row=q.next_copy(n)
         if row.get("excluded") or row.get("defer") or row["breaks"]:

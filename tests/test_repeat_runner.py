@@ -46,6 +46,7 @@ def play(frames, *, fit=FIT, weight=100, max_buys=2, reserve=0, score=90,
     with tempfile.TemporaryDirectory() as folder, \
          patch("stronghold.live.roll_runner.time.sleep"), \
          patch("stronghold.live.roll_runner.prepare", plan), \
+         patch("stronghold.market.refresh_choice.before_roll",side_effect=lambda p,s,n,a:a), \
          patch("stronghold.market.roll_policy.prepare", plan):
         clicks=[]
         session=RollSession(Mock(), lambda frame,x,y:clicks.append((x,y)), lambda:True, folder)

@@ -123,5 +123,27 @@ class LocalTurn(unittest.TestCase):
             Vision(Fake(text)).level_shop(im,im,o)
             self.assertEqual(o.get("level"),lv)
 
+    def test_first_upgrade_preview_roman_two_with_unreadable_numeral(self):
+        try:
+            from stronghold.live.live_vision import Vision
+            import numpy as np
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("numpy", "cv2"):
+                raise
+            self.skipTest("没有实机识别依赖")
+        class Reader:
+            def line(self,image):
+                return "确认升级",.98
+        image=np.zeros((720,1152,3),np.uint8)
+        image[600:632,410:450]=235
+        image[605:620,422:429]=10
+        image[605:620,430:436]=10
+        image[659:678,396:464]=[240,90,80]
+        obs={"issues":[]}
+        Vision(Reader()).level_shop(image,image,obs)
+        self.assertEqual((obs["screen"],obs["upgradeTo"],obs["level"],len(obs["store"])),
+                         ("upgradePending",2,1,4))
+        self.assertEqual(len(obs["issues"]),1)
+
 if __name__=="__main__":
     unittest.main()

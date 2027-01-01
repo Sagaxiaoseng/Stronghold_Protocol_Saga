@@ -1,7 +1,8 @@
 """炎队购牌和落位使用同一套余、烛煌的接敌假设，不依赖战绩目录。"""
 import unittest
+from stronghold.combat.estimate import unit_work
 
-from stronghold.market.roll_policy import prepare
+from stronghold.market.roll_policy import freeze_target, prepare
 from stronghold.strategy import yu
 from stronghold.strategy.end_turn import formation_plan
 from stronghold.strategy.operator_traits import estimate
@@ -23,6 +24,19 @@ def mix(air=.267):
 
 
 class YuValue(unittest.TestCase):
+    def test_lappland_cast_time_does_not_change_yu_first_contact(self):
+        path=[(5,2),(4,2),(3,2),(2,2)]
+        lane=frozenset(path[1:-1])
+        enemy=dict(fly=False,block=1,interval=2,aspd=100,speed=1,damage=["PHYSIC"],
+                   atk=300,hp=12000,res=20)
+        enemy["def"]=80
+        front=dict(name="余",pos=(4,2),block=3,med=False,elite=False,box=lane,
+                   arts=False,pierce=1,atk=550,baseAtk=500,rate=.8,skill="",
+                   extra_arts=0,defense=250,hp=3000)
+        lappland=dict(front,name="拉普兰德",pos=(3,2),skill="狼魂",solo=True,rate=1.15)
+        first=unit_work([lappland,front],enemy,lane,path)
+        self.assertEqual(first,unit_work([front,lappland],enemy,lane,path))
+
     def test_shop_compares_real_frontliner_with_trade(self):
         order=dict(round=11,weights={"余":65},low=62,high=96,rolls=3)
         table=prepare(midgame(),order)["table"]
@@ -93,6 +107,50 @@ class YuValue(unittest.TestCase):
         s=state("华法琳 霍尔海雅 空弦",route="四合院",layers={},coins=9)
         score=Ratings(s,SAFE).next_copy("余")["buyScore"]
         self.assertTrue(60<=score<=75,score)
+
+    def test_defended_lanes_skip_paid_pair_but_allow_first_gold(self):
+        s=midgame()
+        s["roster"][5].update(name="余")
+        s["active"]=activated(counts(s["roster"]))
+        row=Ratings(s,mix()).next_copy("余")
+        self.assertIn("没有额外阻挡",row["defer"])
+        self.assertEqual(row["lineup"]["intent"],0)
+        self.assertNotIn("defer",Ratings(dict(s,target="余"),mix()).next_copy("余"))
+        s["roster"].append(dict(name="余",uid=9,pos=None,slot=1))
+        row=Ratings(s,mix()).next_copy("余")
+        self.assertTrue(row["elite"])
+        self.assertNotIn("defer",row)
+        self.assertFalse(row["lineup"]["triple"]["rewardOnly"])
+
+    def test_gold_yu_prefers_existing_blocker_and_never_locks_spare(self):
+        s=midgame()
+        s["roster"][5].update(name="余",elite=True)
+        spare=s["roster"][4]
+        spare.update(pos=None,slot=1)
+        s["active"]=activated(counts(s["roster"]))
+        danger=dict(mix(),flags=["前排承压"],coverage={"unguarded":["上"]})
+        row=Ratings(s,danger).next_copy("余")
+        self.assertIn("机械师",row["defer"])
+        order=dict(round=11,weights={"余":100},lockTargets=["余"],rolls=1,low=60,high=85)
+        plan=prepare(s,order)
+        self.assertEqual(plan["table"]["余"]["score"],0)
+        self.assertIsNone(freeze_target(plan,dict(store=["余"]),1))
+        for key in ("benchOnly","unavailable"):
+            spare[key]=True
+            row=Ratings(s,danger).next_copy("余")
+            self.assertNotIn("defer",row)
+            self.assertIn("换位",row["checkFit"])
+            del spare[key]
+
+    def test_gifted_pair_after_gold_is_valued_as_reward(self):
+        s=midgame()
+        s["roster"][5].update(name="余",elite=True)
+        s["roster"].extend(dict(name="余",uid=8+i,pos=None,slot=i) for i in (1,2))
+        s["active"]=activated(counts(s["roster"]))
+        row=Ratings(s,mix()).next_copy("余")
+        self.assertTrue(row["lineup"]["triple"]["rewardOnly"])
+        self.assertEqual(row["lineup"]["triple"]["cost"],3)
+        self.assertLessEqual(row["buyScore"],70)
 
     def test_initial_delay_and_cap(self):
         self.assertFalse(yu.windows("余",False,20))

@@ -36,6 +36,7 @@ class Board:
             self.grid[tuple(pt)] = "X"
         # 敌人寻路和地面召唤共享通行格。干员能否站上去由 legal 单独判断。
         self.walkable = frozenset(p for p, t in self.grid.items() if t in "._!mgs")
+        self.walls = frozenset(p for p,t in self.grid.items() if t=="=")
         self.paths = M04 if key == "m04" and not closed and not opened else {
             g: self.route(red) for g, red in GATES.items()}
         self.lanes = {g: frozenset(path[1:-1]) for g, path in self.paths.items()}
@@ -115,6 +116,18 @@ def reach(u, xy):
     return _box(role(u)["rangeIds"][int(bool(u.get("elite")))], xy, u.get("facing") or "右")
 
 
+def contact_only(u):
+    """只靠脚下接敌的前排。守护者还可隔墙治疗、复制叠层，不作硬性拦截。"""
+    return (blocker(u) and role(u)["branch"]!="守护者"
+            and reach(u,(0,0)) <= {(0,0)})
+
+
+def wall_warnings(board, units):
+    return [f"{u['name']}{pos}站在围墙上，无法阻挡，普攻只打脚下，请移到敌人路径上"
+            for u in units if u.get("pos") and (pos:=tuple(u["pos"])) in board.walls
+            and contact_only(u)]
+
+
 def coverage(board, units, loads, stops=None):
     """敌人停在前排迎敌侧。手动标出的接敌点优先，方向建议仅基于普攻范围。"""
     hits=contacts(board.paths,{tuple(u["pos"]):i for i,u in enumerate(units)},
@@ -170,6 +183,8 @@ def formation(board, units, loads, limit=RULES["maxBoard"], *, state=None):
         on = {g for g, lane in lanes.items() if pos in lane}
         if blocker(u):
             score = sum((12 if g not in held else 2)*weights[g] for g in on)
+            if pos in board.walls and contact_only(u):
+                score-=60
             # 补齐第二路，比把多个阻挡都堆在交汇点更重要。
             if len(tanks)==1 and len(on)==2 and all(w>0 for w in weights.values()):
                 score += 8  # 双路单前排时优先守交汇处
@@ -198,7 +213,7 @@ def formation(board, units, loads, limit=RULES["maxBoard"], *, state=None):
         if not options:
             raise ValueError("可部署位置不足")
         xy = points[u["uid"]] = max(options, key=value)
-        if blocker(u):
+        if blocker(u) and xy in board.walkable:
             held.update(g for g, lane in lanes.items() if xy in lane)
             guards.add(xy)
         if is_healer(u):

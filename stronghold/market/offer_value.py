@@ -1,7 +1,7 @@
 """装备的可用对象、条件收益和单步购买效用。数值为决策分，不对应伤害或胜率。"""
 from stronghold.core.board import reach, shop
-from stronghold.strategy.finishers import CHEN
-from stronghold.strategy.operator_traits import BONDS, DATA, affiliations, casts, equipment_names, extra_bond
+from stronghold.strategy.finishers import CHEN, QIU, qiu_fallback, BLAZE, SWIFT_TARGET
+from stronghold.strategy.operator_traits import BONDS, CORE, DATA, affiliations, casts, equipment_names, extra_bond
 from stronghold.strategy.ratings import clamp, role
 from stronghold.strategy.pepe import ration_offer, RATION
 from stronghold.strategy.lineup_value import (FINISHER_BOND, transfer, transfer_fit, transfer_layers,
@@ -21,7 +21,7 @@ def trade_value(cycle):
     """买卖只有边际叠层收益。停下复核的优先级不能作为永久战力计入上本比较。"""
     inc=sum(cycle["gain"].values())+sum(cycle["acquire"].values())
     conditional=sum(cycle.get("ifRecruited",{}).values())
-    return round(2.2*inc+conditional+GOLD*(.75*cycle["nextRefund"]-cycle["net"]),2)
+    return round(2.2*inc+conditional+GOLD*(.75*cycle["nextRefund"]-cycle.get("spend",cycle["net"])),2)
 
 
 def kit(u):
@@ -37,6 +37,7 @@ CONSUME = RECRUIT | {"随身身份牌","博士投影"}
 
 ORB = "变形同构体"
 PAID_WEIGHT = .05
+TRANSFER_BONDS = frozenset(CORE) | {"精准","奥术","灵巧","迅捷"}
 MATERIAL = {v["mimicBond"]:n for n,v in shop.GEAR.items() if v.get("mimicBond")}
 
 
@@ -72,6 +73,8 @@ def transfer_purchase(name,q):
         else:
             continue
         for b in wanted:
+            if targets is None and b not in TRANSFER_BONDS:
+                continue
             material=MATERIAL[b]
             if name not in (ORB,material) or b in affiliations(n):
                 continue
@@ -131,6 +134,57 @@ def orb_review(q):
     return None
 
 
+def mimic_target(q,pairs,cost):
+    """花钱补第三张只看已核实的普通对子。不能指定复制对象时不假定命中。"""
+    from stronghold.core.board import RULES
+    if (len(pairs)!=1 or len(equipment_names(q.s.get("inventory")))>=RULES["maxInventory"]
+            or "拟态物质" in equipment_names(q.s.get("inventory"))):
+        return
+    n=pairs[0]
+    if (q.plain[n]!=2 or (DATA[n].get("upgradeCopies") or 3)!=3
+            or n in getattr(q,"noRecruit",set()) or q.s["level"]<shop.GEAR["拟态物质"]["tier"]
+            or q.s["coins"]-cost<(q.s.get("upgradeReserve") or 0)):
+        return
+    row=q.next_copy(n)
+    profile=row["lineup"]
+    if (row.get("excluded") or row.get("defer") or row.get("checkFit") or not row["elite"]
+            or profile["rewardOnly"] or profile["filler"] or not (
+                profile["routePriority"] or profile["role"] in ("输出核心","叠层核心")
+                or row.get("stackFit") or (row["buyScore"]>=80 and any(u["name"]==n for u in q.field)))):
+        return
+    return n
+
+
+def boss_equipment(name, ratings, cost):
+    """核心已经上场才考虑单件成型的输出装。只在最后两轮放开这个例外。"""
+    if ratings.s["round"]<14 or cost==0:
+        return
+    candidates=[]
+    for u in ratings.field:
+        n=u["name"]
+        held=equipment_names(u.get("equipment"))
+        if n not in ("蓝毒",CHEN,"圣聆初雪","艾雅法拉","维什戴尔",BLAZE,QIU) or len(held)>=2 or name in held:
+            continue
+        if n==QIU and not (qiu_fallback(ratings) and "炎" in ratings.active):
+            continue
+        if n==BLAZE and (ratings.layers.get("迅捷",0)<SWIFT_TARGET or "迅捷" not in ratings.active):
+            continue
+        if n=="蓝毒" and (not u.get("elite") or ratings.s.get("layers",{}).get("伊比利亚",0)<80):
+            continue
+        if n!=CHEN and n!="蓝毒" and not u.get("elite"):
+            continue
+        points={"阿戈尔重刃":86,"天马之枪":94,"汲取者之心":93,"伊比利亚骨刺刀":85,
+                "动能加速器":84}.get(name)
+        if n=="蓝毒" and name=="炎国短刀":
+            points=94
+        if points:
+            candidates.append((points,n,u.get("uid"),u.get("pos")))
+    if candidates:
+        points,target,uid,pos=max(candidates,key=lambda v:v[0])
+        return dict(name=name,buyScore=points,focusDelta=0,target=target,targetUid=uid,
+                    targetPos=pos,weight=1.,bossGear=True,reason=f"首领战，{target}有空装备栏，核对持有者和射程")
+
+
 def gear_score(name, ratings, pairs, cost=None):
     """付费候选按目标转职、定向招募或佩佩的初动需求筛选。"""
     if name in RECRUIT:
@@ -150,9 +204,22 @@ def gear_score(name, ratings, pairs, cost=None):
         tempo=ration_offer(ratings)
         if tempo:
             return tempo
+    boss_offer=boss_equipment(name,ratings,cost)
+    if boss_offer:
+        return boss_offer
     raw=standalone(name,ratings,pairs,cost)
     if cost==0:
         return raw
+    if name=="拟态物质":
+        target=mimic_target(ratings,pairs,shop.GEAR[name]["basePrice"] if cost is None else cost)
+        if target:
+            return dict(name=name,buyScore=91,focusDelta=0,weight=1.,target=target,mimic=True,
+                        reason=f"唯一已确认的核心对子{target}，补第三张并核对合成奖励")
+    # 纯生存装不占付费预算，免费奖励仍按实战价值排序。
+    if name in FRONT:
+        why="付费防具不占刷新或终端预算"
+        return dict(name=name,buyScore=0,weight=0.,unweighted=raw["buyScore"],
+                    reason=why,defer=why,focusDelta=0,target=None)
     # 收益字段保留供复盘，但不为低价、尾费、战力告急或旧名单单独开口子。
     reason="无匹配的转职需求，跳过付费装备"
     return dict(name=name,buyScore=clamp(raw["buyScore"]*PAID_WEIGHT),weight=PAID_WEIGHT,

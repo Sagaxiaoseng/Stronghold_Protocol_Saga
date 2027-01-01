@@ -6,7 +6,7 @@ import unicodedata
 from stronghold.live._cv import cv2
 import numpy as np
 
-from stronghold.core.board import OPS, TILES, planner
+from stronghold.core.board import Board, OPS, TILES, planner
 
 
 def crop(im, x, y, x2, y2):
@@ -31,23 +31,84 @@ def numeric(reading, lo=0, hi=999, min_score=.75):
     return None
 
 
-def locate(mx, my, layout):
+def life_value(im, box, reading):
+    """单个 1 与 11 容易被 OCR 混读。只纠正居中的单窄笔画，分离双笔画不能猜。"""
+    value = numeric(reading, 0, 99)
+    if im is None or value not in (1, 11, None):
+        return value
+    raw = unicodedata.normalize("NFKC", reading[0]).strip()
+    if raw not in ("1", "11") or reading[1] < .55:
+        return value
+    digits = crop(im, *box)
+    if not digits.size:
+        return value
+    glyph = cv2.resize(digits, (26, 22), interpolation=cv2.INTER_AREA)
+    mask = glyph.min(axis=2) > 138
+    cols = np.flatnonzero(mask.sum(axis=0) >= 2)
+    if (2 <= len(cols) <= 5 and cols[-1]-cols[0] < 5 and 10 <= cols[0] <= 13
+            and cols[-1] <= 16 and 9 <= mask.any(axis=1).sum() <= 18):
+        return 1
+    if value == 1 and len(cols) and cols[-1]-cols[0] >= 8:
+        return None
+    return value
+
+
+def shop_tab(vision, small, label):
+    """光标盖住“开”时，用首字和收店专属的余位计数交叉确认。"""
+    tab=norm(label)
+    if tab in ("展开","收起"):
+        return tab
+    if ((tab and not tab.startswith("展")) or np.ptp(small[667:689,1050:1070])<90
+            or np.mean(small[335:338,10:275,0]>180)>.75 or vision.decision_overlay(small)):
+        return ""
+    first,conf=vision.text(small,(1050,667,1070,689))
+    if norm(first)!="展" or conf<.95:
+        return ""
+    closed,conf=vision.text(small,(1013,500,1149,529))
+    if conf<.90 or not re.fullmatch(r"剩余可放置角色\D*[0-8]",closed):
+        return ""
+    opened,_=vision.text(small,(1013,441,1149,466))
+    ready,conf=vision.text(small,(1027,78,1130,107))
+    if "可放置" not in opened and norm(ready)=="准备就绪" and conf>=.90:
+        return "展开"
+    return ""
+
+
+def shop_operator_alias(raw, score, other, confidence):
+    """商店省略职业后缀时，仅在双读一致且规则库只有这一形态时补全。"""
+    if (norm(raw)==norm(other)=="阿米娅" and min(score,confidence)>=.90
+            and [n for n in OPS if n.startswith("阿米娅")]==["阿米娅（医疗）"]):
+        return "阿米娅（医疗）"
+
+
+def marker_layout(profile):
+    key=profile.get("map")
+    if key in TILES and (profile.get("opened") or profile.get("closed")):
+        return Board(key,profile.get("closed",()),profile.get("opened",()))
+    return key
+
+
+def locate(mx, my, layout, shifted=False):
     """阶级角标中心 → 站位。高台的模型与角标一同向上偏移。"""
     if abs(my-410)<8:
-        slot = round((mx-135)/76.25)+1
-        if 1 <= slot <= 10 and abs(mx-135-(slot-1)*76.25)<9:
+        offset=mx-135-(38 if shifted else 0)
+        slot = round(offset/76.25)+1
+        if 1 <= slot <= 10 and abs(offset-(slot-1)*76.25)<9:
             return "bench", {"slot":slot}
     options = []
-    grid = TILES.get(layout,"").split()
+    board = layout if isinstance(layout,Board) else None
+    grid = TILES.get(layout,"").split() if board is None else None
     for y in range(1,5):
         for x in range(1,8):
-            block = grid[4-y][x-1] if grid else "."
+            block = board.grid[x,y] if board else (grid[4-y][x-1] if grid else ".")
             if block in "#_X": continue
-            center_x = 575.5 + (x-3.5)*(72.7 - (y-1)*2.85)
-            tag_y = (279,227,178,132)[y-1] - (14 if block=="^" else 0)
-            dx = mx - (center_x - (24-y*.7))
+            tag_x = 553 + (x-(3 if shifted else 3.5))*(70 - (y-1)*2.35)
+            tag_y = (292,234,180,130)[y-1] - (16 if block=="^" else 0)
+            dx = mx - tag_x
             dy = my - tag_y
-            if abs(dx) < 16 and abs(dy) < 19:
+            if not grid and board is None:  # 地图未标定时也允许高台角标。
+                dy = min((dy,dy+16),key=abs)
+            if abs(dx) < 9 and abs(dy) < 9:
                 options.append((dx*dx+dy*dy,x,y))
     if options:
         _,x,y = min(options)
@@ -59,21 +120,33 @@ def markers(small, layout):
     gray = cv2.cvtColor(small,cv2.COLOR_BGR2GRAY)
     found = []
     # 角标深色方底，中心有浅色阶级。遍历不同阈值，兼容浅色和深色地面。
-    for threshold in (71,57,87):
+    for threshold in (71,57,87,48):
         mask = (gray[91:429,113:890]<threshold).astype(np.uint8)
         for x,y,w,h,area in cv2.connectedComponentsWithStats(mask)[2][1:].tolist():
-            if not (16<=w<=22 and 16<=h<=22 and .60<area/(w*h)<.98):
+            if not (16<=w<=22 and 16<=h<=22 and .50<area/(w*h)<.98):
                 continue
             mx,my = round(113+x+w/2), round(91+y+h/2)
-            if any(abs(mx-i)<9 and abs(my-j)<9 for i,j,*_ in found):
+            if threshold==48 and my>=123:
+                continue  # 顶行高台角标与上方 HUD 深色背景相连，仅在该行尝试更暗的方框
+            if any(abs(mx-i)<9 and abs(my-j)<9 for i,j in found):
                 continue
             tile = gray[my-7:my+7,mx-7:mx+7]
-            if tile.mean()>76 or np.count_nonzero(tile[2:-2,3:-3]>92)<5:
+            # III、IV 等亮色字形占比大，只检查字形外沿的底色。
+            border = np.concatenate((tile[:,0],tile[:,-1],tile[0],tile[-1]))
+            if border.mean()>80 or np.count_nonzero(tile[2:-2,3:-3]>92)<8:
                 continue
-            group, item = locate(mx,my,layout)
+            found.append((mx,my))
+    # 首领开店时镜头可能右移半格，战场透视与整备区位移不同。
+    # 用整个画面的角标共同选视角，避免逐个角标混用两套坐标。
+    def project(shifted):
+        result = []
+        for mx,my in found:
+            group, item = locate(mx,my,layout,shifted)
             if group:
-                found.append((mx,my,group,item))
-    return sorted(found)
+                result.append((mx,my,group,item))
+        return result
+    normal,shifted = project(False),project(True)
+    return sorted(shifted if len(shifted)>len(normal) else normal)
 
 
 def cut_sprite(small,mx,my,group):
@@ -181,6 +254,28 @@ class Vision:
     def text(self, im, box):
         return self.reader.line(crop(im,*box))
 
+    def coins(self, frame, small=None):
+        """原生分辨率的金额边框可能被读成 0，导致 1 金被读成 10 金。"""
+        value=numeric(self.text(frame,(1074,553,1108,577)))
+        if value not in (None,1,10) and not 11<=value<=19:
+            return value
+        if small is None:
+            small=normalized(frame)
+        # 去掉金色外框后检查数字宽度。图形证据仅做否决，不单独推断余额。
+        gray=cv2.cvtColor(small[556:573,1074:1103],cv2.COLOR_BGR2GRAY)
+        ink=np.flatnonzero((gray>110).sum(axis=0)>=2)
+        width=int(np.ptp(ink))+1 if len(ink) else 0
+        # 例如窄字 1 靠近外框时也会读作 12。两位数的正常字宽走原分支。
+        if value is not None and 11<=value<=19 and width>6:
+            return value
+        if not (4<=width<=6 or 15<=width<=19):
+            return None
+        a,b=(numeric(self.text(small,box),min_score=.90)
+             for box in ((1074,554,1105,576),(1073,555,1103,575)))
+        if a==b and ((a==1 and 4<=width<=6) or (a==10 and 15<=width<=19)):
+            return a
+        return None
+
     def coin_detail(self, im):
         """收店点开道具后复核。名称、完整效果及资金局部读数必须同时一致。"""
         def label(box):
@@ -194,9 +289,20 @@ class Vision:
 
     def decision_overlay(self, small):
         """悬赏可以暂时收起。两种画面都不能读作普通备战。"""
+        # 有余款时“准备”只会弹窗。先用暗底和红色按钮筛选，正常扫描不增加 OCR。
+        if (small[240:278,400:743].shape==(38,343,3)
+                and np.mean(small[240:278,400:743])<48
+                and np.mean(small[438:480,620:760,2])>100):
+            label,score=self.text(small,(511,288,643,320))
+            if score>=.90 and "确认准备吗" in norm(label):
+                warning,score=self.text(small,(425,319,730,352))
+                if score>=.90 and "剩余资金将在离开休整期时清空" in norm(warning):
+                    return "unspent"
         title=(145,22,280,64)
         for color_box,box,keyword,screen in (
             (title,title,"悬赏决策","bounty"),
+            (title,title,"战术决策","decision"),
+            (title,title,"机密商店","secretShop"),
             ((1030,330,1092,389),(517,578,660,608),"正在决策","decision")
         ):
             x,y,u,v=color_box
@@ -218,6 +324,8 @@ class Vision:
         for box,allowed in (((1027,78,1130,107),("准备就绪",)),((1051,664,1094,692),("展开","收起"))):
             label,confidence=self.text(small,box)
             if confidence<.80 or norm(label) not in allowed:
+                if box[0]==1051 and shop_tab(self,small,label if confidence>=.80 else "")=="展开":
+                    continue
                 raise ValueError("备战画面不稳定，未使用指令")
         if not skill_lit(small):
             raise ValueError("未确认指令可用，未点击。悬赏或动画结束后请重新 scan")
@@ -228,6 +336,30 @@ class Vision:
         if np.mean(small[335:338,10:275,0]>180)<.75:
             raise ValueError("未看到干员详情面板")
         text,score = self.text(frame,(11,214,161,241))
+        # 短名字右侧的立绘会拉低整行置信度。只允许原结果和两个短框完全一致。
+        key=norm(text)
+        if key in ("锏","铜") and score>=.50 and (key=="锏" or key not in OPERATORS):
+            # 全行常把单字「锏」读成「铜」。短框与三个独有盟约都一致才能消歧。
+            short=[self.text(frame,b) for b in ((9,216,36,239),(6,210,43,243),(6,211,45,242))]
+            bonds=("卡西米尔","谢拉格","莱塔尼亚")
+            if (sum(norm(t)=="锏" and c>=.90 for t,c in short)>=2
+                    and [n for n,u in OPS.items() if tuple(u.get("bonds",()))==bonds]==["锏"]):
+                for expected,box in zip(bonds,((152,304,219,327),(214,302,273,327),(268,300,350,328))):
+                    t,c=self.text(frame,box)
+                    if c<.94 or norm(t)!=expected:
+                        break
+                else:
+                    return "锏"
+        if .60<=score<.88 and key in OPERATORS and 2<=len(key)<=3:
+            # 两字姓名右侧约 56px 后就是立绘。先看足宽文字，避免把更长的姓名截成前缀。
+            boxes=(((8,212,60,244),(9,216,56,239)) if len(key)==2
+                   else ((7,213,76,241),(9,212,95,244)))
+            for box in boxes:
+                other,confidence=self.text(frame,box)
+                if confidence<.95 or norm(other)!=key:
+                    break
+            else:
+                return OPERATORS[key]
         if score < .88 or norm(text) not in OPERATORS:
             raise ValueError("详情姓名无法核实，未学习模板")
         return OPERATORS[norm(text)]
@@ -236,7 +368,7 @@ class Vision:
         name = self.detail_name(detail)
         small = normalized(view)
         key = "pos" if group=="board" else "slot"
-        targets = [(x,y) for x,y,where,item in markers(small,self.profile.get("map"))
+        targets = [(x,y) for x,y,where,item in markers(small,marker_layout(self.profile))
                    if group==where and item[key]==at]
         if len(targets)!=1:
             raise ValueError("当前格子未定位到唯一角标")
@@ -261,7 +393,21 @@ class Vision:
                 current = 15
                 life_box = (724,16,749,38)
         return {"actualDifficulty":difficulty,"round":current,
-                "life":numeric(self.text(im,life_box),0,99)}
+                "life":life_value(im,life_box,self.text(im,life_box))}
+
+    def preview_offset(self, im):
+        label,score = self.text(im,(701,62,759,90))
+        if norm(label)=="敌人" and score>=.85:
+            return 0
+        if norm(label)=="领袖" and score>=.94 and self.header(im)["round"] in (14,15):
+            return 0
+        if norm(label)=="悬赏" and score>=.9:
+            # 悬赏另占一栏，敌人标题的高度取决于上方说明行数。
+            for shift in (174,154,134,194,114,94,214,234,254,274):
+                label,score=self.text(im,(701,62+shift,759,90+shift))
+                if norm(label)=="敌人" and score>=.93:
+                    return shift
+        raise ValueError("请提供 W 打开的敌人预览页")
 
     def read_preview(self, im):
         """W 面板列出即将开战的敌人，名称不含数量。"""
@@ -269,13 +415,27 @@ class Vision:
         hdr = self.header(im)
         if not hdr["round"] or not hdr["actualDifficulty"]:
             raise ValueError("预览页缺少回合或难度")
-        label,score = self.text(im,(701,62,759,90))
-        if "敌人" not in label or score < .75:
-            raise ValueError("请提供 W 打开的敌人预览页")
+        shift=self.preview_offset(im)
+        if not shift and hdr["round"] in (14,15):
+            label,score=self.text(im,(701,62,759,90))
+            if norm(label)=="领袖" and score>=.94:
+                # 领袖只读最上面一条。下方整段是技能说明，不能当作普通怪名。
+                choices=[self.text(im,b) for b in ((752,96,1000,122),(748,92,917,125))]
+                names=[ENEMIES.get(norm(t)) for t,c in choices if c>=.90]
+                if len(names)==2 and names[0] and names[0]==names[1]:
+                    try:
+                        code=planner.BOSS_BY_KEY.get(planner.resolve(names[0],hdr["round"]))
+                    except ValueError:
+                        code=None
+                    if code and planner.BOSS[code]["round"]==hdr["round"]:
+                        return dict(hdr,seen=names[:1],unresolved=[])
+                raise ValueError("领袖姓名或所属回合未核实")
         seen = []
         unresolved = []
         for k in range(7):
-            y = 96+k*93
+            y = 96+shift+k*93
+            if y+32>709:
+                break
             # 头像右侧的名称背景为深色。列表下方的地图不能送入文字识别。
             if k>0 and np.median(crop(im,755,y-4,999,y+32))>85:
                 break
@@ -299,6 +459,18 @@ class Vision:
         if cx is None:
             out["issues"].append("未定位升级栏，展开商店并等待动画结束")
             return
+        # 第一次点击只会预览下一等级。按钮变蓝再读文字，避免每次扫店多做 OCR。
+        b,g,r=cv2.split(small[659:678,cx-34:cx+34].astype(np.int16))
+        if np.mean((b-g>20)&(b-r>20))>.55:
+            label,conf=self.text(im,(cx-39,655,cx+39,684))
+            if conf>=.85 and norm(label)=="确认升级":
+                out["screen"]="upgradePending"
+                out["upgradeX"]=cx
+                out["issues"].append("等待确认升级，未核实扣款前不能买牌")
+                # 继续读旧等级和原店。只有专用升级指令允许在预览页确认。
+            elif conf<.85 or norm(label)!="升级":
+                out["issues"].append("升级按钮处于过渡状态，待文字恢复后核对")
+                return
         cols=np.nonzero(np.sum(gray[590:598,cx-26:cx+30]<70,axis=0)>4)[0]
         x=cx
         if 20<=len(cols)<=36 and 28<=cols[-1]-cols[0]<=36:
@@ -307,7 +479,11 @@ class Vision:
         spans=[(m.start(),m.end()) for m in re.finditer("1{3,8}","".join("1" if b else "0" for b in bars))]
         width=spans[-1][1]-spans[0][0] if spans else 0
         level=None
-        if cx==430 and len(spans)==1 and width<=7:
+        pending = out.get("screen") == "upgradePending"
+        if cx==430 and pending and len(spans)==2 and 10<=width<=16 and spans[0][1]<spans[1][0]:
+            # 一本预览显示 II，店面仍有四格。纯 OCR 容易把两根竖线读成空白。
+            level=2
+        elif cx==430 and not pending and len(spans)==1 and width<=7:
             level=1
         elif cx==299 and len(spans) in (2,3) and 5*len(spans)<=width<=8*len(spans):
             level=len(spans)
@@ -321,6 +497,10 @@ class Vision:
                 left,right=spans[0][0],36-spans[-1][1]
                 if (level==4 and left>right+1) or (level==6 and right>left+1):
                     level=None
+        if out.get("screen")=="upgradePending" and level:
+            # 紫色预览卡的罗马数字已经是下一等级，店内槽数仍按旧等级。
+            out["upgradeTo"]=level
+            level-=1
         if not level:
             out["issues"].append("调度等级待核对")
             return
@@ -339,6 +519,11 @@ class Vision:
                 continue
             raw,score = self.text(im,(x,673,x+91,697))
             kind = "equipment" if i<rule["itemCount"] else "operator"
+            # 升二、升四扩容后旧店仍右对齐，最左侧新增一格空位。保留物理槽号，
+            # 不能将已经买掉装备后露出的普通第二格干员误判为装备。
+            if (i==1 and total in (5,6) and store[0]["kind"]=="empty" and score>=.80
+                    and norm(raw) in EQUIPMENT and norm(raw) not in OPERATORS):
+                kind="equipment"
             lookup = EQUIPMENT if kind=="equipment" else OPERATORS
             name = lookup.get(norm(raw)) if score>=.73 else None
             if not name:
@@ -348,6 +533,8 @@ class Vision:
                     name=lookup.get(norm(other))
                     if not name and kind=="operator" and norm(other)=="青积" and score>=.80:
                         name=lookup.get("青枳")
+                    if not name and kind=="operator":
+                        name=shop_operator_alias(raw,score,other,confidence)
                     if name:
                         score=confidence
             item = dict(slot=i+1,kind=kind,name=name,score=score)
@@ -361,9 +548,12 @@ class Vision:
         small = normalized(frame)
         decision=self.decision_overlay(small)
         if decision:
+            reason={"unspent":"离开休整期将清空余款，请复核后处理确认框",
+                    "secretShop":"机密商店待选，选完装备后等待商店稳定"}.get(
+                        decision,"悬赏或决策未结束，结束后重新 scan 核对指令与资金")
             return dict(screen=decision,protocolSkill="blocked",actualDifficulty=None,
                         round=None,life=None,level=None,coins=None,board=None,bench=None,store=None,
-                        issues=["悬赏或决策未结束，结束后重新 scan 核对指令与资金"],previews=[])
+                        issues=[reason],previews=[])
         out = dict(self.header(frame), level=None, coins=None, board=None, bench=None, store=None,
                    issues=[], previews=[])
         if skill_lit(small) and out["round"] and out["actualDifficulty"]:
@@ -375,7 +565,7 @@ class Vision:
             value=self.coin_detail(frame)
             if value:
                 out.update(screen="coinDetail",coinValue=value,
-                           coins=numeric(self.text(frame,(1074,553,1108,577))))
+                           coins=self.coins(frame,small))
                 return out
         if preview is not None:
             if all(preview.get(k)==out[k] for k in ("actualDifficulty","round","life")):
@@ -389,10 +579,10 @@ class Vision:
             # 兑换后仍处于收店画面。仅回读现金，不能当成可自动买牌的商店。
             if np.mean(small[335:338,10:275,0]>180)<=.75:
                 tab,conf=self.text(frame,(1051,664,1094,692))
-                if conf>=.9 and norm(tab)=="展开":
+                if shop_tab(self,small,tab if conf>=.9 else "")=="展开":
                     ready,conf=self.text(frame,(1027,78,1130,107))
                     if conf>=.85 and norm(ready)=="准备就绪":
-                        out.update(screen="shopClosed",coins=numeric(self.text(frame,(1074,553,1108,577))))
+                        out.update(screen="shopClosed",coins=self.coins(frame,small))
                         if out["coins"] is None:
                             out["issues"].append("费用未确认")
                         return out
@@ -412,9 +602,12 @@ class Vision:
             return out
         out["screen"] = "shop"
         out["remaining"] = int(m[1])
-        out["coins"] = numeric(self.text(frame,(1074,553,1108,577)))
+        out["coins"] = self.coins(frame,small)
         if out["coins"] is None:
             out["issues"].append("费用未确认")
+        elif out["coins"] in (1,10):
+            # coins() 对这两个值已检查字宽和两次独立裁区。保留证据供跨帧纠错。
+            out["amountChecked"]=True
         self.level_shop(frame,small,out)
         if out.get("store"):
             out["coinSlots"]=coin_slots(small)
@@ -422,7 +615,7 @@ class Vision:
             out["shopOnly"]=True
             return out
         out["board"],out["bench"] = [],[]
-        for x,y,where,item in markers(small,self.profile.get("map")):
+        for x,y,where,item in markers(small,marker_layout(self.profile)):
             name,score = self.gallery.recognize(cut_sprite(small,x,y,where))
             item.update(name=name,score=score,marker=[x,y])
             if not name:

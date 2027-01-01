@@ -90,7 +90,8 @@ def catalogue(s, pool, q, level, pairs, wallet=None):
         cycle=hire_trade(q,n,price,wallet) if n not in pairs and not (s.get("target") or s.get("targets")) else None
         if cycle and (x.get("defer") or trade_value(cycle)>value(x["buyScore"],price)):
             # 先付全价。回收的 1 金只影响比较价值，不增加可支付的预算。
-            item=rated(n,cycle["score"],price,delta=0,use="买卖复核",why=[cycle["why"]],hireTrade=cycle)
+            item=rated(n,cycle["score"],price,delta=0,use="留牌" if cycle.get("hold") else "买卖复核",
+                       why=[cycle["why"]],hireTrade=cycle)
             item["value"]=trade_value(cycle)
             items.append(item)
             continue
@@ -103,31 +104,73 @@ def catalogue(s, pool, q, level, pairs, wallet=None):
         if c["tier"]>level or shop.gear_capacity(n)<=pool.gear_held[n]:
             continue
         g = gear_score(n,q,pairs,c["basePrice"])
+        if g.get("defer"):
+            continue
         items.append(rated(n,g["buyScore"],c["basePrice"],delta=g["focusDelta"],
                            target=g["target"],why=g["reason"]))
     return sorted(items,key=lambda x:(-x["value"],x["cost"],x["name"]))
 
 
-def comparison(s, combat, pool, q, pairs, routes):
-    """同一回合不计未来回合的上本收益。目标名单用于展示，期望分覆盖所有可购买商品。"""
+def comparison(s, combat, pool, q, pairs, routes, *, refresh=None):
+    """短期刷新价值加三升四解锁核心后的自然店增量，不把未来收入计入当前余额。"""
     free = s.get("free",0)
     out = []
+    natural=None
+    horizon=min(2,14-s["round"]) if s["level"]==3 and 7<=s["round"]<14 else 0
     for route in routes:
         lv, wallet, upgrade = (route[k] for k in ("level","wallet","upgrade"))
         # 钱包已扣升级和预留，不能按原有余额估算升本后的碰牌收益。
         local = q if lv==s["level"] else Ratings(dict(s,level=lv,coins=wallet,upgradeReserve=0),combat)
         items = catalogue(s,pool,local,lv,pairs,wallet)
-        ev = search_value(pool,lv,items,wallet,free)
+        depth = DEPTH
+        if refresh is not None:
+            # 未买的低权重牌仍在抽卡分母中，只移除它们的命中收益。
+            items = [x for x in items if x["name"] not in refresh["skip"]]
+            # 底线只限制继续刷，命中后可以用这笔钱买牌。
+            # 补强金是刷新底线的一部分，命中后可以用。手动指定的预留始终不可动。
+            protected = route["reserve"] - s.get("upgradeReserve",0)
+            wallet += protected
+            floor = max(refresh["floor"], protected)
+            depth = min(depth, refresh["left"], free + max(0,wallet-floor))
+            if lv==s["level"]:
+                depth = min(depth, refresh["streakLeft"])
         can_buy = wallet-(0 if free else shop.PAY)
+        ev = search_value(pool,lv,items,wallet,free,depth) if depth else None
+        lock_value = 0
+        if (refresh and refresh["lock"] and depth==1 and lv==s["level"] and ev is not None):
+            # 最后一刷锁定后还要占用下一轮资金。按半值估算，和可直接买的牌同店取优。
+            with_lock = [dict(x,cost=0,value=x["value"]*.5)
+                         if x["name"] in refresh["lock"] and x["cost"]>can_buy else x for x in items]
+            with_lock.sort(key=lambda x:-x["value"])
+            updated = search_value(pool,lv,with_lock,wallet,free,depth)
+            lock_value = round(updated-ev,2)
+            ev = updated
         good = [x for x in items if x["value"]>0 and x["cost"]<=can_buy]
         units = [x for x in good if x["name"] in pool.cards]
         equips = [x for x in good if x["name"] in shop.GEAR]
         more = [x for x in units if pool.cards[x["name"]].tier>s["level"]]
+        # 三本常因高危持续留本。用同一张卡池、相同购买力，比较未来两次自然店的最佳一张。
+        # 每轮按 0.8 折现，不外推到五、六本，不给只剩一刷且没有余款的赌博局加分。
+        credit=0.
+        if horizon and lv<=4 and not (s.get("target") or s.get("targets")):
+            natural_value=sum(gain*prob for gain,prob in distribution(pool,lv,items,5))
+            if lv==3:
+                natural=natural_value
+            elif (natural is not None and ev is not None and more and more[0]["value"]>=GOLD*6
+                    and can_buy>=more[0]["cost"]+shop.PAY):
+                credit=round(max(0,natural_value-natural)*sum(.8**k for k in range(1,horizon+1)),2)
+                credit=min(credit,GOLD*upgrade)
         focus = sorted((x for x in items if x["name"] in pool.cards and x["delta"]>0),
                        key=lambda x:(-x["delta"],-x["value"]))
         out.append(dict(level=lv,upgrade=upgrade,wallet=wallet,
-                        net=round(ev-GOLD*upgrade,2) if ev is not None else None,
+                        net=round(ev-GOLD*upgrade+credit,2) if ev is not None else None,
                         cards=units[:5],gear=equips[:2],new=more[:3],focus=focus[:3]))
+        if credit:
+            out[-1]["futureShops"]=credit
+        if lock_value:
+            out[-1]["lockValue"]=lock_value
+        if refresh is not None:
+            out[-1]["depth"]=depth
     return out
 
 
@@ -151,7 +194,7 @@ def compact(o):
         ans["bounties"] = [{k:x[k] for k in ("name","risk","goldCap","advice","duel")}
                            for x in o["bounty"]["choices"]]
     ans.update(focus=eco["focus"],next=eco["next"],notes=eco["notes"],offers=[])
-    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","fundPlan","foundation","iberia","windOption","pivot","stackPlan","vision"):
+    for k in ("latePlan","fivePlan","eliteChoices","openingPicks","fundPlan","foundation","iberia","windBudget","windOption","pivot","stackPlan","vision"):
         if k in eco:
             ans[k]=eco[k]
     if eco.get("fiveTiming"):
@@ -191,7 +234,8 @@ def compact(o):
             row["defer"]=x["defer"]
         if x.get("hireTrade"):
             row.update(hireTrade=x["hireTrade"],score=x["hireTrade"]["score"],value=x["value"],
-                       use="买卖复核",why=[x["hireTrade"]["why"]],replace=None)
+                       use="留牌" if x["hireTrade"].get("hold") else "买卖复核",
+                       why=[x["hireTrade"]["why"]],replace=None)
         ans["offers"].append(row)
     if "gearChoices" in eco:
         ans["gearChoices"]=eco["gearChoices"]

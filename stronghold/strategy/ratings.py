@@ -18,6 +18,7 @@ from stronghold.strategy.lineup_value import output_factor, layered_power, orb_r
 from stronghold.market.market_guards import five_window, INVESTORS
 from stronghold.market.lee_income import lee_value
 from stronghold.market.investor_value import score_investor
+from stronghold.market.yan_trade import yan_line
 from stronghold.strategy.operator_traits import member_bonds, HIRES, CAP_SOURCES
 from stronghold.strategy.opening_roster import SKIP
 
@@ -77,7 +78,8 @@ def role(n,elite):
     heal = job=="医疗" and branch!="咒愈师"
     ground = unit["position"]=="近战"
     block = p["blockCnt"] if ground else 0
-    air = ((not ground and not heal and branch not in ("吟游者","炮手","投掷手","攻城手"))
+    # 炮手（陨星、W 等）和攻城手的普攻能对空。投掷手个别技能的对空另算。
+    air = ((not ground and not heal and branch not in ("吟游者","投掷手"))
            or branch in ("领主","哨戒铁卫","战术家","巡空者"))
     arts = job=="术师" or branch in ARTS or (job=="辅助" and not ground) or branch=="咒愈师"
     radius = len(RULES["ranges"][unit["rangeIds"][int(elite)]])
@@ -232,6 +234,9 @@ def activated(raw):
 
 
 def stage(b,k):
+    # 仅用于取舍档位。实际人数、战斗面板、已激活效果仍由 counts/activated 给出。
+    if b=="炎":
+        return int(k>=THRESHOLDS[b][0])
     if b=="独行":
         return int(k==1)
     return sum(k>=v for v in THRESHOLDS[b])
@@ -320,7 +325,7 @@ class Ratings:
                     if b in THRESHOLDS and b not in DECK and b not in ("独行","绝技","调和")}
         for b in sorted(candidates):
             next_at=next((v for v in THRESHOLDS[b] if v>self.before[b]),None)
-            if next_at:
+            if next_at and not (b=="炎" and next_at>=6):
                 ready=reserve_members(self,b,next_at)
                 if ready:
                     self.reserves[b]=ready
@@ -334,9 +339,12 @@ class Ratings:
             healers += heal
             frontline += block>=2
             aerial += air
-        self.shortage = dict(front=bool(combat.get("coverage",{}).get("unguarded")) or
+        self.unguarded = combat.get("coverage",{}).get("unguarded") or ()
+        # 空中血量占绝大多数时，两人留在蓝门仍需一人覆盖前段。和排阵的纯空波要求一致。
+        air_needed = 3 if self.env["air"] >= .75 else 2
+        self.shortage = dict(front=bool(self.unguarded) or
                             frontline<2 and s["round"]<14 or "前排承压" in combat.get("flags",()),
-                            heal=not healers,air=aerial<2)
+                            heal=not healers,air=aerial<air_needed)
         count = max(1,len(self.field))
         # 未知的技能窗口和击杀数只作场景估算，用户给出的局面数据优先。
         r = s["round"]
@@ -389,6 +397,8 @@ class Ratings:
         occupied={tuple(a["pos"]) for a in field if a.get("pos")}
         space=len(field)<self.limit and (not self.board or any(
             p not in occupied and legal_slot(self,n,p) for p in self.board.grid))
+        if space and self.before["炎"]>=5 and self.projected(n,merge,False,others)[0].get("炎",0)>=6:
+            space=False
         if space:
             yield False,None,others,field
         else:
@@ -399,7 +409,10 @@ class Ratings:
                     continue
                 # 换下的干员留在整备区，奇迹、投资人、远见仍计人数。
                 reserve = dict(old,pos=None,deploy=False)
-                yield False,old,[reserve if u is old else u for u in others],[u for u in field if u is not old]
+                rest=[reserve if u is old else u for u in others]
+                if self.before["炎"]>=5 and self.projected(n,merge,False,rest)[0].get("炎",0)>=6:
+                    continue
+                yield False,old,rest,[u for u in field if u is not old]
         if not merge or not any(u in self.field for u in matching) or not space:
             yield True,None,others,field
 
@@ -428,14 +441,16 @@ class Ratings:
                 near += 1
         return active,gain,lost,near
 
-    def neighbors(self,n,field,pos=None,facing=None):
+    def neighbors(self,n,field,pos=None,facing=None,*,elite=False):
         if n not in ADJACENT:
             return field
         if pos and facing:
             dx,dy = DIRECTIONS[facing]
             sign = -1 if n in ("青枳","佩佩") else 1
             x,y = pos
-            return [u for u in field if tuple(u.get("pos") or ())==(x+sign*dx,y+sign*dy)]
+            reach=2 if n=="铃兰" and elite else 1
+            cells=[(x+i*sign*dx,y+i*sign*dy) for i in range(1,reach+1)]
+            return [u for cell in cells for u in field if tuple(u.get("pos") or ())==cell]
         filled = {tuple(u["pos"]) for u in field if u.get("pos")}
         def legal(x,y):
             if pos:
@@ -738,7 +753,7 @@ class Ratings:
                     newothers=[incoming if u is src else dict(u,pos=None,deploy=False) if u is out else u
                                for u in others]
                     active=self.projected(n,False,False,newothers)[0]
-                    if not need.intersection(active):
+                    if active.get("炎",0)>=6 or not need.intersection(active):
                         continue
                     item=self.trial(n,False,False,old,newothers,newfield,swap=(incoming,out),spot=spot)
                     item["swapPlan"]["candidate"]=list(spot)
@@ -751,6 +766,8 @@ class Ratings:
             targets=(targets,)
         if row["elite"] or n==self.s.get("target") or n in targets:
             return
+        if n==yu.YU and self.held[n]:
+            return yu.repeat_defer(self,row)
         # 切实补到其他目标的档位时，不能按纯挂件处理。
         goals=set(self.focus.need)
         # 助力只给已经激活、可叠层的盟约加层。独行等人数图标不能算受益目标。
@@ -770,7 +787,8 @@ class Ratings:
             if n in ("折光","截云") or only_precision:
                 return "未持有空弦，先找核心，暂不为精准买过渡牌"
         if n in ("拜松","哈洛德") and not another:
-            if n=="拜松" and (self.frontline<2 or self.front_pressure):
+            # 拜松的获得层在入手时结算，不需要替换前排，也不能按持有回合重复计分。
+            if n=="拜松" and (self.frontline<2 or self.front_pressure or yan_line(self)):
                 return
             if n=="哈洛德" and not self.healers and self.heal_pressure:
                 return
@@ -829,6 +847,9 @@ class Ratings:
             if n in EQUIPMENT:
                 best["gearOnHire"]=True
             best["lineup"]=lineup_profile(self,n,best)
+            if "炎" in best["unlocks"]:
+                from stronghold.strategy.lineup_value import activate_wind
+                activate_wind(self,n,best)
             if n in INVESTORS:
                 score_investor(self,n,best)
             self.cache[n] = best
@@ -843,7 +864,7 @@ class Ratings:
         if u.get("pos"):
             ctx["rowCount"] = sum(bool(a.get("pos")) and a["pos"][1]==u["pos"][1] for a in self.field)
         teammates = [a for a in self.field if a is not u]
-        teammates = self.neighbors(n,teammates,u.get("pos"),u.get("facing"))
+        teammates = self.neighbors(n,teammates,u.get("pos"),u.get("facing"),elite=u.get("elite"))
         if n=='华法琳':
             teammates=self.warfarin_partners(self.field,teammates,elite,u)
         fire=None

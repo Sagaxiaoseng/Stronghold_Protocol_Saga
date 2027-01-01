@@ -2,6 +2,22 @@
 from functools import lru_cache
 
 
+def space_ok(roster, steps, *, reserved=0):
+    """顺序核对整备槽。原地转向由撤回再部署完成，也要求一个临时空位。"""
+    from stronghold.core.board import RULES
+    free = RULES["maxDeck"] - sum(not u.get("pos") for u in roster) - reserved
+    for step in steps:
+        op = step["op"]
+        if op in ("bench", "turn") and free <= 0:
+            return False
+        free += int(op == "deploy") - int(op == "bench")
+    return True
+
+
+class NoDirectRoute(ValueError):
+    """目标合法，但本方案没有找到能安全执行的调位顺序。"""
+
+
 def shortest(board,roster,target,limit=8):
     """两人可互换，整备区无固定槽位，换位保留朝向，部署时选择方向。"""
     units={u["uid"]:u for u in roster}
@@ -44,7 +60,8 @@ def shortest(board,roster,target,limit=8):
             op=("swap" if src else "replace") if other is not None else ("move" if src else "deploy")
             choices.append((int(other is not None and goal.get(other)==src),nxt,(op,uid,src,dest,other)))
         for src,uid in key:
-            if uid not in goal and src not in wanted:
+            # 少上一人时，待撤干员可能站在目标格，但无法换到来者的高台。允许先撤再挪。
+            if uid not in goal and (src not in wanted or len(now)>len(goal)):
                 nxt=now.copy()
                 del nxt[src]
                 choices.append((0,nxt,("bench",uid,src,None,None)))
@@ -60,7 +77,24 @@ def shortest(board,roster,target,limit=8):
 
     route=solve(frozen(start))
     if route is None:
-        raise ValueError("当前格限制下不能直接调位，需核对临时空位")
+        # 高台上的远程要去近战格，原格却不能让被换下的近战落脚。
+        # 先用一名待上场者原位替下待下场者，再求解。只在原路径无解时
+        # 搜索这一步，不假定有整备空位，不借用空地、固定成员或召唤物。
+        for src,other in start.items():
+            if other in goal or units[other].get("fixed") or units[other].get("keep"):
+                continue
+            for uid in goal:
+                if units[uid].get("pos") or units[uid]["name"]==units[other]["name"]:
+                    continue
+                if goal[uid]==src or not board.legal(units[uid],src):
+                    continue
+                nxt=start.copy()
+                nxt[src]=uid
+                tail=solve(frozen(nxt))
+                if tail is not None and (route is None or tail[0]+1<route[0]):
+                    route=tail[0]+1,(("replace",uid,None,src,other),*tail[1])
+    if route is None:
+        raise NoDirectRoute("当前格限制下不能直接调位，需核对临时空位")
     steps=[]
     deployed=set()
     for op,uid,src,dest,other in route[1]:
@@ -76,4 +110,29 @@ def shortest(board,roster,target,limit=8):
             steps.append(dict(op="turn",uid=uid,name=units[uid]["name"],dest=dest,facing=facing[uid]))
     if len(steps)!=route[0]:
         raise ValueError("调位步数校验失败")
-    return steps
+    return avoid_full_bench(board,roster,steps)
+
+
+def avoid_full_bench(board,roster,steps,*,reserved=0):
+    """满整备区且要等人数换人时，用原位换人再平移，避免先把人拖进不存在的空槽。"""
+    from stronghold.core.board import RULES
+    size=sum(not u.get("pos") for u in roster)+reserved
+    if not any(step["op"]=="bench" for step in steps):
+        return steps
+    units={u["uid"]:u for u in roster}
+    out=[]
+    i=0
+    while i<len(steps):
+        a=steps[i]
+        b=steps[i+1] if i+1<len(steps) else None
+        if (a["op"]=="bench" and size==RULES["maxDeck"] and b and b["op"]=="deploy"
+                and a["name"]!=b["name"] and board.legal(units[b["uid"]],tuple(a["src"]))):
+            out.append(dict(b,op="replace",dest=a["src"],other=a["uid"],otherName=a["name"]))
+            if tuple(a["src"])!=tuple(b["dest"]):
+                out.append(dict(op="move",uid=b["uid"],name=b["name"],src=a["src"],dest=b["dest"]))
+            i+=2
+            continue
+        size+=int(a["op"]=="bench")-int(a["op"]=="deploy")
+        out.append(a)
+        i+=1
+    return out

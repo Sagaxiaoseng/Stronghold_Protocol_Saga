@@ -52,7 +52,7 @@ def reward_offer(card,order,cash):
     if (not t.get("rewardOnly") or card.get("hireTrade") or card.get("opportunity")
             or card["reason"] or card["model"]==0):
         return card
-    score=triple_score(t["rewardTier"],t["missing"],t["cost"],cash)
+    score=triple_score(t["rewardTier"],t["missing"],t["cost"],cash)+t.get("yanBonus",0)
     if t["missing"]!=1 or profile["filler"] or cash-t["cost"]<order.get("floor",3):
         return dict(card,score=0,reason=profile["why"])
     if card["model"] is not None or not order.get("dynamicTargets",True):
@@ -67,6 +67,78 @@ def shop_pair(card,store,low,*,for_lock=False):
             and not card["merge"] and not card["reason"] and card["score"]<low):
         return dict(card,dynamic=low,score=low,basis="同店双空弦")
     return card
+
+
+def combo_value(s,n,profile,total,cash,wind):
+    """只评估已经能在本店凑齐的两笔买入。盟约之币计净价，不抵首付。"""
+    from stronghold.core.board import RULES
+    from stronghold.market.market_guards import investment
+    from stronghold.market.yan_trade import on_purchase
+    from stronghold.strategy.operator_traits import equipment_names
+    t=profile.get("triple",{})
+    if (t.get("owned")!=1 or t.get("missing")!=2 or total>cash or s["round"]>=14
+            or s.get("remainingSeconds",99)<=6 or t.get("rewardOnly") and total>3):
+        return
+    _,tokens=on_purchase(n,investment(s)["orbs"])
+    tokens=min(2*tokens,max(0,RULES["maxInventory"]-len(equipment_names(s.get("inventory")))))
+    wind=wind or {}
+    gain=min(2,wind.get("remaining") or 0)*sum(wind.get("nextGain",{}).values())
+    net=total-tokens
+    key=profile.get("routePriority") or profile.get("seek")
+    if not key and (net>4 or (net>2 and not (gain and profile.get("main")))):
+        return
+    # 已有现货只消除追牌成本。升金有独立用途时才加主线分。
+    points=triple_score(t["rewardTier"],1,net,cash)+min(16,gain)+min(8,4*tokens)+12*bool(key)
+    if profile.get("main") and not t["rewardOnly"]:
+        points+=6
+    if points<60:
+        return
+    why=f"已有一张{n}，同店补两张共{total}金，可碰{t['rewardTier']}阶奖励"
+    if tokens:
+        why+=f"，另有最多{tokens}枚盟约之币待核销"
+    return dict(total=total,net=net,tokens=tokens,tier=t["rewardTier"],score=min(100,points),why=why)
+
+
+def visible_combo(plan,card,store,cash):
+    """仅执行第一笔，第二笔必须按回执重算。"""
+    from stronghold.core.board import RULES
+    o=plan["orders"]
+    n=card["name"]
+    if (store.count(n)<2 or not plan.get("economyState") or not card.get("lineup",{}).get("triple")
+            or card["kind"]!="unit" or card.get("reason") or card.get("excluded")
+            or card.get("reviewOnly") or card.get("opportunity") or card.get("cycleOnly")
+            or not o.get("dynamicTargets",True) or card.get("model")==0
+            or card.get("requested",100)<o.get("low",60) or plan["combat"]["verdict"]=="高危"
+            or plan.get("pendingHire") or plan["bench"]>=RULES["maxDeck"]-1 or plan.get("closing")
+            or 2*card["cost"]>cash-o.get("floor",3)):
+        return card
+    combo=combo_value(plan["economyState"],n,card["lineup"],2*card["cost"],cash,plan.get("hireProgress"))
+    if not combo:
+        return card
+    why=combo["why"]
+    updated=dict(card,visibleCombo=combo,basis=why,score=max(card["score"],combo["score"],o.get("low",60)))
+    for k in ("cycle","retainHire","hireTrade","cycleRefund"):
+        updated.pop(k,None)
+    if card["model"] is None or not o.get("batch") or not o.get("autoMerge") or not o.get("autoEconomy"):
+        updated["reviewOnly"]=why
+    return updated
+
+
+def cheap_triple(plan,card,cash):
+    """本批开始前已持有的低费对子也要看第三张。只复核眼前现货，不为它追加刷新。"""
+    order=plan["orders"]
+    t=card.get("lineup",{}).get("triple",{})
+    if (not card["merge"] or t.get("owned")!=2 or t.get("missing")!=1 or card["cost"]>2
+            or card["reason"] or card.get("reviewOnly") or card.get("excluded")
+            or card["model"] is not None or not order.get("dynamicTargets",True)
+            or plan["round"]>=14 or plan["combat"]["verdict"]=="高危"
+            or cash-card["cost"]<order.get("floor",3)):
+        return card
+    score=triple_score(t["rewardTier"],1,card["cost"],cash)+t.get("yanBonus",0)
+    if score<60 and not (card["lineup"]["main"] and card["dynamic"]>=60):
+        return card
+    why=f"已有两张普通{card['name']}，再花{card['cost']}金三连，核对{t['rewardTier']}阶奖励"
+    return dict(card,score=max(card["score"],order.get("low",60)),reviewOnly=why)
 
 
 def missing_members(q):

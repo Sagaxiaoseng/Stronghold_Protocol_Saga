@@ -14,7 +14,7 @@ from stronghold.strategy.operator_traits import member_bonds, equipment_names
 from stronghold.strategy.lineup_value import (attack_bonus, agility_bonus, agility_sources,
                                              blue_poison_bonus, iberia_dot)
 from stronghold.combat.combat_rules import frenzy, leader, PARAMS
-from stronghold.core.board import (RULES, OPS, Board, role, panel, is_healer, blocker, reach,
+from stronghold.core.board import (RULES, OPS, Board, role, panel, is_healer, blocker, reach, wall_warnings,
                    formation, planner, coverage)
 
 LIMIT = (0,45,45,55,55,55,70,85,85,95,95,115,115,115,150,150)
@@ -147,7 +147,24 @@ def fighter(u, s, board, team):
                 rate=speed/100/v["baseAttackTime"], pierce=.7 if prec and act["精准"]>=3 else 1,
                 defense=(v["def"]+flat.get("def",0))*scale,
                 hp=(v["maxHp"]+flat.get("maxHp",0))*scale*(1+bonus+.6*("独行" in bonds and act.get("独行")==1)),
-                block=blocking(u) if blocker(u) else 0)
+                block=blocking(u) if pos in board.walkable and blocker(u) else 0)
+
+
+def boxer_pressure(enemy, defense):
+    """拳师从接敌首击到解放的最快时间，以及解放前后单次物伤。面板已含回合与地形倍率。"""
+    talent=enemy.get("talent") or {}
+    pierce=talent.get("liberty.def_penetrate",0)
+    hits=talent.get("confinement.times",0)
+    if not pierce or not hits or "PHYSIC" not in enemy.get("damage",()):
+        return
+    initial=planner.attack_interval(dict(enemy,aspd=enemy["aspd"]+talent.get("confinement.attack_speed",0)))
+    if not initial:
+        return
+    base=enemy["atk"]
+    released=base*(1+talent.get("liberty.atk",0))
+    return dict(earliest=(hits-1)*initial,initial=initial,hits=hits,
+                before=max(base*.05,base-defense),
+                after=max(released*.05,released-defense*(1-pierce)))
 
 
 def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
@@ -156,6 +173,7 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
     travel_tiles = len(lane)
     guards = [a for a in team if a["pos"] in lane and a["block"] >= max(1,enemy["block"])]
     interval = planner.attack_interval(enemy)
+    boxer=None
     first = min((path.index(a["pos"]) for a in guards),default=len(path)-1)
     if terrain and not enemy["fly"]:
         if terrain.grass:
@@ -177,15 +195,18 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
         hit = enemy["atk"]
         if "PHYSIC" in enemy["damage"]:
             hit = max(hit*.05, hit-tank["defense"])
+            boxer=boxer_pressure(enemy,tank["defense"])
         hazard=tank.get("hazard")
         if hazard:
             # 接敌时同时吃一炮的风险，医疗量与同区其他受击者共享。
             heal=hazard["sustain"]
             if hazard["shotEstimate"] and hit+hazard["shotEstimate"]>=tank["hp"]:
                 flags.add("炮击与接敌叠加")
+        taken=1.
         if tank["name"]==yu.YU and any(t in enemy["damage"] for t in ("PHYSIC","MAGIC","ARTS")):
-            hit*=1-yu.skill(tank["elite"])[4]
-        incoming=hit/interval+(hazard["terrainDps"] if hazard else 0)
+            taken-=yu.skill(tank["elite"])[4]
+            hit*=taken
+        incoming=hit/(boxer["initial"] if boxer else interval)+(hazard["terrainDps"] if hazard else 0)
         if hit >= tank["hp"] or incoming > heal + tank["hp"]/4:
             flags.add("前排承压")
     else:
@@ -221,8 +242,8 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
         if a["name"]=="拉普兰德" and a["skill"]=="狼魂":
             i=int(a["elite"])
             skill=OPS[a["name"]]["unit"]["skill"]
-            first=(skill["spCost"][i]-(15 if a["solo"] else 0))/a["rate"]
-            uptime=min(skill["duration"][i],max(0,seconds-first))/max(seconds,1)
+            first_cast=(skill["spCost"][i]-(15 if a["solo"] else 0))/a["rate"]
+            uptime=min(skill["duration"][i],max(0,seconds-first_cast))/max(seconds,1)
             arts=(raw+PARAMS["拉普兰德"][i]["atk"]*a["baseAtk"])*max(.05,1-enemy["res"]/100)
             upper=(dps*(1-uptime)+arts*a["rate"]*uptime)*min(1,contact+.25)
         high += max(dps*contact*k1,upper)
@@ -235,6 +256,17 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
             high+=tick*stacks*contact
     if not high:
         flags.add("无有效火力")
+    if boxer:
+        # 用慢端集火耗时检查风险。全程连续接敌是保守情形，不能据此断言本次已解放。
+        duration=min(seconds,enemy["hp"]/max(1,low))
+        tail=duration-boxer["earliest"]
+        if tail>=interval:
+            flags.add("拳师解放穿甲风险")
+            drain=(hazard["terrainDps"] if hazard else 0)-heal
+            before=max(0,hit*boxer["hits"]+drain*boxer["earliest"])
+            after=boxer["after"]*taken
+            if after>=tank["hp"] or before+max(0,after/interval+drain)*tail>=tank["hp"]:
+                flags.add("前排承压")
     # 8 秒出怪簇，加上地面通行时间和阻挡缓冲。每个有效阻挡位暂按 2 秒，上限 8 秒。
     travel = min(12, travel_tiles/max(.5,enemy["speed"]))
     slots = sum(a["block"]//max(1,enemy["block"]) for a in guards)
@@ -479,8 +511,7 @@ def plan(s, *, combat_only=False):
     planner.check_round(r)
     if s["life"] <= 0:
         raise ValueError("本局已结束")
-    p = planner.Planner(s.get("mode","个人20"), types=s.get("types",[]),
-                        boss=s.get("boss",""),hidden=s.get("hidden",""),players=s.get("players"))
+    p = planner.from_state(s)
     board = Board(s["map"], s.get("closed",[]), s.get("opened",[]))
     solo = p.mode == planner.SOLO
     if s.get("limit",LIMIT[r])<=0 or s.get("scale",1.1)<=0 or not 0<=s.get("share",.75)<=1:
@@ -531,6 +562,8 @@ def plan(s, *, combat_only=False):
         out["shop"] = shopping(s,base["verdict"])
     out["positions"] = {f"{u['name']}#{u['uid']}": u["pos"] for u in units}
     contact = coverage(board,units,loads,s.get("stops"))
+    if loads:
+        out["flags"].extend(wall_warnings(board,units))
     if contact:
         out["coverage"] = contact
         for g in contact["unguarded"]:

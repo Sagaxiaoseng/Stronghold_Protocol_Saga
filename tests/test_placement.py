@@ -74,6 +74,12 @@ class InputGuard(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"收店备战"):
                 align_gear_drag(self.pilot,img,drag)
 
+    def test_open_shop_upward_drag_cannot_be_counted_as_a_sale(self):
+        img=np.zeros((720,1152,3),np.uint8)
+        with patch("stronghold.live.placement.read_label",side_effect=["收起","准备就绪"]):
+            with self.assertRaisesRegex(ValueError,"sellplan"):
+                align_gear_drag(self.pilot,img,[845,465,845,276,360])
+
     def test_equip_wrong_slot_never_retries(self):
         self.flow=Verified(self.pilot,Board("m06"))
         self.flow.frame=Mock(return_value=(Mock(),Mock()))

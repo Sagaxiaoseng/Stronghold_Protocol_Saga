@@ -7,6 +7,7 @@ from math import ceil
 
 from stronghold.core.board import OPS, RULES, shop, planner
 from stronghold.market.market_guards import vision_guard, sixth_cost
+from stronghold.strategy.finishers import ALIASES, FIRE_LINES
 from stronghold.strategy.operator_traits import capped, CAP_SOURCES
 from stronghold.strategy.miracle_opening import ALLOWED, FUND, opening, command_info, command_action, fund_opening
 
@@ -98,8 +99,12 @@ def requested(s):
         return False
     if choice != "自动":
         raise ValueError("strategy 需为 自动、奇迹 或 通用")
+    # 已指定炎队时，备战区或本店的一张云迹不能接管防守和上本建议。
+    route=s.get("route")
+    if ALIASES.get(route,route) in FIRE_LINES:
+        return False
     return (M in s["active"] or any(u["name"] == CLOUD for u in s["roster"])
-            or any(offer_name(a) == CLOUD for a in s.get("store") or []))
+            or any(offer_name(a) == CLOUD for a in s.get("store") or [] if a))
 
 
 def enabled(s):

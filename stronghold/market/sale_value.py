@@ -1,6 +1,7 @@
-"""从整队逐张计算变现的损失。分数属于策略估值，每张实体实际返还 1 金。"""
+"""从整队逐张计算变现损失和实际可回收的资金。"""
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, chain
+from stronghold.strategy.operator_traits import sale_refund
 
 from stronghold.core.board import blocker, is_healer, RULES, OPS, shop
 from stronghold.strategy.operator_traits import member_bonds, estimate, own_casts, HIRES, affiliations, BONDS, trait_sale, faces, ACQUIRE
@@ -10,8 +11,9 @@ from stronghold.market.yan_trade import yan_line, investor_candidates, suzuran_q
 from stronghold.strategy.ratings import counts, activated, stage, battle
 from stronghold.strategy.roster_value import IBERIA_CORE, IBERIA_MEDICS, mech_healing
 from stronghold.strategy.bond_goals import tier_weight
-from stronghold.strategy.finishers import main_plan, CHEN, BLAZE
+from stronghold.strategy.finishers import main_plan, CHEN, BLAZE, QIU, qiu_fallback
 from stronghold.strategy.miracle import fee, market
+from stronghold.strategy.reconstruction import bench_count
 from stronghold.market.offer_value import value
 
 
@@ -34,9 +36,18 @@ def protected_growth(q):
     """只要求保住最后一张，重复牌仍能用于筹资。后备组件是换位潜力，不是已生效的加成。"""
     keep={}
     plan=main_plan(q.routes)
+    if qiu_fallback(q) and q.held[QIU] and ("炎" in q.active or q.s.get("route") in ("炎灵巧","炎")):
+        keep[QIU]="没有可用火陈，保留仇白作为终端"
     for n in plan.get("finishers",[])[:1]:
         if any(u["name"]==n and not u.get("benchOnly") and not u.get("unavailable") for u in q.roster):
             keep[n]=plan["name"]+"的主输出，卖出前先复核替代人选"
+    if q.s["round"]>=14 and q.limit>=3:
+        # 保护首领战调入三聚合的选择。金普风絮只算一个名字，留牌不强制上场。
+        healers={u["name"] for u in q.roster if not (u.get("unavailable") or u.get("benchOnly"))
+                 and "聚合" in member_bonds(u)}
+        if len(healers)==3:
+            for n in sorted(healers):
+                keep.setdefault(n,"卖掉将失去三聚合备选阵容，先复核首领生存与输出")
     if q.s["round"]>=15:
         return keep
     if q.held["凛御银灰"] and q.held["华法琳"] and q.held["仇白"]:
@@ -82,20 +93,59 @@ def reserve_investors(q):
     return bool(investor_candidates(state,market(state)))
 
 
-def sale_warning(book,selected,*,buy=None,shortage=None):
+def sale_warning(book,selected,*,buy=None,shortage=None,make_space=False,reserve=0,compare_pair=True):
     left={u["name"] for i,u in enumerate(book["roster"]) if i not in selected and not u.get("benchOnly")}
     for n,why in book.get("protect",{}).items():
         if n not in left:
             return f"暂停出售最后一张{n}，{why}"
+    if QIU in book.get("protect",{}):
+        golden={i for i,u in enumerate(book["roster"]) if u["name"]==QIU and u.get("elite")
+                and not (u.get("unavailable") or u.get("benchOnly"))}
+        if golden and golden<=set(selected):
+            return "保留最后一张金仇白，普通副本不能替代其输出"
     if any(i in selected for i in book.get("supportsQiu",())):
         return "凛御银灰正在面向仇白，保留当前叠层组合"
-    reserve=book.get("yanInvestorReserve")
-    investors=reserve or book.get("yanInvestors")
+    # 拆对只为实际缺口。多选了几张时，若卖散牌就已足够，提醒保留对子。
+    rows=book["rows"]
+    for i in sorted(selected):
+        card=rows[i]
+        if not card.get("lowPairBonus"):
+            continue
+        others=[rows[j] for j in selected if j!=i]
+        needs_cash=shortage is not None and shortage+reserve>sum(a["refund"] for a in others)
+        needs_slot=((make_space or book.get("benchFull")) and not card["field"]
+                    and not any(not a["field"] for a in others))
+        if not (needs_cash or needs_slot):
+            return f"无需拆{card['name']}对子筹钱或腾位，先留着等三连"
+    if (compare_pair and buy and shortage is not None and 0<shortage+reserve<=2
+            and any(rows[i].get("lowPairBonus") for i in selected)):
+        # 人工提供的筹资名单也要和其余整备区散牌整组比较。建议可以包含金卡，自动卖牌仍限白卡。
+        need=shortage+reserve
+        singles=[a for a in rows if not (a["field"] or a["keep"] or a["name"]==buy
+                 or a["lowPairBonus"] or sum(b["name"]==a["name"] for b in rows)>1
+                 or any(book["roster"][a["index"]].get(k) for k in ("equipment","extraBond","primary","unavailable","benchOnly")))]
+        loss=group_loss(book,[rows[i] for i in selected])[0]
+        best=None
+        for size in range(1,min(len(selected),need)+1):
+            for group in combinations(singles,size):
+                refund=sum(a["refund"] for a in group)
+                if refund<need or any(refund-a["refund"]>=need for a in group):
+                    continue
+                ids={a["index"] for a in group}
+                if sale_warning(book,ids,buy=buy,shortage=shortage,reserve=reserve,compare_pair=False):
+                    continue
+                cost,lost=group_loss(book,group)
+                if not lost and cost<loss:
+                    loss,best=cost,group
+        if best:
+            names="、".join(("金" if a["elite"] else "")+a["name"] for a in best)
+            return f"保留低费对子，优先核对{names}，足够筹齐{need}金且损失更低"
+    pending=book.get("yanInvestorReserve")
+    investors=pending or book.get("yanInvestors")
     if not investors or not selected or not selected.intersection(investors):
         return
-    rows=book["rows"]
     names={rows[i]["name"] for i in investors if i not in selected}
-    if reserve:
+    if pending:
         return INVESTOR_RESERVE if len(names)<INVESTOR_MIN-1 else None
     if len(names)>=INVESTOR_MIN:
         return
@@ -117,16 +167,16 @@ def check_sell_plan(s,book):
         sold=sale_units(s,plan)
         buy=intent.get("buy")
         shortage=None
-        if book.get("yanInvestors") and buy in book["yanFunding"]:
+        if buy in OPS:
             # 先按同店实际标价复核。无标价时再考虑自编和远见折扣。
             cost=next((x[k] for x in s.get("store") or [] if isinstance(x,dict) and x.get("name")==buy
                        for k in ("price","cost") if type(x.get(k)) is int),None)
             if cost is None:
-                price=OPS[buy].get("price") or shop.RULES["customPool"]["price"][str(s.get("custom",{}).get(buy,5))]
+                price=OPS[buy].get("price") or shop.RULES["customPool"]["price"][str((s.get("custom") or {}).get(buy,5))]
                 cost=fee(buy,price,book["layers"].get("远见",0))
             shortage=cost-s["coins"]
         return sale_warning(book,{i for i,u in enumerate(s["roster"]) if any(u is a for a in sold)},
-                            buy=buy,shortage=shortage)
+                            buy=buy,shortage=shortage,reserve=s.get("upgradeReserve") or 0)
 
 
 def sale_values(q,weights=None):
@@ -177,11 +227,27 @@ def sale_values(q,weights=None):
                 note(lost["bonus"],f"卖出会少收{lost['income']}金，未来{lost['rounds']}回合折现约{lost['present']:.2f}金")
         if n=="海沫" and q.held["旅骨"] and trait_sale(u)>1 and q.s["round"]<14:
             note(min(36,(trait_sale(u)-1)*3*min(2,q.held["旅骨"])),"旅骨可利用海沫当前售价叠层")
+        pair_bonus=0
         if q.plain[n]>=2 and not elite:
-            reward=q.next_copy(n)["lineup"]["rewardOnly"]
-            note(4 if reward else 18 if q.s["round"]<15 else 6,"仅三连奖励" if reward else "持有对子")
+            profile=q.next_copy(n)["lineup"]
+            reward=profile["rewardOnly"]
+            triple=profile.get("triple",{})
+            if triple.get("missing")==1 and triple["cost"]<=2:
+                price=triple["cost"]
+                bonus=24 if price<=1 else 18
+                if n=="拜松" and yan:
+                    bonus+=6
+                # 只计未来三连的选择权，买入时已拿到的层数不能折算成卖牌损失。
+                pair_bonus=bonus if q.s["round"]<15 else 6
+                note(pair_bonus,f"低费对子，再花{price}金可三连")
+            else:
+                note(4 if reward else 18 if q.s["round"]<15 else 6,"仅三连奖励" if reward else "持有对子")
         if weights.get(n,0)>=60:
             note((weights[n]-50)*.36,"本轮追牌")
+        phone=getattr(q,"investorPhone",None)
+        if phone and phone["carrier"]==n and q.held[n]==1:
+            # 名单禁买同名不代表放弃已持有的唯一电话目标。只加留牌价值，不改变售价。
+            note(30,"唯一投资人，保留给通讯机定向补不同名投资人")
         if u.get("equipment") or u.get("extraBond"):
             note(10 if u.get("extraBond") else 5,"带装备或转职")
         if not field and ((blocker(u) and q.shortage["front"]) or (is_healer(u) and q.shortage["heal"])):
@@ -205,7 +271,7 @@ def sale_values(q,weights=None):
             if any((b in q.active or b in q.focus.need) and (b!="远见" or protect_vision)
                    for b in member_bonds(u)):
                 note(9,"道中成长")
-        last=n in protect and q.held[n]==1
+        last=n in protect and (q.held[n]==1 or n==QIU and elite and q.held[n]-q.plain[n]==1)
         if last:
             note(32,protect[n])
         paired=bool(yan and n=="凛御银灰" and field and
@@ -217,11 +283,11 @@ def sale_values(q,weights=None):
             reasons.append("在场面向仇白，保留灵巧叠层上限")
         if required:
             reasons.append(INVESTOR_RESERVE if reserve else "保留炎队三投资人的获得加成")
-        rows.append(dict(index=i,uid=u.get("uid"),name=n,elite=elite,field=field,refund=1,
-                         use=round(use,1),why=reasons,
+        rows.append(dict(index=i,uid=u.get("uid"),name=n,elite=elite,field=field,refund=sale_refund(u),
+                         use=round(use,1),why=reasons,lowPairBonus=pair_bonus,
                          keep=bool(last or paired or required or u.get("keep") or u.get("fixed"))))
     return dict(rows=rows,roster=q.roster,active=q.active,layers=q.layers,round=q.s["round"],
-                protectVision=protect_vision,
+                protectVision=protect_vision,benchFull=bool(q.s.get("benchFull") or bench_count(q)>=RULES["maxDeck"]),
                 danger=q.danger,protect=protect,yanInvestors=investors,yanInvestorReserve=reserve,supportsQiu=supports,
                 yanFunding=yan_funding(q) if investors and q.s["round"]==15 else [])
 
@@ -233,7 +299,7 @@ def group_loss(book,selected):
     before=book["active"]
     after=activated(counts(remaining))
     lost=sorted(b for b,k in before.items() if stage(b,k)>stage(b,after.get(b,0)))
-    impact=sum(a["use"] for a in selected)
+    impact=base_loss(selected)
     # 重复老鲤单独卖可能不损失收入，全部卖掉时要计一份。替换单张估值避免重复。
     lees={a["index"] for a in selected if a["name"]=="老鲤"}
     if len(lees)>1:
@@ -256,6 +322,19 @@ def group_loss(book,selected):
     return round(impact,1),lost
 
 
+def base_loss(selected):
+    """卖掉同一对中的两张，也只失去一次等三连的机会。"""
+    seen=set()
+    loss=0
+    for a in selected:
+        loss+=a["use"]
+        if a.get("lowPairBonus"):
+            if a["name"] in seen:
+                loss-=a["lowPairBonus"]
+            seen.add(a["name"])
+    return loss
+
+
 def trade(book,item,cash,bench,*,lock=False,reserve=0):
     """只为眼前这张牌补差价或腾一个空位，不动预留资金。净分非正就保留原阵容。"""
     full=bench>=RULES["maxDeck"]
@@ -263,7 +342,7 @@ def trade(book,item,cash,bench,*,lock=False,reserve=0):
     if need<=0:
         return
     rows=[a for a in book["rows"] if not a["keep"] and a["name"]!=item["name"]]
-    if need>len(rows):
+    if need>sum(a.get("refund",1) for a in rows):
         return
     gain=value(item["score"],item["cost"]-need)
     # 可直接锁整店时，变现的收益主要是早一轮上场。不能把锁住的另一张也算成买入收益。
@@ -271,19 +350,27 @@ def trade(book,item,cash,bench,*,lock=False,reserve=0):
         gain*=.5
     gain=round(gain,1)
     best=None
-    for sold in combinations(rows,need):
+    options=(combinations(rows,k) for k in range(1,min(need,len(rows))+1))
+    for sold in chain.from_iterable(options):
+        refund=sum(a.get("refund",1) for a in sold)
+        if refund<need:
+            continue
         if full and all(a["field"] for a in sold):
             continue
-        if sale_warning(book,{a["index"] for a in sold},buy=item["name"],
-                        shortage=item["cost"]-cash-reserve):
+        # 多卖一张既不能增加买牌收益，也不应成为拆掉低评分干员的理由。
+        if len(sold)>1 and any(refund-a.get("refund",1)>=need and
+                (not full or any(b is not a and not b["field"] for b in sold)) for a in sold):
             continue
-        if best and sum(a["use"] for a in sold)>=best["loss"]:
+        if sale_warning(book,{a["index"] for a in sold},buy=item["name"],
+                        shortage=item["cost"]-cash-reserve,make_space=full,reserve=reserve,compare_pair=False):
+            continue
+        if best and base_loss(sold)>=best["loss"]:
             continue
         loss,lost=group_loss(book,sold)
         if ("远见" in lost and book.get("protectVision",True)) or (best and loss>=best["loss"]):
             continue
-        best=dict(sell=[dict(a) for a in sold],buy=item["name"],refund=need,
-                  balance=cash+reserve+need-item["cost"],loss=loss,lost=lost,
+        best=dict(sell=[dict(a) for a in sold],buy=item["name"],refund=refund,
+                  balance=cash+reserve+refund-item["cost"],loss=loss,lost=lost,
                   gain=gain,net=round(gain-loss,1))
     if best:
         best["worth"]=best["net"]>0

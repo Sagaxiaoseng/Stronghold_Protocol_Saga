@@ -14,6 +14,9 @@ def summary(state,order):
     action=decide(p,obs,preview=True)
     report=dict(round=p["round"],mode=p["mode"],coins=p["coins"],risk=p["combat"]["verdict"],
                 shop=[p["table"].get(n,n) for n in names(state.get("store") or [])],next=action)
+    if order.get("batch"):
+        report["adjustments"]=order.get("adjustments",[])
+        report["localWeights"]={n:v["localWeight"] for n,v in p["table"].items() if "localWeight" in v}
     if p["coinAmounts"]:
         report["coinBudget"]=budget(p["coins"],p["coinAmounts"],p["orders"].get("reserve",0))
     if "agilityWarning" in p["combat"]:
@@ -35,9 +38,13 @@ def main():
     cli.add_argument("state",type=Path)
     cli.add_argument("order",type=Path)
     cli.add_argument("--execute",action="store_true",help="通过已有 Maa 会话执行本批次")
+    cli.add_argument("--auto",action="store_true",help="使用与 pilot auto 相同的批次预检和中期策略")
     cli.add_argument("--log",type=Path,default=LOCAL/"分档D牌")
     args=cli.parse_args()
     state,order=[json.loads(p.read_text(encoding="utf-8-sig")) for p in (args.state,args.order)]
+    if args.auto:
+        from stronghold.market.midgame import live_order
+        order=live_order(state,order)
     if args.execute:
         if not personal_difficulty(state.get("actualDifficulty")) or state.get("life",0)<=0:
             cli.error("实机状态需明确填入当前规程等级 actualDifficulty 和生命值")
@@ -51,7 +58,8 @@ def main():
             return session.foreground(game)
         folder=args.log.resolve()
         with MaaReader() as reader:
-            out=RollSession(reader,session.click,foreground,folder).run(state,order)
+            from stronghold.live.roll_runner import purchase_button
+            out=RollSession(reader,session.click,foreground,folder,confirm_purchase=purchase_button).run(state,order)
     else:
         out=summary(state,order)
     print(json.dumps(out,ensure_ascii=False,separators=(",",":")))

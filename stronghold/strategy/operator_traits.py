@@ -1,6 +1,6 @@
 """卫戍特质的数值摘要。用于横向比较，单位是单次获取或一轮有条件的贡献。"""
 from collections import Counter
-from math import floor
+from math import ceil, floor
 
 from stronghold.core.board import planner, DIRECTIONS
 
@@ -85,6 +85,13 @@ def trait_sale(u):
     return value
 
 
+def sale_refund(u):
+    """只按能核实的实体售价筹款，未知海沫进度及未验证的金卡特例保守计 1 金。"""
+    if u["name"]=="温蒂" and not u.get("elite"):
+        return 3
+    return trait_sale(u)
+
+
 def deployment_count(ctx,uid=None):
     """包含首次部署的次数。重复干员按各自的 uid 读数，不预支撤退或复活。"""
     by_uid=ctx.get("deploysByUid") or {}
@@ -121,6 +128,25 @@ def faces(src, pos):
     dx,dy=DIRECTIONS[src["facing"]]
     x,y=src["pos"]
     return (x+dx,y+dy)==tuple(pos)
+
+
+def suzuran_targets(src, field):
+    """按实际落格返回铃兰正前方的单位。精锐多一格，不把第一格的触发翻倍。"""
+    if src.get("name")!="铃兰" or not src.get("pos") or src.get("facing") not in DIRECTIONS:
+        return []
+    x,y=src["pos"]
+    dx,dy=DIRECTIONS[src["facing"]]
+    at={tuple(u["pos"]):u for u in field if u.get("pos")}
+    return [at[p] for step in range(1,3 if src.get("elite") else 2)
+            if (p:=(x+dx*step,y+dy*step)) in at]
+
+
+def suzuran_gain(target, active, ctx):
+    """只重放获得特质。余的灼燃、风絮的休整末及其他阶段都不由铃兰触发。"""
+    n=target["name"]
+    if ctx.get("round")==15 or (n not in ACQUIRE and n!="截云"):
+        return {}
+    return estimate(n,bool(target.get("elite")),active,ctx,[],bench=True,nested=True)["acquire"]
 
 
 def capped(target, base, triggered, sources):
@@ -169,19 +195,22 @@ def amiya_extra(target, factor, uses, warfarin_ranks=(), sources=(), ctx=None):
     return events*factor
 
 
-def casts(n, elite, seconds, bonus_speed=0):
+def casts(n, elite, seconds, bonus_speed=0, *, five_elites=False):
     """首次及后续施放窗口。攻击回复以连续普攻近似，受击回复不推断受击次数。"""
     unit = DATA[n]["unit"]
     sk = unit.get("skill") or {}
     i = int(elite)
+    # 五绝技降低精锐的技力消耗。初始技力与技能持续时间不打折。
+    def cost(sp):
+        return max(1,ceil(sp*7/10)) if elite and five_elites and sp else sp
     cd = sk.get("cd")
     if cd:
-        interval = cd[i]
+        interval = cost(cd[i])
         init = (sk.get("initSp") or (0,0))[i]
     elif sk.get("recovery")=="攻击" and sk.get("spCost"):
         panel = unit["elite" if i else "normal"]
         step = panel["baseAttackTime"]*100/max(1,panel["attackSpeed"]+bonus_speed)
-        interval = sk["spCost"][i]*step
+        interval = cost(sk["spCost"][i])*step
         init = (sk.get("initSp") or (0,0))[i]*step
     else:
         return 0
@@ -193,7 +222,7 @@ def casts(n, elite, seconds, bonus_speed=0):
 def own_casts(u,seconds,active,layers):
     """灵巧成员本身处于光环内。只对攻回技能折算连续普攻的开技次数。"""
     bonus=10+layers.get("灵巧",0) if active.get("灵巧",0)>=2 and "灵巧" in member_bonds(u) else 0
-    return casts(u["name"],bool(u.get("elite")),seconds,bonus)
+    return casts(u["name"],bool(u.get("elite")),seconds,bonus,five_elites=active.get("绝技",0)>=5)
 
 
 def triggers(n, ctx):
@@ -367,20 +396,36 @@ def estimate(n, elite, active, ctx, field, *, bench=False, reference=False, nest
             levels = {b:per*factor for b in member(u)}
             values.append((sum(levels.values()),name,levels))
         best(values)
-    elif n in ("塞雷娅","铃兰") and not nested:
-        kind = "复制休整末" if n=="塞雷娅" else "下轮触发获得"
+    elif n=="铃兰" and not nested:
+        kind="下轮触发获得"
+        # 未确定实际方向的候选不能把不同方位的干员合并为金铃兰的两格。
+        fixed=bool(ctx.get("sourcePos") and ctx.get("sourceFacing") in DIRECTIONS)
+        targets=suzuran_targets(dict(actor,facing=ctx.get("sourceFacing")),field) if fixed else field
+        values=[]
+        for u in targets:
+            levels=suzuran_gain(u,active,ctx)
+            if levels:
+                values.append((sum(levels.values()),u["name"],levels))
+        if fixed and values:
+            link="、".join(name for _,name,_ in values)
+            for _,_,levels in values:
+                gain.update(levels)
+        else:
+            best(values)
+    elif n=="塞雷娅" and not nested:
+        kind = "复制休整末"
         values=[]
         for u in field:
             name = u["name"]
-            if name not in (COPYABLE if n=="塞雷娅" else set(ACQUIRE)|{"截云"}):
+            if name not in COPYABLE:
                 continue
-            if n=="塞雷娅" and name=="隐德来希":
+            if name=="隐德来希":
                 # “自身”改为复制者。只对塞雷娅已激活、可叠层的盟约结算。
                 amount=END[name]*(2 if u.get("elite") else 1)
                 levels={b:amount for b in bonds if b in active and BONDS[b]["canStack"]}
             else:
                 other = estimate(name,u.get("elite",False),active,ctx,[],nested=True)
-                levels = other["gain" if n=="塞雷娅" else "acquire"]
+                levels = other["gain"]
             values.append((sum(levels.values()),name,levels))
         best(values)
     elif n in CAP_SOURCES:

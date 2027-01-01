@@ -32,6 +32,10 @@ class GameClosed(SessionError):
     pass
 
 
+class FrameChanged(SessionError):
+    """仅在工作进程显式证明本次手势尚未发出时返回。绝不表示可以原样重发。"""
+
+
 def _api(dll, name, result, *args):
     call = getattr(C.WinDLL(dll, use_last_error=True), name)
     call.argtypes, call.restype = args, result
@@ -154,6 +158,10 @@ def _request(op, *, expected_session=None, **fields):
         _put(mem,1,dict(fields,op=op,session=sid,id=reqid,issued=time.perf_counter()))
         result = _wait(mem,lambda d:d.get("session")==sid and d.get("id")==reqid,
                        6,"未收到动作回执，请重新截图核对，禁止自动重发")
+        if (op=="input" and fields.get("placementCheck") is True
+                and result.get("refusedBeforeSend") is True and result.get("state")=="ready"
+                and result.get("error") and "times" not in result):
+            raise FrameChanged(result["error"])
         if result.get("error"):
             raise SessionError(result["error"])
         return result
@@ -208,6 +216,15 @@ def swipe(frame, x, y, to_x, to_y, duration=550, *, expected_session=None):
 def _action(frame, action, expected_session=None):
     _validate(action)
     return _request("input",expected_session=expected_session,action=action,reference=_stamp(frame,action))
+
+
+def placement_input(frame, action, *, expected_session):
+    """部署端接收明确的未发送回执。仍逐次核验原会话、前台、时间戳和画面。"""
+    _validate(action)
+    if not expected_session:
+        raise SessionError("部署缺少当前 Maa 会话")
+    return _request("input", expected_session=expected_session, action=action,
+                    reference=_stamp(frame, action), placementCheck=True)
 
 
 def command(name, *, expected_session=None):
@@ -351,6 +368,11 @@ class Session:
                     raise SessionError("动作过期")
                 frame = self.game.capture()
                 if not _matches(_stamp(frame,action),req["reference"]):
+                    # 请求已消费，本次没有进入 send。只让部署端有机会重新观察。
+                    # 不恢复暂停状态，不放松比较阈值。失焦、超时和输入未确认仍照常暂停。
+                    if req.get("placementCheck") is True:
+                        return dict(self.info(), **reply, refusedBeforeSend=True,
+                                    error="部署画面变化，本次手势未发送")
                     raise SessionError("画面变化，已取消本次动作")
                 reply["times"] = self.game.send(action,frame,issued)
                 self.inputs += 1

@@ -2,7 +2,7 @@
 from stronghold.core.board import DIRECTIONS, planner, role, is_healer, reach
 from stronghold.strategy.lineup_value import agility_bonus, agility_sources
 from stronghold.strategy.operator_traits import equipment_names
-from math import isfinite
+from math import isfinite, floor, ceil
 
 
 def _pair(values, label):
@@ -12,14 +12,25 @@ def _pair(values, label):
     return tuple(values)
 
 
+def _center(values):
+    """实测停留点允许半格。部署格、地图落点和判定尺寸仍只取整数。"""
+    if (not isinstance(values,(list,tuple)) or len(values)!=2 or
+            any(type(n) not in (float,int) or not isfinite(n) or n*2!=int(n*2) for n in values)):
+        raise ValueError("首领中心须为两个整数或半格坐标")
+    return tuple(values)
+
+
 def hitbox(center, size):
     """输入坐标为 x,y，尺寸为行数、列数。保留棋盘外的可攻击范围。"""
-    x,y=_pair(center,"首领中心")
+    x,y=_center(center)
     rows,cols=_pair(size,"首领判定范围")
     if any(n<1 or n>15 or n%2==0 for n in (rows,cols)):
         raise ValueError("首领判定框行列须为 1 到 15 的正奇数")
-    return {(x+i,y+j) for i in range(-(cols//2),cols//2+1)
-                      for j in range(-(rows//2),rows//2+1)}
+    # 半格大体型只认相邻两个整数中心都能覆盖的格子，避免把边缘算成稳定命中。
+    def axis(at,n):
+        r=n//2
+        return range(ceil(at)-r,floor(at)+r+1) if r else range(floor(at),ceil(at)+1)
+    return {(i,j) for i in axis(x,cols) for j in axis(y,rows)}
 
 
 # PRTS 各敌人页的「巨型单位」受击区域，4.95 × 2.95 近似为横 5、纵 3 格。
@@ -45,6 +56,12 @@ def giant_box(key,spawn):
 def scope_range(pos,center):
     """命中由攻击范围和受击框相交决定。狙击镜独立比较双方中心，恰好三格不算。"""
     return sum((a-b)**2 for a,b in zip(pos,center))>9
+
+
+def suzuran_covers(pos, area):
+    """狐火渺然扩大范围近似为横纵各三格，按受击框相交估算，不代替普攻判定。"""
+    x,y=pos
+    return any(abs(x-a)<=3 and abs(y-b)<=3 for a,b in area)
 
 def encounter(s,options):
     """只为已知或明确标为巨型的首领推断尺寸，手动中心与尺寸优先。"""
@@ -84,6 +101,14 @@ def agility(s,units,position):
 OUTPUTS={"仇白","赤刃明霄陈","烛煌","新约能天使","维什戴尔","莫菲丝","圣聆初雪","艾雅法拉"}
 
 
+def project_binding(s,spec):
+    """茧按已知判定框核验。保留显式实测停点、开关和其他首领的束缚风险。"""
+    if "bossBindable" in s:
+        return s["bossBindable"] is not False
+    code=s.get("hidden",s.get("boss")) if s["round"]==15 else s.get("boss")
+    return s.get("bossStop") is not None or not spec or code not in ("boss_12","boss_15")
+
+
 def front_tip(pos,direction,area):
     """无实测束缚点时取正前方最远格。相同距离优先直线，避免依赖集合迭代顺序。"""
     dx,dy=DIRECTIONS[direction]
@@ -102,6 +127,12 @@ def coverage_checks(s,units,board,spec=None):
     bards=[i for i,n in enumerate(names) if n=="魔王"]
     flags=[]
     info={"flags":flags}
+    if s["round"]>=14 and spec and "铃兰" in names:
+        area=hitbox(s.get("bossStop") or spec[0],spec[1])
+        info["suzuranMiss"]=[tags[i] for i,n in enumerate(names)
+                             if n=="铃兰" and not suzuran_covers(positions[i],area)]
+        if info["suzuranMiss"]:
+            flags.append("铃兰三技能可能未覆盖首领，按横纵各三格近似")
     if bards and mains:
         missed=[tags[j] for j in mains if not any(positions[j] in boxes[i] for i in bards)]
         info["bardMiss"]=missed
@@ -117,13 +148,13 @@ def coverage_checks(s,units,board,spec=None):
                     pos=min(options,key=lambda p:(sum(abs(a-b) for a,b in zip(p,positions[i])),p))
                     info["bardMove"]=list(pos)
                     flags.append(f"可试魔王移到{pos}，重新截图核对落格和生存")
-    if (s["round"]>=14 and "仇白" in names and "赤刃明霄陈" in names and s.get("bossBindable") is not False):
+    if (s["round"]>=14 and "仇白" in names and "赤刃明霄陈" in names and project_binding(s,spec)):
         size=spec[1] if spec else s.get("bossSize",(3,5) if s.get("largeBoss") else (1,1))
         info["bindMeasured"]=s.get("bossStop") is not None
         # 没有实测点时，只检查仇白的正面最远普攻格，作为潜在风险。
         points=set()
         if s.get("bossStop") is not None:
-            points.add(_pair(s["bossStop"],"首领停留点"))
+            points.add(_center(s["bossStop"]))
         else:
             for i,n in enumerate(names):
                 if n=="仇白" and units[i].get("facing"):

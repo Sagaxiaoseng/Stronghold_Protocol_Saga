@@ -1,4 +1,4 @@
-"""末店保留能实际组成两人灵巧的组合。只计算候选，不操作冻结开关。"""
+"""末店保留可用的灵巧组合或投资人。只计算候选，不操作冻结开关。"""
 from itertools import combinations
 
 from stronghold.strategy.operator_traits import affiliations, member_bonds
@@ -62,3 +62,81 @@ def agility_lock(ctx, store, cash, *, ending=False, disabled=()):
         name = max(buy, key=lambda n:cards[n]["score"])
         why = f"冻结整店，保留{'、'.join(buy)}。共需{cost}金，{'、'.join(members)}上场后可开灵巧"
         return dict(op="freeze", name=name, slot=slots[name], members=members, cost=cost, why=why)
+
+
+def investor_lock_context(q, pool):
+    """留牌可以看未来五本的余池，绝不把未来的投资人当作本轮可买。"""
+    from stronghold.core.board import RULES
+    from stronghold.market.market_guards import INVESTORS, investment
+    from stronghold.market.recruit_gear import PHONE, PAGER, odds
+    from stronghold.market.yan_trade import yan_line
+    from stronghold.strategy.miracle import fee
+    from stronghold.strategy.operator_traits import equipment_names
+
+    s = q.s
+    r, level = s["round"], s["level"]
+    if (q.danger or not 5 <= r <= 12 or level < 3 or s.get("route") == "关闭"
+            or s.get("target") or s.get("targets") or not s.get("autoFreeze", True)
+            or s.get("benchFull") or s.get("remainingSeconds", 99) <= 2):
+        return
+    inv = investment(s)
+    need = inv["need"]
+    if (need not in (1, 2) or len(q.bench) + need + 1 > RULES["maxDeck"]
+            or (need == 2 and r > 9)):
+        return
+    # 第三人能赶上仇白、诗怀雅、奇迹返款或碰六拿球，才牺牲下轮自然商店。
+    yan = yan_line(q) and ("炎" in q.active or q.held["风絮"] or q.held["赤刃明霄陈"])
+    miracle = s.get("strategy") in ("奇迹", "miracle") or "奇迹" in q.primary_goals
+    rewards = q.five and q.five["seek"] and s.get("transferTargets") != {}
+    if not (yan or miracle or rewards):
+        return
+    missing = INVESTORS.difference(inv["names"], getattr(q, "noRecruit", ()))
+    pool_names = sorted(n for n in missing if (c := pool.cards.get(n)) and not c.banned
+                        and c.remaining and c.tier <= max(level, 5))
+    if len(pool_names) < need:
+        return
+    # 三四本能留早期投资人，但还需留够上五、找第三名、兑现收益的时间。
+    needs_five = sum(pool.cards[n].tier <= level for n in pool_names) < need
+    if needs_five and r + 5 - level > 10:
+        return
+    gear = sorted(set(equipment_names(s.get("inventory"))) & {PHONE, PAGER})
+    cards = {}
+    for n in pool_names:
+        c = pool.cards[n]
+        if c.tier > level:
+            continue
+        cost = fee(n, c.price, q.layers.get("远见", 0))
+        if need == 2 and cost > 3 and n != "老鲤":
+            continue
+        # 道具已有且本等级能保证招到同名时，不重复锁店。人事部仍需另付购牌费。
+        alternative = next(((g, carrier) for g in gear for carrier in sorted(q.held)
+                            if (odds(pool, carrier, g, n) or {}).get("certain")), None)
+        cards[n] = dict(cost=cost, alternative=alternative)
+    if cards:
+        return dict(need=need, cards=cards, held=inv["names"], needsFive=needs_five)
+
+
+def investor_lock(ctx, store, cash, *, ending=False, disabled=()):
+    """普通单卡不抢当前仍可买的牌。无保底替代才建议自动冻结。"""
+    if not ctx:
+        return
+    choices = []
+    for slot, n in enumerate(store, 1):
+        card = ctx["cards"].get(n)
+        if not card or n in disabled or (cash >= card["cost"] and not ending):
+            continue
+        choices.append((not card["alternative"], n == "老鲤", -card["cost"], -slot, n))
+    if not choices:
+        return
+    _, _, _, neg_slot, name = max(choices)
+    card = ctx["cards"][name]
+    gain = "可开三投资人" if ctx["need"] == 1 else "仍差一名不同投资人"
+    if ctx["needsFive"]:
+        gain += "，要上五本找第三名"
+    why = f"已有{'、'.join(ctx['held'])}，下轮{card['cost']}金拿{name}后{gain}"
+    if card["alternative"]:
+        gear, carrier = card["alternative"]
+        return dict(op="review", name=name, slot=-neg_slot, cost=card["cost"],
+                    why=f"{why}。当前{gear}给{carrier}可定向拿{name}，若要留道具再冻结整店")
+    return dict(op="freeze", name=name, slot=-neg_slot, cost=card["cost"],
+                why=f"{why}，冻结整店留{name}")

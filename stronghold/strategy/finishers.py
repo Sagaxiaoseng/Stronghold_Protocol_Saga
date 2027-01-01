@@ -4,6 +4,9 @@ from stronghold.strategy.operator_traits import member_bonds
 
 CHEN = "赤刃明霄陈"
 BLAZE = "烛煌"
+QIU = "仇白"
+# 同等覆盖条件下的站位优先级估值。不改面板或伤害模拟。
+QIU_RATIO = .5
 SWIFT_TARGET = 200
 MAGE = "精灵奥"
 TRIO = ("精准", "灵巧", "奥术")
@@ -22,6 +25,13 @@ def main_plan(routes):
     if routes and routes.get("applied") and routes.get("picks"):
         return routes["picks"][0]
     return {}
+
+
+def qiu_fallback(q):
+    """是否应该保住仇白作为当前终端。整备区能上场的火陈也要参与比较。"""
+    line=main_plan(q.routes).get("name") or q.s.get("route")
+    return (line in ("炎灵巧","炎","炎灵") and not any(
+            u["name"]==CHEN and not (u.get("unavailable") or u.get("benchOnly")) for u in q.roster))
 
 
 def mage_plan(s, route, previous, available, seen, usable):

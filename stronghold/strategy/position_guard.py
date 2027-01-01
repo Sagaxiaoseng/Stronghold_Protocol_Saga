@@ -1,10 +1,54 @@
 """备战末按实际观测核对，计划中的位置不能作为已落格的证据。"""
-from stronghold.core.board import Board, DIRECTIONS, is_healer, blocker, reach
+from stronghold.core.board import Board, DIRECTIONS, is_healer, blocker, reach, wall_warnings
 from stronghold.core.routes import contacts
 from stronghold.combat.boss_survival import blocking
 from stronghold.combat.boss_position import coverage_checks
 from stronghold.core.terrain import blast_zone, field_report, warnings
-from stronghold.strategy.lineup_value import copy_target
+from stronghold.strategy.lineup_value import copy_target, wind_settlement
+from stronghold.strategy.operator_traits import faces, suzuran_targets
+from stronghold.strategy.reconstruction import observed
+
+
+def rear_cells(s,board,lanes):
+    """蓝门前的共同可走格。m05 单路也经过同一末段，只取最后三个可走格。"""
+    if not 6<=s["round"]<=13 or not lanes:
+        return ()
+    if board.key=="m05":
+        if s.get("life",23)>9 and s.get("round",0)<7:
+            return ()
+    elif board.key!="m04" or len(lanes)<2:
+        return ()
+    paths=[path for g in lanes for path in board.variants[g]]
+    cells=[]
+    for group in zip(*(reversed(path[1:-1]) for path in paths)):
+        if len(set(group))!=1 or group[0] not in board.walkable:
+            break
+        cells.append(group[0])
+    return tuple(cells[:3] if board.key=="m05" else cells)
+
+
+def rear_guard(cells,at,first,sturdy):
+    """已在任一路首接敌的干员不能再充当第二道阻挡。围墙格不在路径里。"""
+    engaged={v[0] for v in first.values()}
+    return next((p for p in cells if at.get(p) in sturdy and at[p] not in engaged),None)
+
+
+def guard_paths(board, loads):
+    """实际有地面敌人的分路。只在每条可行路径上统计能接敌的格子。"""
+    paths={}
+    for gate,weight in loads.items():
+        if weight<=0:
+            continue
+        variants=board.variants[gate]
+        for path in variants:
+            for previous,pos in zip(path,path[1:-1]):
+                if pos not in board.walkable or pos in board.walls:
+                    continue
+                row=paths.setdefault(pos,dict(lanes=set(),incoming=set(),share=0.))
+                row["lanes"].add(gate)
+                row["incoming"].add(previous)
+                row["share"]+=weight/len(variants)
+    return paths
 
 
 def ground_windows(board,lanes,at,blocks,uid,area,stops):
@@ -55,6 +99,33 @@ def formation_key(s,field):
                               for u in field if u.get("pos")]))
 
 
+def stacking_notes(s,field,active):
+    """用实际在场者重审，不把可改进的叠层方向当成必须阻止开战的理由。"""
+    if s["round"]>=15:
+        return []
+    notes=[]
+    for fox in (u for u in field if u["name"]=="铃兰"):
+        targets=suzuran_targets(fox,field)
+        if any(u["name"]=="余" for u in targets):
+            text="铃兰对余的叠层为0，余靠元素爆发触发"
+            if any(u["name"]=="仇白" and u not in targets for u in field):
+                text+="，可让铃兰和华法琳分别朝向仇白" if any(u["name"]=="华法琳" for u in field) else "，可改朝仇白"
+            notes.append(text)
+    if not any(u["name"]=="风絮" for u in s["roster"]):
+        return notes
+    wind=wind_settlement(field,active,s.get("hires"))
+    if not wind["deployed"]:
+        notes.append("风絮未上场，本轮不计招募叠层")
+    elif not wind["perHire"]:
+        notes.append("风絮已上场，炎和聚合均未点亮，本轮不计招募叠层")
+    elif wind["triggers"]:
+        gold=[u for u in field if u["name"]=="风絮" and u.get("elite")]
+        copiers=[u for u in field if u["name"]=="塞雷娅"]
+        if gold and copiers and not any(faces(a,u["pos"]) for a in copiers for u in gold):
+            notes.append("塞雷娅没有朝向金风絮，未计其复制收益")
+    return notes
+
+
 def ready_check(s,expected,lanes,spec=None):
     field=[u for u in s["roster"] if u.get("pos")]
     board=Board(s["map"],s.get("closed",[]),s.get("opened",[]))
@@ -70,10 +141,18 @@ def ready_check(s,expected,lanes,spec=None):
     at={tuple(u["pos"]):i for i,u in enumerate(field)}
     if len(at)!=len(field) or any(not board.legal(field[i],p) for p,i in at.items()):
         issues.append("实际站位重叠或不可部署")
+    try:
+        tracked=observed(s,board)
+        for u in field:
+            if u["name"]=="Mon3tr" and not isinstance(tracked.get(u["uid"]),tuple):
+                issues.append("Mon3tr 重构体尚未核实落格，检查当前朝向和范围")
+    except ValueError as exc:
+        issues.append(str(exc))
     areas={i:reach(u,tuple(u["pos"])) for i,u in enumerate(field)}
     med={i for i,u in enumerate(field) if is_healer(u)}
     from stronghold.strategy.ratings import activated, counts
-    terrain=field_report(s,board,field,activated(counts(s["roster"])))
+    active=activated(counts(s["roster"]))
+    terrain=field_report(s,board,field,active)
     support=med|{i for i,u in enumerate(field) if u["name"]=="魔王"}
     blocks={i for i,u in enumerate(field) if blocking(u)>0}
     for gate,i,p,covered in support_stops(board,lanes,at,support,blocks,areas.keys()-support,areas):
@@ -81,7 +160,13 @@ def ready_check(s,expected,lanes,spec=None):
             issues.append(f"{gate}路{field[i]['name']}先挡怪，迎敌格{p}没有输出覆盖")
     issues.extend(warnings(terrain))
     routes={g:board.paths[g] for g,v in lanes.items() if v>0}
+    if routes:
+        issues.extend(wall_warnings(board,field))
     first=contacts(routes,at,blocks,{i for i,u in enumerate(field) if blocker(u)})
+    tail=rear_cells(s,board,routes)
+    if tail and s.get("life",99)<=3 and not rear_guard(tail,at,first,
+            {i for i,u in enumerate(field) if blocker(u) and blocking(u)>=2}):
+        issues.append("濒危双路合流处没有独立二挡，复核蓝门前的阻挡与补伤")
     for gate in routes:
         if gate in first and not first[gate][2]:
             issues.append(f"{gate}路后排{field[first[gate][0]]['name']}先接敌")
@@ -92,7 +177,8 @@ def ready_check(s,expected,lanes,spec=None):
     if s.get("frozen") is not True and copy_target(s):
         if any((item.get("name") if isinstance(item,dict) else item)=="塞雷娅" for item in s.get("store") or ()):
             issues.append("塞雷娅可复制招募叠层，核对最后一店是否已冻结")
-    return dict(ready=not issues,issues=issues,terrain=terrain)
+    notes=stacking_notes(s,field,active)
+    return dict(ready=not issues,issues=issues,terrain=terrain,**({"stackWarnings":notes} if notes else {}))
 
 def guard_seed(board,lanes,poses,fronts,pinned,legal,can_block):
     """让两路先找到各自的阻挡。只有一名前排时试共同路口，前方不放会挡怪的后排。"""

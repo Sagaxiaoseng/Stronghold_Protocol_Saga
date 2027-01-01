@@ -102,6 +102,9 @@ def small(s,out,issues=(),difficulty=None):
         info["readyTransfer"]={k:ready[k] for k in ("target","uid","bond","material","reason")}
     choice,offer=thin(out)
     info.update(risk=out["risk"],**choice)
+    if (info["op"]=="upgrade" and type(info.get("cost")) is int
+            and info.get("level")==s["level"]+1 and 0<=info["cost"]<=s["coins"]):
+        info["command"]=f"upgrade {s['round']} {s['level']} {info['cost']}"
     ready=(out.get("fundPlan") or {}).get("bounty")
     if ready:
         info["r3Bounty"]={k:ready[k] for k in ("score","front","ready")}
@@ -137,8 +140,19 @@ def small(s,out,issues=(),difficulty=None):
         info["archers"]=pair
     if out.get("pivot"):
         info["pivot"]=out["pivot"]
-    if (out.get("foundation") or {}).get("preferFour"):
+    if (out.get("foundation") or {}).get("preferFour") or (out.get("fiveTiming") or {}).get("preferFour"):
         info["holdFour"]=True
+        if (out.get("fiveTiming") or {}).get("seek")==["风絮"]:
+            info["seekFour"]=["风絮"]
+    via=(out.get("fiveTiming") or {}).get("yanFour")
+    if via:
+        info["yanFour"]={k:via[k] for k in ("pairs","visible","targets","complete","ifMerged","viaPair","direct")}
+        if info.get("holdFour") and "seekFour" not in info:
+            info["seekFour"]=via["pairs"]
+    if out.get("windBudget"):
+        info["windBudget"]=out["windBudget"]
+    if (out.get("latePlan") or {}).get("currentCarry"):
+        info["currentCarry"]=out["latePlan"]["currentCarry"]
     reasons=[]
     if s["round"]>=14:
         reasons.append("首领站位")

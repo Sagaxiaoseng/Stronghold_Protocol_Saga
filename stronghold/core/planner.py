@@ -164,6 +164,18 @@ def as_actions(extra,r):
         result.append((k,n or qty,None,None,None,None,None,"extra"))
     return result
 
+def from_state(state):
+    """R15 的旧快照可能将当轮已识别的隐秘核心编号写入 boss。"""
+    boss,hidden=state.get("boss",""),state.get("hidden","")
+    key=BOSS_BY_KEY.get(boss,boss)
+    if state.get("round")==15 and BOSS.get(key,{}).get("round")==15:
+        if hidden and resolve(hidden,15,True)!=BOSS[key]["enemy"]:
+            raise ValueError("隐秘核心与当前首领编号冲突，请核对预览")
+        boss,hidden="",key
+    return Planner(state.get("mode","个人20"),types=state.get("types",[]),
+                   boss=boss,hidden=hidden,players=state.get("players"))
+
+
 class Planner:
     def __init__(self,mode="联机终极",types="",boss="",hidden="",single_field=False,players=None):
         if mode not in MODES:
