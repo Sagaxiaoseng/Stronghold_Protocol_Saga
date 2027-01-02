@@ -30,8 +30,13 @@ def opening_plan(profile):
     state = dict(profile, mode="个人20", custom=picks["custom"], round=1, level=1,
                  life=profile.get("life", 23), coins=0, roster=[], active={}, layers={}, store=[])
     routes = select(state)
-    return Decision(dict(op="opening", custom=picks["custom"], routes=routes["picks"][:2],
-                         why="按可用盟约和自带干员重算本局路线"))
+    action = dict(op="opening", custom=picks["custom"], routes=routes["picks"][:2],
+                  why="按可用盟约和自带干员重算本局路线")
+    if "莫菲丝" in picks["custom"]:
+        from stronghold.strategy.miracle import market
+        from stronghold.strategy.victoria import candidates
+        action["victoria"] = candidates(state,market(state))
+    return Decision(action)
 
 
 def _overlay(game, first, obs):
@@ -96,6 +101,10 @@ def placement(s):
     choice.payload["formation"] = layout
     choice.context = dict(risk=layout["risk"], moves=layout["moves"], flags=layout.get("flags", []),
                           units=layout["units"])
+    if layout.get("courtyard"):
+        choice.context["courtyard"]=layout["courtyard"]
+    if layout.get("victoria"):
+        choice.context.update(victoria=layout["victoria"],gearPlan=layout.get("gearPlan",[]))
     return choice
 
 
@@ -103,6 +112,26 @@ def readiness(s, formation):
     """在经过实名、落格和朝向回执的阵容上复算，假想阵容的购买分不能替代核实。"""
     if not formation or not formation.get("expectedFormation"):
         return review("placement", "缺少本轮部署回执")
+    from stronghold.strategy import victoria
+    if formation.get("courtyard"):
+        from stronghold.strategy.courtyard import ARCHER, ORB
+        from stronghold.strategy.operator_traits import equipment_names, extra_bond
+        goal=formation["courtyard"].get("transfer")
+        if goal and (goal["ready"] or goal.get("verify")):
+            actor=next((u for u in s["roster"] if u["name"]==ARCHER and u.get("uid")==goal["uid"]),None)
+            if actor and extra_bond(actor)!=goal["bond"]:
+                kit=equipment_names(actor.get("equipment"))+equipment_names(s.get("inventory"))
+                if ORB in kit and goal["material"] in kit:
+                    return review("equipment",f"核对空弦#{goal['uid']}转{goal['bond']}的组件和落点",
+                                  gearPlan=[goal])
+    if victoria.enabled(s):
+        toy=victoria.TOY in victoria.equipment_names(s.get("inventory"))
+        if s.get("victoriaPending") or formation.get("gearPlan") or toy:
+            why="核对洛洛制造、干员赠品及装备落点，未确认的装备不计入穿装人数"
+            if toy:
+                why+="。先确认使用见钱眼开玩偶，下轮以实收余额为准"
+            return review("equipment",why,gearPlan=formation.get("gearPlan",[]),
+                          gifts=s.get("victoriaPending",0),consume=[victoria.TOY] if toy else [])
     if s["coins"] or s["free"]:
         return review("funds", "仍有余额或免费刷新，先确认末店，不自动点击余款确认框")
     lanes, spec, *_ = wave(s)

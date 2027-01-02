@@ -353,6 +353,24 @@ class GuardReplay(TestCase):
         self.assertEqual(_battle_life(reader, img, {"life":2}, 14), 2)
 
     @patch("stronghold.live.placement.in_detail", return_value=True)
+    def test_lappland_range_when_second_tile_is_hidden(self, _):
+        img = np.zeros((720, 1152, 3), dtype=np.uint8)
+        def stripe(i, j):
+            x, y = 576 + 88*i, 437 - 71*j
+            patch = img[y-26:y+26, x-29:x+29]
+            yy, xx = np.indices(patch.shape[:2])
+            patch[(xx+yy)%36 < 18] = (15,150,248)
+        for p in [(-1,0), (1,0), (-1,-1)]:
+            stripe(*p)
+        self.assertIsNone(range_direction(img, "拉普兰德"))
+        stripe(0,-3)
+        self.assertIsNone(range_direction(img, "拉普兰德"))
+        stripe(0,-1)
+        self.assertEqual(range_direction(img, "拉普兰德"), "下")
+        stripe(0,2)
+        self.assertIsNone(range_direction(img, "拉普兰德"))
+
+    @patch("stronghold.live.placement.in_detail", return_value=True)
     def test_cloud_needs_near_and_far_stripes(self, _):
         img = np.zeros((720, 1152, 3), dtype=np.uint8)
         y, x = np.indices(img.shape[:2])

@@ -24,6 +24,10 @@ def model(q,pool,window,*,yan,miracle):
         rates.append(("仇白",hit("仇白"),2.))
         if window["tokenSpace"]>=window["times"]:
             rates.append(("诗怀雅",hit("诗怀雅"),1.))
+    if window.get("courtyard"):
+        # 承曦格雷伊的额外装备不是现金。按一次随机掉落的机会估计，不预支指定材料。
+        if window["tokenSpace"]>=window["times"]:
+            rates.append(("承曦格雷伊",hit("承曦格雷伊"),1.))
     if miracle:
         rates.extend([("逻各斯",hit("逻各斯"),3.),("锏",hit("锏"),2.)])
     # 不假设未来每一对都能碰到缪尔赛思，也不把奖励提前记为已有球。
@@ -62,8 +66,9 @@ def _forecast(w,held,cash):
     # R14 只评估当下最后一名，不把未来盲刷算作开投资人的机会。
     for step in range(max(1,14-w["round"])):
         if step:
-            shops=1+int(2*factor)
-            budget+=4
+            future=w.get("futureVision",0)
+            shops=1+int((2+future//2)*factor)
+            budget+=4+future-future//2
         seen+=shops
         p=completion(stock,remain,need,seen,budget) if w["round"]<14 else float(not need)
         # 本期末到下次休整的一次铃兰。R13 后阵型保持到 R15 时尚有两次。

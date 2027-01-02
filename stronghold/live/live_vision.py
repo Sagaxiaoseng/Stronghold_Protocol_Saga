@@ -338,6 +338,16 @@ class Vision:
         text,score = self.text(frame,(11,214,161,241))
         # 短名字右侧的立绘会拉低整行置信度。只允许原结果和两个短框完全一致。
         key=norm(text)
+        if key=="青积" and score>=.86 and key not in OPERATORS:
+            # 冰面地图的详情页会把青枳读成青积。两种短框和两枚原生盟约都要命中。
+            bonds=("坚守","迅捷")
+            if ([n for n,u in OPS.items() if tuple(u.get("bonds",()))==bonds]==["青枳"]
+                    and all(norm(t)==name and c>=minimum
+                            for name,minimum,box in (
+                                ("青枳",.89,(8,212,60,244)), ("青枳",.84,(6,210,63,243)),
+                                ("坚守",.94,(161,303,222,327)), ("迅捷",.94,(218,303,276,327)))
+                            for t,c in (self.text(frame,box),))):
+                return "青枳"
         if key in ("锏","铜") and score>=.50 and (key=="锏" or key not in OPERATORS):
             # 全行常把单字「锏」读成「铜」。短框与三个独有盟约都一致才能消歧。
             short=[self.text(frame,b) for b in ((9,216,36,239),(6,210,43,243),(6,211,45,242))]

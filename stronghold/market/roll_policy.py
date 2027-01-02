@@ -3,7 +3,7 @@ from stronghold.core.board import OPS,RULES,shop,planner
 from stronghold.strategy.ratings import Ratings,counts,activated
 from stronghold.market.economy import pairs, five_timing, defense_pick, investor_before_merge
 from stronghold.market.synergy_lock import lock_context, agility_lock, investor_lock_context, investor_lock
-from stronghold.market.offer_value import gear_score, orb_review
+from stronghold.market.offer_value import GOLD, gear_score, orb_review, value as offer_value
 from stronghold.strategy.miracle import fee, market, MEMBERS
 from stronghold.market import fund_plan
 from stronghold.market import coin_budget
@@ -132,6 +132,12 @@ def prepare(s,orders,*,previous=None):
             if generated is not None:
                 weights[n]=generated
         dynamic=raw["buyScore"]
+        if (raw.get("courtGear") and orders.get("autoWeights") and orders.get("dynamicTargets",True)
+                and n not in weights):
+            weights[n]=dynamic
+        if (raw.get("victoria") and orders.get("dynamicTargets",True)
+                and orders.get("weights",{}).get(n,100)>=60):
+            weights[n]=dynamic
         basis=""
         if n not in weights:
             points=min(70,.68*dynamic)
@@ -151,6 +157,13 @@ def prepare(s,orders,*,previous=None):
                       model=weights.get(n),dynamic=dynamic,score=round(points,1),
                       reason=reject or "",excluded=outside or bool(raw.get("excluded")),target=raw.get("target"),merge=n in pair,
                       firstPart=first_part,openingPick=raw.get("openingPick",False))
+        if raw.get("courtGear") and not reject and weights.get(n)!=0:
+            table[n].update(basis=raw["reason"],lockGear=raw["lockGear"],transfer=raw["transfer"])
+        if raw.get("courtyard") and not reject and weights.get(n)!=0:
+            table[n]["courtyard"]=raw["courtyard"]
+        if raw.get("victoria") and not reject and weights.get(n)!=0:
+            table[n].update(victoria=True,basis=raw["reason"] if gear else raw["victoria"]["reason"],
+                            lockGear=bool(raw.get("lockGear")))
         if raw.get("bossGear") and not reject and weights.get(n)!=0:
             table[n].update(bossGear=True,targetUid=raw["targetUid"],targetPos=raw["targetPos"],basis=raw["reason"])
             if n not in weights and orders.get("dynamicTargets",True):
@@ -165,6 +178,8 @@ def prepare(s,orders,*,previous=None):
                 table[n]["localWeight"]=generated
         if not gear:
             table[n]["lineup"]=raw["lineup"]
+            if raw.get("soloSwap") and not reject and weights.get(n)!=0:
+                table[n]["soloSwap"]=raw["soloSwap"]
             # 站位固定可能把首张终端的即战分压低。保留明确的主线意图，不能为了周转刷掉。
             role=raw["lineup"]
             if (orders.get("autoMidgame") and orders.get("dynamicTargets",True)
@@ -310,7 +325,7 @@ def prepare(s,orders,*,previous=None):
                 and n!=s.get("target") and n not in (s.get("targets") or ())
                 and not any(n in g for g in orders.get("alternatives",()))]
     return dict(mode=state["mode"],actualDifficulty=s.get("actualDifficulty"),disabledTargets=disabled,
-                yanInvestor=yan,economyState=economy_state,rebate=stock.rebate,
+                yanInvestor=yan,economyState=economy_state,rebate=stock.rebate,courtPlan=q.court,
                 investorSetup=investor_setup(q,stock) if orders.get("dynamicTargets",True) else None,
                 combat=combat,round=r,level=lv,life=s["life"],coins=s["coins"],orders=orders,table=table,
                 saleBook=book,saleWarning=check_sell_plan(s,book),unknownHires=unknown_hires,
@@ -327,7 +342,7 @@ def prepare(s,orders,*,previous=None):
                 openingStep=fund_opening(state),fundContext=fund,
                 agility=lock_context(q,stock) if orders.get("dynamicTargets",True) else None,
                 investorLock=investor_lock_context(q,stock) if orders.get("dynamicTargets",True) else None,
-                fiveTiming=five_timing(state,combat,stock,q,orders.get("reserve",0),
+                fiveTiming=None if q.victoria else five_timing(state,combat,stock,q,orders.get("reserve",0),
                                        skip={n for n,v in table.items() if v.get("model")==0}),
                 custom=s.get("custom",{}),maxBoard=s.get('maxBoard',8),occupied=len(q.field),
                 bench=bench,free=orders.get("free",0))
@@ -370,6 +385,8 @@ def purchase_state(s,plan,item,post,*,slot=None,cycled=False):
         s["coinSlots"]=post["coinSlots"]
     s.pop("postMoveVerified",None)
     s.pop("expectedFormation",None)
+    from stronghold.strategy.victoria import purchase
+    purchase(s,item["name"])
     s["active"]=activated(counts(s["roster"]))
     s.pop("_routes",None)
     return s,order
@@ -450,11 +467,20 @@ def freeze_target(plan,obs,rolls,*,ending=False):
     store=names(obs.get("store") or [])
     for slot,n in enumerate(store,1):
         v=plan["table"].get(n)
+        if (v and v.get("lockGear") and v["kind"]=="gear" and v["cost"]>cash
+                and not v["reason"] and v["score"]>=high):
+            wanted.append((False,True,v["score"],slot,n))
+            continue
         if not v or v["kind"]!="unit" or v["reason"] or v["model"]==0:
             continue
         # 本轮无法调入时仍可留到下轮，买入路径另行校验可用位置。
         v=shop_pair(v,store,order.get("low",LOW),for_lock=True)
         explicit=n in order.get("lockTargets",[])
+        if (v.get("courtyard",{}).get("lock") and order.get("dynamicTargets",True)
+                and order.get("weights",{}).get(n,100)>=60 and v["cost"]>cash
+                and not plan["free"] and plan["round"]<=12):
+            wanted.append((explicit,True,max(v["score"],v["dynamic"]),slot,n))
+            continue
         if (v.get("hireTrade") or v.get("lineup",{}).get("triple",{}).get("rewardOnly")) and not explicit:
             continue
         priority=v["score"]>=high and (v["model"] is not None or v.get("opportunity",{}).get("auto"))
@@ -709,6 +735,15 @@ def _shop_action(plan,obs,rolls=0,*,preview=False):
                 continue
             if a["score"]>=high or a.get("foxLink") or a.get("lineup",{}).get("reserveFinisher"):
                 sale=funding_review(plan,a,store,cash,lock)
+                if (sale and order.get("batch") and order.get("autoEconomy") and order.get("autoMerge")
+                        and not (step or repair or inventory or plan.get("closing"))):
+                    # 同店可直接碰牌时，先用实付净值与筹资整组净值比。复用原三连核验。
+                    from stronghold.market.promotion import promotion
+                    option=max((c for c in available if c["merge"] and c["cost"]<=cash and c["score"]>=low
+                                and c.get("model")!=0 and not c.get("reviewOnly") and promotion(plan,c)),
+                               key=lambda c:offer_value(c["score"],c["cost"]),default=None)
+                    if option and offer_value(option["score"],option["cost"])>=sale["salePlan"]["netNow"]+GOLD:
+                        return dict(option,op="review",compareBuy=True,why="现钱三连优于卖人筹资，核实合成和奖励")
                 if sale:
                     return sale
                 if lock:

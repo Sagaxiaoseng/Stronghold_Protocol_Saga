@@ -97,6 +97,8 @@ def small(s,out,issues=(),difficulty=None):
         line=plan["picks"][0]["name"]
     if line:
         info["line"]=line
+    if out.get("courtPlan"):
+        info["courtPlan"]=out["courtPlan"]
     ready=(out.get("latePlan") or {}).get("readyTransfer")
     if ready:
         info["readyTransfer"]={k:ready[k] for k in ("target","uid","bond","material","reason")}
@@ -107,7 +109,7 @@ def small(s,out,issues=(),difficulty=None):
         info["command"]=f"upgrade {s['round']} {s['level']} {info['cost']}"
     ready=(out.get("fundPlan") or {}).get("bounty")
     if ready:
-        info["r3Bounty"]={k:ready[k] for k in ("score","front","ready")}
+        info["r3Bounty"]={k:ready[k] for k in ("score","front","ready","tier") if k in ready}
     vision=out.get("vision",{})
     if vision.get("message"):
         info["vision"]=vision["message"]

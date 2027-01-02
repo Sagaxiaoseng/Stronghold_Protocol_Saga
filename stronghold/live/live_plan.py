@@ -15,7 +15,7 @@ KEYS = ("protocol", "map", "types", "layers", "previous", "bans", "banned", "cus
         "eliteChoices","gearChoices","stops","sellPlan","openingRolled","events","rateNames",
         "bondGoals","transferTargets","gearHeld","brief","route","previousRoute","inventory","opened","speedKill",
         "recruitTargets","laneLoads","avoidTiles","endTurn","bossStop","bossBindable",
-        "artilleryCenters","autoFreeze","expectedFormation")
+        "artilleryCenters","autoFreeze","expectedFormation","victoriaPurchases","victoriaPending","ironTurrets")
 
 
 def infer_active(roster):
@@ -73,7 +73,8 @@ def integrate(obs, profile=None, budget_ms=0):
               "waveSeconds","twoPrecisionSeconds","bossCenter","bossSize","largeBoss","slowWave","targets","bounties","capabilities","eliteChoices","gearChoices",
               "stops","sellPlan","openingRolled","events","rateNames","bondGoals","transferTargets","gearHeld","brief",
               "route","previousRoute","inventory","opened","recruitTargets","laneLoads","avoidTiles","endTurn","speedKill",
-              "bossStop","bossBindable","artilleryCenters","autoFreeze","frozen","expectedFormation","postMoveVerified","confirmedSurplus"):
+              "bossStop","bossBindable","artilleryCenters","autoFreeze","frozen","expectedFormation","postMoveVerified","confirmedSurplus",
+              "victoriaPurchases","victoriaPending","ironTurrets"):
         if obs.get(k) is not None:
             s[k] = obs[k]
     for k in ("boss","hidden"):

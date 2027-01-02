@@ -14,6 +14,9 @@ def unit_priority(q, name, raw, weight):
     profile=raw["lineup"]
     model=min(weight,profile["intent"])
     basis=""
+    if weight>=60 and raw.get("courtyard"):
+        row=raw["courtyard"]
+        return min(row["cap"],max(weight,row["priority"])), value, row["reason"]
     # 低权值为本轮主动回避。中高意愿的牌允许按新组合升档，零分始终禁买。
     if weight>=60 and (raw.get("stackFit") or profile["seek"] or profile["routePriority"] or raw["elite"]
                        or set(profile["main"]).intersection(raw["newTiers"])):

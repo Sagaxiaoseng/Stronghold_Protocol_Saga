@@ -14,7 +14,8 @@ from stronghold.strategy.bond_goals import tier_weight
 from stronghold.strategy.finishers import main_plan, CHEN, BLAZE, QIU, qiu_fallback
 from stronghold.strategy.miracle import fee, market
 from stronghold.strategy.reconstruction import bench_count
-from stronghold.market.offer_value import value
+from stronghold.market.offer_value import value, PASS
+from stronghold.strategy import victoria
 
 
 # ACQUIRE 只含固定数值叠层。截云按等级结算，其余还包括赠品、特殊刷新和转职球。
@@ -34,7 +35,8 @@ def yan_funding(q):
 
 def protected_growth(q):
     """只要求保住最后一张，重复牌仍能用于筹资。后备组件是换位潜力，不是已生效的加成。"""
-    keep={}
+    from stronghold.strategy.victoria import protected
+    keep=protected(q) if getattr(q,"victoria",None) else {}
     plan=main_plan(q.routes)
     if qiu_fallback(q) and q.held[QIU] and ("炎" in q.active or q.s.get("route") in ("炎灵巧","炎")):
         keep[QIU]="没有可用火陈，保留仇白作为终端"
@@ -271,6 +273,23 @@ def sale_values(q,weights=None):
             if any((b in q.active or b in q.focus.need) and (b!="远见" or protect_vision)
                    for b in member_bonds(u)):
                 note(9,"道中成长")
+        court_keep=False
+        if getattr(q,"court",None) and 4<=q.s["round"]<14:
+            if n in ("空弦","华法琳"):
+                same=q.held[n]-q.plain[n] if elite else q.plain[n]
+                court_keep=same==1 and (n=="华法琳" or elite or q.held[n]==1)
+                note(35 if court_keep else 19,"四合院保留独立叠层档或三连进度")
+            if n=="阿米娅（医疗）" and q.held["华法琳"] and q.held[n]==1:
+                note(26,"医兔可放大华法琳的成功触发")
+        if q.victoria and not field and q.held[n]==1 and victoria.usable(u):
+            # 对同一张牌估算重新调入的价值，不把“再买一张”的副本分当作本体保留分。
+            # 退出损失按门槛以上的收益折算，回收金在 trade 中另计，不含已给的装备。
+            support=victoria.support_value(q,n)
+            if support and (len(q.field)<q.limit or any(not (a.get("keep") or a.get("fixed")) for a in q.field)):
+                points,reason=support
+                floor=max(0,points-PASS)*.8
+                if floor>use:
+                    note(floor-use,"可调入"+reason+"，不重复计算赠品")
         last=n in protect and (q.held[n]==1 or n==QIU and elite and q.held[n]-q.plain[n]==1)
         if last:
             note(32,protect[n])
@@ -285,7 +304,7 @@ def sale_values(q,weights=None):
             reasons.append(INVESTOR_RESERVE if reserve else "保留炎队三投资人的获得加成")
         rows.append(dict(index=i,uid=u.get("uid"),name=n,elite=elite,field=field,refund=sale_refund(u),
                          use=round(use,1),why=reasons,lowPairBonus=pair_bonus,
-                         keep=bool(last or paired or required or u.get("keep") or u.get("fixed"))))
+                         keep=bool(court_keep or last or paired or required or u.get("keep") or u.get("fixed"))))
     return dict(rows=rows,roster=q.roster,active=q.active,layers=q.layers,round=q.s["round"],
                 protectVision=protect_vision,benchFull=bool(q.s.get("benchFull") or bench_count(q)>=RULES["maxDeck"]),
                 danger=q.danger,protect=protect,yanInvestors=investors,yanInvestorReserve=reserve,supportsQiu=supports,
@@ -344,7 +363,8 @@ def trade(book,item,cash,bench,*,lock=False,reserve=0):
     rows=[a for a in book["rows"] if not a["keep"] and a["name"]!=item["name"]]
     if need>sum(a.get("refund",1) for a in rows):
         return
-    gain=value(item["score"],item["cost"]-need)
+    outright=value(item["score"],item["cost"]-need)
+    gain=outright
     # 可直接锁整店时，变现的收益主要是早一轮上场。不能把锁住的另一张也算成买入收益。
     if lock and not item.get("merge"):
         gain*=.5
@@ -371,7 +391,7 @@ def trade(book,item,cash,bench,*,lock=False,reserve=0):
             continue
         best=dict(sell=[dict(a) for a in sold],buy=item["name"],refund=refund,
                   balance=cash+reserve+refund-item["cost"],loss=loss,lost=lost,
-                  gain=gain,net=round(gain-loss,1))
+                  gain=gain,net=round(gain-loss,1),netNow=round(outright-loss,1))
     if best:
         best["worth"]=best["net"]>0
     return best

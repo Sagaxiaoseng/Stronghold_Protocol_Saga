@@ -10,7 +10,8 @@ from stronghold.strategy.operator_traits import member_bonds, equipment_names
 from stronghold.market.yan_trade import QIU, SWIRE, yan_line, investor_plan, investor_window, investor_pick, swire_first
 from stronghold.strategy.roster_value import REPEATS, IBERIA_MEDICS, iberia_five, mech_healing
 from stronghold.market.market_plan import comparison
-from stronghold.market import fund_plan, yan_four
+from stronghold.market import fund_plan, yan_four, victoria as victoria_market
+from stronghold.strategy import courtyard
 from stronghold.market.synergy_lock import agility_lock, lock_context, investor_lock_context, investor_lock
 from stronghold.market.offer_value import gear_score, value, GOLD, trade_value
 from stronghold.strategy.lineup_value import hire_trade, copy_target, pending_hire
@@ -153,13 +154,22 @@ def priorities(s, pool, ratings=None):
     amounts = Counter(u["name"] for u in s["roster"] if not u.get("elite"))
     wanted, reasons = {}, {}
     def prefer(n, points, why):
-        if ratings.solo and n in pool.cards and n not in ratings.solo and "独行" in OPS[n].get("bonds",()):
-            return
+        # 所有路径复用 next_copy 对独行替换的可行性检查。
         if n in pool.cards and pool.cards[n].remaining and points>wanted.get(n,0):
             row=ratings.next_copy(n)
             if row.get("defer") or row.get("excluded") or row["lineup"]["filler"] or row.get("checkFit"):
                 return
             wanted[n], reasons[n] = points, why
+    if ratings.victoria and not s.get("target") and not s.get("targets"):
+        for n,c in pool.cards.items():
+            if not c.remaining:
+                continue
+            row=ratings.next_copy(n)
+            if row.get("victoria") and row["buyScore"]>=70:
+                prefer(n,row["buyScore"],row["victoria"]["reason"])
+            elif (row.get("openingPick") or row["strong"] or row["elite"]) and row["buyScore"]>=55:
+                prefer(n,row["buyScore"],"、".join(row["reasons"]) or "即时战力或三连")
+        return wanted,reasons,sorted(wanted,key=lambda n:(-wanted[n],n))
     fire=yan_line(ratings)
     if fire and 3<=s["level"] and r<=13:
         if not own["风絮"]:
@@ -286,6 +296,13 @@ def priorities(s, pool, ratings=None):
             prefer(n,70,"、".join(row["reasons"]) or "当前局面综合收益高")
         if row["newTiers"] and not row["breaks"] and row["buyScore"]>=45:
             prefer(n,75,"点亮或升档"+"、".join(row["newTiers"]))
+    if ratings.court and not names and 4<=r<14:
+        for n,card in pool.cards.items():
+            if not card.remaining or card.tier>min(6,s["level"]+1):
+                continue
+            intent=ratings.next_copy(n).get("courtyard")
+            if intent and intent["priority"]>=68:
+                prefer(n,intent["priority"],intent["reason"])
     # 指定目标、确定合成和路线关键牌保留优先档，档内与一般招募均按边际收益重排。
     for n,weight in wanted.items():
         rating=ratings.next_copy(n)
@@ -328,13 +345,14 @@ def courtyard_window(s,pool,reserve=0):
     plan=s.get("_routes") or {}
     first=(plan.get("picks") or [{}])[0].get("name")
     manual=s.get("route","自动")
-    if (ALIASES.get(manual,manual) not in COURTYARD and not (manual=="自动" and first in COURTYARD and plan.get("applied"))) or s["level"]!=4:
+    if (not courtyard.enabled(s) and ALIASES.get(manual,manual) not in COURTYARD and not (manual=="自动" and first in COURTYARD and plan.get("applied"))) or s["level"]!=4:
         return None
     if s.get("targets") or s.get("target") or s.get("strategy") in ("奇迹","miracle"):
         return None
     owned={u["name"] for u in s["roster"]}
     live={n for n,c in pool.cards.items() if c.remaining and c.tier<=4}
-    needs=[n for n in ["空弦","霍尔海雅","华法琳"] if n in live and n not in owned]
+    main=["华法琳","空弦"] if courtyard.enabled(s) else ["空弦","霍尔海雅","华法琳"]
+    needs=[n for n in main if n in live and n not in owned]
     if (pool.own[WARF]==2 and WARF in live and
             not any(u.get("elite") and u["name"]==WARF for u in s["roster"])):
         needs.append(WARF)
@@ -342,6 +360,12 @@ def courtyard_window(s,pool,reserve=0):
     partners=sorted(n for n in live-owned if n!="空弦" and "远见" in OPS.get(n,{}).get("bonds",()))
     if not vision and "空弦" in owned:
         needs.extend(partners)
+    if courtyard.enabled(s):
+        if WARF in live and any(u["name"]==WARF and u.get("elite") for u in s["roster"]) and not any(
+                u["name"]==WARF and not u.get("elite") for u in s["roster"]):
+            needs.append(WARF)
+        if "霍尔海雅" in live-owned:
+            needs.append("霍尔海雅")
     if not needs:
         return None
     subset=routes(s,pool,needs,reserve)[:2]
@@ -349,6 +373,8 @@ def courtyard_window(s,pool,reserve=0):
     medic=pool.cards.get("阿米娅（医疗）")
     has_medic=bool(medic and medic.remaining) or "阿米娅（医疗）" in owned
     pending=("空弦" in needs or (not vision and "空弦" in owned and partners))
+    if courtyard.enabled(s) and WARF not in owned and WARF in live:
+        pending=True
     prefer=bool((pending or (not has_medic and not vision)) and s["round"]<14 and
                 subset[0]["buy"]>0 and (alt is None or subset[0]["buy"]>alt["buy"]))
     return dict(needs=needs,vision=vision,medic=has_medic,preferFour=prefer,
@@ -440,7 +466,8 @@ def late_options(s,pool,q,pair):
            [s.get("inventory"),*(u.get("equipment") for u in q.field)]):
         from stronghold.strategy.lineup_value import transfer
         ready=transfer(q,q.field,orb_owned=True)
-        if ready.get("target") and (ready.get("finisherBonus") or s.get("transferTargets")):
+        if ready.get("target") and (ready.get("finisherBonus") or s.get("transferTargets")
+                                   or q.court and ready.get("ready") and ready["target"]==courtyard.ARCHER):
             result["readyTransfer"]=ready
     if s["round"]<9:
         return result or None
@@ -901,6 +928,9 @@ def evaluate(s, combat, *, refresh=None):
     now = choices[0]
     result = dict(targets=goals, pairs=pair, routes=choices, offers=[], notes=[],
                   weights=ratings.weights,held=list(ratings.hold.values()),focus=ratings.focus.summary)
+    pace=courtyard.timing(ratings,pool,manual_reserve) if ratings.court else None
+    if ratings.court:
+        result["courtPlan"]=dict(ratings.court,upgrade=pace)
     if r<=2:
         result["openingPicks"]=sorted((n for n in OPENING if n in goals and pool.cards[n].tier<=lv
                                       and ratings.next_copy(n).get("openingPick")),
@@ -922,7 +952,8 @@ def evaluate(s, combat, *, refresh=None):
         if held_gear:
             result["recruitGear"]=held_gear
             notes.extend(describe(a["gear"],a) for a in held_gear)
-    five=five_plan(s,pool,ratings,now)
+    luo=bool(ratings.victoria)
+    five=None if luo else five_plan(s,pool,ratings,now)
     if five:
         result["fivePlan"]=five
         inv=five["investors"]
@@ -942,17 +973,17 @@ def evaluate(s, combat, *, refresh=None):
     setup=stack_plan(ratings)
     if setup:
         result["stackPlan"]=setup
-    wind=wind_option(s,pool,ratings)
+    wind=None if luo else wind_option(s,pool,ratings)
     if wind and lv==2 and (pair or s.get("eliteChoices")):
         result["windOption"]=wind
         notes.append("二本碰三阶若见风絮，可转炎。"+wind["reason"]+"，不预支奖励")
-    base=foundation(s,pool,ratings) if lv==4 or (lv<4 and choices[-1]["level"]>=5) else None
+    base=foundation(s,pool,ratings) if not luo and (lv==4 or (lv<4 and choices[-1]["level"]>=5)) else None
     if base:
         result["foundation"]=base
         if base["preferFour"] and lv==4:
             notes.append("先补阵容基础，再上五本"+("，可调入"+"、".join(base["deploy"]) if base["deploy"] else "")
                          +("，优先找"+"、".join(base["need"][:3]) if base["need"] else ""))
-    iberia=iberia_window(s,combat,pool,ratings,choices)
+    iberia=None if luo else iberia_window(s,combat,pool,ratings,choices)
     if iberia:
         result["iberia"]=iberia
         if iberia["need"]:
@@ -962,7 +993,11 @@ def evaluate(s, combat, *, refresh=None):
             notes.append("可补第六名伊比利亚干员，需核实六人能同时站场")
         if iberia["regeneration"]:
             notes.append("械前找"+"、".join(iberia["regeneration"])+"补双聚合，复核海沫是否在覆盖内")
-    level_value(s,pool,ratings,choices,wind,base,iberia)
+    if luo:
+        result["victoria"]=victoria_market.timing(ratings,pool,choices,roll_buy)
+        notes.append(result["victoria"]["reason"])
+    else:
+        level_value(s,pool,ratings,choices,wind,base,iberia)
     # 付费上六的机会成本在两种决策入口共用，不改真实概率和钱包。
     if lv<6 and choices[-1]["level"]==6:
         six=choices[-1]
@@ -972,7 +1007,7 @@ def evaluate(s, combat, *, refresh=None):
             six["sixPenalty"]=penalty
             six["levelDelta"]=round(six.get("levelDelta",0)-penalty,2)
             notes.append(f"奇迹{ratings.layers.get('奇迹',0)}层，五本碰牌概率{at_five['complete']:.1%}，付费上六额外减{penalty:g}分")
-    late=late_options(s,pool,ratings,pair)
+    late=None if luo else late_options(s,pool,ratings,pair)
     if late:
         result["latePlan"]=late
         if late.get("note"):
@@ -982,14 +1017,14 @@ def evaluate(s, combat, *, refresh=None):
         if "viaPair" in late:
             via=late["viaPair"]
             notes.append("碰"+"、".join(via["pairs"])+"找六阶三选一。若见缪尔赛思，"+via["transfer"]["reason"]+"。奖励未必出现")
-    window=courtyard_window(s,pool,reserve)
+    window=None if luo else courtyard_window(s,pool,reserve)
     if window:
         result["courtyard"]=window
         if window["preferFour"]:
             notes.append("四合院先在四本找"+"、".join(window["needs"])+
                          ("，本局缺医兔，五本少一个叠层选择" if not window["medic"] else "，上五前确认远见"))
     wait_four=bool((base and base["preferFour"]) or (window and window["preferFour"]))
-    timing=five_timing(s,combat,pool,ratings,reserve,iberia=iberia,skip=(refresh or {}).get("skip",()))
+    timing=None if luo else five_timing(s,combat,pool,ratings,reserve,iberia=iberia,skip=(refresh or {}).get("skip",()))
     if timing:
         timing["preferFour"]=wait_four or timing["preferFour"]
         result["fiveTiming"]=timing
@@ -998,7 +1033,7 @@ def evaluate(s, combat, *, refresh=None):
         for row in choices[1:]:
             row["levelDelta"]=round(row.get("levelDelta",0)+timing["delta"],2)
     targeted = ratings.focus.on and not (s.get("targets") or s.get("target"))
-    if s.get("brief") or s.get("bondGoals") or ratings.routes:
+    if luo or s.get("brief") or s.get("bondGoals") or ratings.routes:
         result["budget"] = dict(level=lv,coins=cash,reserve=reserve,free=free)
         result["comparison"] = comparison(s,combat,pool,ratings,pair,choices,refresh=refresh)
         for route,cmp in zip(choices,result["comparison"]):
@@ -1006,7 +1041,10 @@ def evaluate(s, combat, *, refresh=None):
                 cmp["beforeLevel"]=cmp["net"]
                 cmp["levelDelta"]=route["levelDelta"]
                 cmp["net"]=round(cmp["net"]+route["levelDelta"],2)
-            cmp["defer"]=bool(wait_four and route["level"]>4)
+            cmp["defer"]=bool(route.get("victoriaHold") or wait_four and route["level"]>4)
+            if pace and route["level"]==pace["level"] and not cmp["defer"]:
+                cmp["net"]=max(cmp["net"] or 0,pace["value"])
+                cmp["courtTempo"]=pace["value"]
             short = [x["name"] for x in cmp["cards"]]
             route["shortlist"] = short
             route["shortBuy"] = roll_buy(pool,route["level"],short,route["wallet"],free,vision)
@@ -1080,7 +1118,7 @@ def evaluate(s, combat, *, refresh=None):
         reward.sort(key=lambda a:-a["score"])
         result["eliteChoices"]=reward
         pick=reward[0]
-        if not danger:
+        if not danger and not luo:
             for item in reward:
                 opt=item.get("transfer") or {}
                 if (opt.get("unlock") and opt.get("target") or
@@ -1172,12 +1210,17 @@ def evaluate(s, combat, *, refresh=None):
                 priority_buys.append((gear["buyScore"],-cost_now,slot,n,why))
             elif (gear.get("transfer") or gear.get("mimic")) and cost_now<=cash-reserve:
                 priority_buys.append((gear["buyScore"],-cost_now,slot,n,why))
+            elif gear.get("victoria") and gear["buyScore"]>=70 and cost_now<=cash-reserve:
+                priority_buys.append((gear["buyScore"],-cost_now,slot,n,why))
+            elif gear.get("lockGear") and cost_now>cash and r<15:
+                lock.append((gear["buyScore"],n))
             elif cost_now==0 and gear["buyScore"]>=45:
                 priority_buys.append((gear["buyScore"],0,slot,n,why))
             left = cash-reserve-cost_now
             after = roll_buy(pool,lv,goals,left,free,vision) if left>=0 else None
+            continuation=result["comparison"][0].get("afterToy",0) if gear.get("investment") else 0
             result["offers"].append(dict(slot=slot,name=n,cost=cost_now,reason=why,gear=gear,
-                value=value(gear["buyScore"],cost_now),defer=gear.get("defer"),
+                value=round(value(gear["buyScore"],cost_now)+continuation,2),defer=gear.get("defer"),
                 rollInstead=cost_now//shop.PAY, buyAfter=after, buyBefore=now["buy"]))
             continue
         if n not in pool.cards:
@@ -1286,6 +1329,10 @@ def evaluate(s, combat, *, refresh=None):
                 or (owned_search and recruit.get("investor") and owned_search["score"]>=recruit["score"])):
             priority_buys=[v for v in priority_buys if v[2]!=item["slot"]]
             item["defer"]="优先核对已有招募装备" if owned_search else "先拿店内目标或留足购买费"
+    if luo and not uncertain and not danger:
+        action=victoria_market.choose(s,ratings,result,reserve)
+        if action:
+            return finish(**action)
     # 还买得起有用现货时先买，重新读取店面后再决定是否保留余牌。
     if (not free and cash-reserve<floor+shop.PAY and not priority_buys
             and not any(a.get("rating") and a["cost"]<=cash-reserve and not a.get("defer")
@@ -1293,10 +1340,31 @@ def evaluate(s, combat, *, refresh=None):
         keep=lock_synergy()
         if keep:
             return keep
+    def open_investors_first():
+        if (not five or r>=14 or s.get("target") or s.get("targets")
+                or s.get("transferTargets")=={} or s.get("remainingSeconds",99)<=5):
+            return
+        order=investor_before_merge(five,result["offers"],cash-reserve,len(ratings.bench))
+        if order:
+            first,third=order
+            five["sequence"]=[first["name"],third["name"]]
+            return finish("buy",f"先买{first['name']}点亮投资人，确认亮起后再碰{third['name']}，若出缪尔赛思可拿{five['investors']['ifActive']}颗球",
+                          name=first["name"],slot=first["slot"],cost=first["cost"])
+    court_order=ratings.court and ratings.court["online"] and not danger and not s.get("uncertain")
+    if court_order and (sequence:=open_investors_first()):
+        return sequence
     rescue=defense_pick(timing,result["offers"],cash-manual_reserve)
     if rescue:
         result["defenseCandidate"]=rescue["name"]
         return finish(**rescue)
+    if pace:
+        # 现店缺失的核心直接拿，按余额重算升级。已有对子尽量留给更高一级的奖励。
+        core=[a for a in result["offers"] if a["name"] in pace["seek"]
+              and a["cost"]<=cash-manual_reserve and not a.get("defer") and not a.get("avoidSale")]
+        if core:
+            a=max(core,key=lambda a:a["value"])
+            return finish("buy","现店先拿"+a["name"]+"，再按余额比较上本",name=a["name"],slot=a["slot"],cost=a["cost"])
+        return finish("upgrade",pace["reason"],level=lv+1,cost=cost)
     ctx=fund_plan.prepare(s,combat,pool,ratings)
     if ctx:
         action,info=fund_plan.choose(ctx,result["offers"],cash-manual_reserve,free,frozen=s.get("frozen"))
@@ -1408,14 +1476,8 @@ def evaluate(s, combat, *, refresh=None):
                 who="、".join(f"{a['name']}#{a['uid']}" for a in proposed["sell"])
                 return finish("check",f"核对卖{who}回收{proposed['refund']}金，再买{take['name']}",
                               name=take["name"],slot=take["slot"])
-    if (five and r<14 and not uncertain and not (s.get("target") or s.get("targets"))
-            and s.get("transferTargets")!={} and s.get("remainingSeconds",99)>5):
-        order=investor_before_merge(five,result["offers"],cash-reserve,len(ratings.bench))
-        if order:
-            first,third=order
-            five["sequence"]=[first["name"],third["name"]]
-            return finish("buy",f"先买{first['name']}点亮投资人，确认亮起后再碰{third['name']}，若出缪尔赛思可拿{five['investors']['ifActive']}颗球",
-                          name=first["name"],slot=first["slot"],cost=first["cost"])
+    if not court_order and not uncertain and (sequence:=open_investors_first()):
+        return sequence
     if not (s.get("target") or s.get("targets")) and not any(a[0]>=109 for a in priority_buys):
         if strong:
             best = max(strong,key=lambda a:a["value"])
@@ -1551,12 +1613,12 @@ def evaluate(s, combat, *, refresh=None):
     def rank_level(row):
         # 没有开启目标评分时，按百分制比较目标可购概率与上本修正。
         return (100*row["buy"]+row.get("levelDelta",0),row["sixAccess"],-row["upgrade"])
-    best = max(choices,key=rank_level)
+    best = max((a for a in choices if not a.get("victoriaHold")),key=rank_level)
     if lv==5 and pair:
         notes.append("五本已能碰六阶，普通刷新仍只出一至五阶。比较时先留合成费")
         if len(choices)>1 and choices[1]["sixAccess"] < now["sixAccess"] and not s.get("targets") and not s.get("target"):
             best = now
-    if cost is not None and lv<5 and len(choices)>1 and not s.get("targets") and not s.get("target"):
+    if cost is not None and lv<5 and len(choices)>1 and not choices[1].get("victoriaHold") and not s.get("targets") and not s.get("target"):
         if (cost==0 or (r>=6 and lv<=2 and choices[1]["wallet"]>=via_roll+3)) and best==now:
             best = choices[1]
     if wait_four and best["level"]>4:

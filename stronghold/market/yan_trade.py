@@ -107,7 +107,10 @@ def investor_window(q,pool):
     miracle=(s.get("strategy") in ("奇迹","miracle") or "奇迹" in q.primary_goals
              or main_plan(q.routes).get("name")=="奇迹倒转")
     pair=bool(q.five and q.five["seek"] and s.get("transferTargets")!={} and s["round"]<14)
-    if (s.get("route")=="关闭" or not (yan or miracle or pair)
+    court=getattr(q,"court",None)
+    courtyard=bool(court and court["online"] and court["visionLayers"]>=80
+                   and s["round"]<=12 and s["level"]>=4)
+    if (s.get("route")=="关闭" or not (yan or miracle or pair or courtyard)
             or q.danger or s["round"]>=15 or s["level"]<3
             or s.get("target") or s.get("targets") or s.get("benchFull")
             or s.get("setupPending") or s.get("remainingSeconds",99)<=6):
@@ -120,7 +123,7 @@ def investor_window(q,pool):
     choices=[n for n in investor_candidates(s,pool) if n not in getattr(q,"noRecruit",())]
     links=list(_links(s))
     base=sum(links)
-    if len(choices)<need or not (base or miracle or pair or any(
+    if len(choices)<need or not (base or miracle or pair or courtyard or any(
             (c:=pool.cards.get(n)) and not c.banned and c.remaining>0 and c.tier<=s["level"]
             for n in (QIU,SWIRE))):
         return
@@ -134,6 +137,12 @@ def investor_window(q,pool):
                 links=len(links),floor=max(getattr(q,"investorFloor",0),
                     4 if yan and s["level"]>=5 and not q.held[CHEN] else 3),
                 round=s["round"],slots=slots,tokenSpace=RULES["maxInventory"]-len(equipment_names(s.get("inventory"))))
+    if courtyard:
+        window["courtyard"]=True
+        # 只给后续回合保守估算远见收入。按预期上界的一半折算，未上场不预支。
+        if any(u["name"]=="空弦" for u in q.field) and any(u["name"]=="华法琳" for u in q.field):
+            gain=court.get("window",{}).get("total",0)
+            window["futureVision"]=min(5,gain//10)
     window["model"]=model(q,pool,window,yan=bool(yan),miracle=miracle)
     return window
 

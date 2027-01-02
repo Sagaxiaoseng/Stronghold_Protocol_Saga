@@ -1,7 +1,7 @@
 """小贾开局。持牌变化后重建候选，每次翻店只读现货、余额和免费次数。"""
 from collections import Counter
 
-from stronghold.combat.early_bounty import preparation
+from stronghold.combat.early_bounty import TWO, preparation, target_pool
 from stronghold.core.board import shop
 from stronghold.strategy.miracle import fee
 from stronghold.strategy.miracle_opening import FUND, opening
@@ -35,7 +35,7 @@ def applies(s):
 
 
 def prepare(s, combat, pool, q, *, weights=None):
-    """投影普通干员的下一张。只有允许备战的 R2 才计入 R3 普通三金悬赏。"""
+    """投影普通干员的下一张。只有允许备战的 R2 才计入 R3 的目标悬赏。"""
     if not applies(s):
         return
     r,lv=s["round"],s["level"]
@@ -47,6 +47,8 @@ def prepare(s, combat, pool, q, *, weights=None):
     lanes=combat.get("coverage") or {}
     danger=q.danger or bool(lanes.get("unguarded"))
     base=preparation(s,combat) if r==2 and lv<=2 else None
+    if base is not None:
+        base["tier"]="两金" if target_pool(s) is TWO else "三金"
     if base and not base["total"]:
         base=None
     needed=max(1,len(set(lanes.get("stops",())) | set(lanes.get("unguarded",()))))
@@ -92,7 +94,7 @@ def prepare(s, combat, pool, q, *, weights=None):
             # 挡一近战在单目标实验里容易高估，沿用原战力评分的守线折扣。
             impact=gain*(.35 if block==1 else 1)
             score=max(score,min(62,32+1.5*impact))+min(12,impact*.75)
-            reasons.append(f"三金准备度 +{gain:g}")
+            reasons.append(f"{base['tier']}准备度 +{gain:g}")
         dynamic=min(100,score)
         if n in weights:
             score=.65*dynamic+.35*weights[n]
@@ -198,7 +200,7 @@ def choose(ctx, offers, cash, free, *, rolls=0, frozen=False):
         return done("hold","已冻结，先核对是否放弃整店")
     if seek:
         why=("试刷后还够升二和买 2 金牌" if probe else
-             "先补三金悬赏所需战力" if base and need else "留一本找能买的目标")
+             f"先补{base['tier']}悬赏所需战力" if base and need else "留一本找能买的目标")
         return done("roll",f"{why}，刷一次后重算",cost=charge,seek=seek[:4])
     if danger:
         return done("defend","先调整前排或补即时战力，再评估上本")

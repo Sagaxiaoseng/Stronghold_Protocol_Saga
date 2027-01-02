@@ -392,6 +392,22 @@ def range_direction(img, name):
         # 单格近卫必须完整显示唯一相邻格。范围不随方向变化或精锐前后不同则不采用。
         only=[f for f in DIRECTIONS if all(p[f]==hits|{(0,0)} for p in patterns)]
         return only[0] if len(only)==1 else None
+    if name=="拉普兰德" and len(clear)>=3:
+        # m05 上排向下时，第二格可能被队友完全挡住。只认双侧翼、前侧斜格、
+        # 前一格斜纹和三格远端，普通与精锐的范围须同时支持，任何反向斜纹都要复核。
+        ink=cv2.inRange(hsv,(12,180,166),(22,255,255))
+        matches=[]
+        for f,(dx,dy) in DIRECTIONS.items():
+            sides={(dy,-dx),(-dy,dx)}
+            corners={(dx+x,dy+y) for x,y in sides}
+            if (not sides<=clear or not (corners & clear) or (3*dx,3*dy) not in hits
+                    or not all(hits<=p[f] for p in patterns)):
+                continue
+            x,y=576+87*dx,433-72*dy+round(2.3*dy*dy)
+            if _striped(ink,(x-38,y-31,x+38,y+31),.16,.10):
+                matches.append(f)
+        if len(matches)==1:
+            return matches[0]
     if name=="仇白" and len(hits)>=3 and len(clear)>=2:
         # 三格纵深必须连续，另需看清至少一个侧翼。不能把被气流地砖或技能按钮
         # 遮住的中心格当成反向证据，也不能只凭落在同一条直线的几个点判断。
@@ -475,13 +491,15 @@ class Verified:
             raise ValueError("需要收起商店的稳定备战画面。请关闭弹窗并核对回合")
         self.header=stamp
 
-    def stable(self):
+    def stable(self, *, first=None):
+        """关闭详情后可传入首帧。退场动画只补读，不重复点击或拖动。"""
         for attempt in range(3):
-            frame,img=self.frame()
+            frame,img=first if first is not None and attempt==0 else self.frame()
             try:
                 self.observe(img)
             except ValueError:
-                if not self.guard or attempt==2 or in_detail(img) or facing_prompt(img):
+                if ((not self.guard and first is None) or attempt==2
+                        or in_detail(img) or facing_prompt(img)):
                     raise
                 # 淡入淡出时按钮与黑条可能少一帧。只等待原回合，不用新画面覆盖明确冲突。
                 vision=Vision(self.pilot.reader)
@@ -491,7 +509,7 @@ class Verified:
                     raise
                 time.sleep(.16)
                 continue
-            if attempt:
+            if attempt and self.guard:
                 self.guard.view(self,img)
                 self.guard.events.append(dict(event="stableReread",extra=attempt))
             return frame,img
@@ -532,8 +550,7 @@ class Verified:
             if self.guard and getattr(self.board,"key",None)=="m05":
                 return self.clear_detail(img)
             return self.stable()
-        self.observe(img)
-        return frame,img
+        return self.stable(first=(frame,img))
 
     def panel_owner(self,img):
         if not in_detail(img) or facing_prompt(img):
@@ -662,22 +679,26 @@ class Verified:
         if self.guard:
             self.observe(img,modal=True)
         retry_name=False
-        confirmed=False
-        attempts=5 if self.guard and not gear else 3
+        confirmed=None
+        attempts=5 if self.guard or gear else 3
         for attempt in range(attempts):
             try:
                 if gear:
                     actual,slots=detail(self.pilot.reader,img)
                 else:
                     actual,slots=Vision(self.pilot.reader).detail_name(img),()
-                if actual!=name or not retry_name or confirmed:
+                if actual!=name or not retry_name:
                     break
-                confirmed=True
+                if confirmed is not None:
+                    if confirmed!=slots:
+                        raise ValueError("补读时装备栏变化，停止操作")
+                    break
+                confirmed=slots
             except ValueError as exc:
                 if attempt==attempts-1 or "详情姓名无法核实" not in str(exc):
                     raise
-                retry_name=bool(self.guard and not gear)
-                confirmed=False
+                retry_name=bool(self.guard or gear)
+                confirmed=None
             # 淡入时保留原详情。重读只认连续两次一致，不接受一次正确覆盖一次明确冲突。
             time.sleep(.16)
             frame,img=self.frame()
@@ -688,7 +709,7 @@ class Verified:
             raise ValueError("补读姓名仍不稳定，未继续部署")
         if actual!=name:
             raise ValueError(f"{pos} 实际为{actual}，预期{name}，中止")
-        if retry_name:
+        if retry_name and self.guard:
             self.guard.events.append(dict(event="detailReread", at=pos, name=name))
         if not gear and not isinstance(pos,int) and getattr(self.board,"key",None)=="m05":
             direction=range_direction(img,name)

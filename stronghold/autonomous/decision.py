@@ -210,6 +210,7 @@ def _offer(plan, item, legacy):
         card.pop("cycleRefund", None)
     bench_only = (plan["bench"] < RULES["maxDeck"] and not card.get("merge") and
                   (keep_finisher or card.get("copyTarget") or card.get("cycle") or
+                   card.get("courtyard",{}).get("reserve") or
                    card.get("retainHire") or trade.get("hold")))
     if item.get("avoidSale") or (not bench_only and (row.get("breaks") or row.get("lineup", {}).get("filler"))):
         reason = "拆关键联动或仅补低价值羁绊"
@@ -531,7 +532,16 @@ def _score(state, plan, first, second, turn):
                 or card.get("cycle") or card.get("spaceSale")):
             fit = fit_trial(state, card)
             if not fit["fits"]:
-                skip = fit["why"]
+                role=card.get("lineup", {})
+                if (card.get("victoria") and role.get("role") in ("叠层核心","输出核心")
+                        and role.get("routePriority") and not role.get("ownedCopies")
+                        and plan["bench"]<RULES["maxDeck"] and not state.get("benchFull")):
+                    # 杰西卡的持装叠层不要求首接敌。试排未补防时不计救场分，
+                    # 仍以首张核心的整备价值和装备、刷新、其他补强现货比较。
+                    net = value(item["rating"]["buyScore"], card["cost"])
+                    why = f"{fit['why']}，只计首张{name}的主线价值，整队另排"
+                else:
+                    skip = fit["why"]
             else:
                 net += GOLD * (1 + int(fit["safer"]) + max(fit["lanes"], 0))
         if (carry and name == lock.get("name") and card["slot"] == lock.get("slot")
@@ -540,6 +550,18 @@ def _score(state, plan, first, second, turn):
             # 免费刷、阵容变化后不再值钱、风险交易都不能靠旧意图强行买入。
             net += min(GOLD, net * .4) if not state["free"] else .01
             why = "上轮锁定目标，本轮重算仍为正收益。" + why
+        if (card.get("spaceSale") or {}).get("funding") and card.get("salePlan"):
+            # 同一笔筹资只能计一次总损失和实际退款。可锁时 trade 只报提前一轮
+            # 的增量，补回留店基准以与现钱三连同尺度比较，不再叠加推荐/首张奖励。
+            quote = card["salePlan"]
+            net = quote.get("netNow", quote["net"])
+            why = f"卖出{'、'.join(x['name'] for x in quote['sell'])}补差价，整组保留价值损失{quote['loss']:g}分"
+        tempo=(eco.get("courtPlan") or {}).get("upgrade")
+        if (tempo and lv==3 and card.get("merge") and not skip and not check
+                and tempo["left"]>=card["cost"] and not card.get("spaceSale")
+                and advice["op"]=="upgrade" and not state.get("frozen")):
+            # 升本不刷新原店，余额足够时保留第三张，先把奖励从四本提到五本。
+            skip="先升四再碰，原店留有第三张，升本后重读核价"
         add(card, net, why, skip=skip, check=check, fit=fit)
         # 买来上场和卖本体取赠牌是两种用途。后者只能作为复核建议，不能走普通卖回。
         if (name in ("伊桑", "吉星") and name not in gifts and not item.get("avoidSale")
@@ -552,6 +574,17 @@ def _score(state, plan, first, second, turn):
                 add(dict(op="review", name=name, slot=card["slot"], proposal=quote),
                     quote["net"], quote["why"], check=quote["why"])
 
+    # 两笔都能付清，且买入第三位投资人能核实，才延后同店的三连。成交后重新识别。
+    sequence=(eco.get("fivePlan") or {}).get("sequence")
+    if eco.get("courtPlan") and sequence:
+        first,third=sequence
+        ready=next((a for a in candidates if a["op"]=="buy" and a.get("name")==first
+                    and not (a.get("skip") or a.get("check")) and a["net"]>0),None)
+        if ready:
+            for row in candidates:
+                if row["op"]=="buy" and row.get("name")==third and not row.get("skip"):
+                    ready["net"]=max(ready["net"],row["net"])
+                    row["skip"]="投资人到齐后重读三连和奖励"
     # 只发一级升级。经济模块的多级方案已扣总费用，实际升一级后读新价。
     rows = eco["comparison"]
     refresh = rows[0]
@@ -587,6 +620,9 @@ def _score(state, plan, first, second, turn):
         # 升本会改变下轮自然发牌，给这项额外机会一个有上限的估值。
         # 不能把最高现货分直接当成升本收益，导致终端再高也被压过。
         if want:
+            tempo=(eco.get("courtPlan") or {}).get("upgrade")
+            if tempo:
+                best=max(best,tempo["value"])
             fund = eco.get("fundPlan") or {}
             ready = (fund.get("bounty") or {}).get("ready")
             bonus = GOLD * (4 if r <= 2 and ready else 2 if lv < 4 else 1)
@@ -656,7 +692,11 @@ def _score(state, plan, first, second, turn):
             if split:
                 chosen = dict(chosen, freezeAfter=split)
         action = {k: chosen[k] for k in ("op", "name", "cost", "slot", "kind", "cycle", "promotion",
-                                        "spaceSale", "level", "freezeAfter") if k in chosen}
+                                        "spaceSale", "level", "freezeAfter", "soloSwap") if k in chosen}
+        if chosen.get("soloSwap"):
+            swap=chosen["soloSwap"]
+            best["why"] += f"。{swap['out']}留整备区" + (
+                f"，先核对{swap['guard']}接防" if swap["guard"] else "，按整队重排")
         action.update(why=best["why"], net=best["net"], route=route)
         result = Decision(action, payload=dict(card=chosen, order=order, reference=second))
     result.context = context

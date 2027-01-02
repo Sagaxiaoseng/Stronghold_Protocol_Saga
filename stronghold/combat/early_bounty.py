@@ -1,4 +1,4 @@
-"""小贾开局的 R3 三金悬赏准备度。比较买牌前后余量，不预测胜率。"""
+"""小贾开局的 R3 悬赏准备度。比较买牌前后余量，不预测胜率。"""
 import csv
 from functools import lru_cache
 
@@ -13,6 +13,7 @@ from stronghold.strategy.operator_traits import DATA
 # 按单次击倒奖励筛选。持续两轮的战车仍算一项，不能预支第二场的钱。
 THREE = frozenset(k for k in bounty.RULES
                   if bounty.ACTIONS[k][2] == 3 and bounty.ACTIONS[k][0] != bounty.CATAPULT)
+TWO = frozenset(k for k in bounty.RULES if bounty.ACTIONS[k][2] == 2)
 WINDOW = 45  # 与 tools/combat_lab.py 的单目标校准窗口一致
 RESERVE = 1.20  # 给常规波次预留火力，不能将副目标伤害再加给悬赏敌人
 
@@ -30,23 +31,37 @@ def _duels():
     return table
 
 
-def _choices(offers):
+def target_pool(s):
+    from stronghold.strategy.courtyard import enabled
+    return TWO if enabled(s) else THREE
+
+
+@lru_cache(maxsize=256)
+def _two_hits(unit, mode, players):
+    # 沿用既有逐敌模拟的射速、技能、狂躁伤害和护甲算法。只算实际参与比较的牌。
+    from stronghold.tools.combat_lab import duel
+    p = planner.Planner(mode, players=players)
+    return {key: duel(*unit, p.stats(bounty.ACTIONS[key][0], 3), bounty.RULES[key][2])["dps"]
+            for key in TWO}
+
+
+def _choices(offers, pool=THREE):
     if not offers:
-        return THREE
+        return pool
     seen = set()
     for item in ([offers] if isinstance(offers, str) else offers):
         try:
             seen.add(bounty.resolve(item))
         except ValueError:
             continue
-    return seen & THREE
+    return seen & pool
 
 
 @lru_cache(maxsize=16)
-def _targets(mode, players):
+def _targets(mode, players, pool=THREE):
     p = planner.Planner(mode, players=players)
     targets = {}
-    for key in THREE:
+    for key in pool:
         eid, count, *_ = bounty.ACTIONS[key]
         e = p.stats(eid, 3)
         trait = bounty.RULES[key][2]
@@ -74,7 +89,8 @@ def _team(s, buy):
 
 def preparation(s, combat, buy=None):
     """按各悬赏独立计算封顶削血指数。未知站位按可集中火力估算，未计控制和阵亡。"""
-    choices = _choices(s.get("bounties"))
+    pool = target_pool(s)
+    choices = _choices(s.get("bounties"), pool)
     team = _team(s, buy)
     units = []
     guards = []
@@ -94,9 +110,10 @@ def preparation(s, combat, buy=None):
     if not choices or not units:
         return result
 
-    targets = _targets(s.get("mode", "个人20"), s.get("players"))
-    table = _duels()
-    dps = [(table.get(unit, {}), reach) for unit, reach in units]
+    mode, players = s.get("mode", "个人20"), s.get("players")
+    targets = _targets(mode, players, pool)
+    dps = [(_two_hits(unit, mode, players) if pool is TWO else _duels().get(unit, {}), reach)
+           for unit, reach in units]
     progress = 0.
     for key in choices:
         hp, need, passes, speed = targets[key]
@@ -116,7 +133,7 @@ def preparation(s, combat, buy=None):
     if combat.get("verdict") == "高危":
         score *= .8
     result["score"] = round(score, 1)
-    # 目标是有余力选常规三金，不要求所有高危机制都能处理。
+    # 只估当前路线需要的悬赏档位，未识别的敌人不当作已覆盖。
     result["ready"] = bool(enough and combat.get("verdict") != "高危"
                            and result["covered"] and score >= 60)
     return result
@@ -128,5 +145,5 @@ def covered_offers(s, combat):
             or combat.get("mass",{}).get("高危",0)>=.2):
         return set()
     field=[u for u in s["roster"] if u.get("pos") or u.get("deploy")]
-    return {k for k in _choices(s["bounties"])
+    return {k for k in _choices(s["bounties"], target_pool(s))
             if preparation(dict(s,roster=field,bounties=[k]),combat)["ready"]}

@@ -11,6 +11,7 @@ from stronghold.combat import boss_position
 from stronghold.market import economy
 from stronghold.strategy import ratings
 from stronghold.strategy.operator_traits import member_bonds, equipment_names
+from stronghold.strategy import victoria
 from stronghold.strategy.lineup_value import (attack_bonus, agility_bonus, agility_sources,
                                              blue_poison_bonus, iberia_dot)
 from stronghold.combat.combat_rules import frenzy, leader, PARAMS
@@ -137,12 +138,13 @@ def fighter(u, s, board, team):
     if name == "逻各斯":
         speed += (2 if elite else 1)*((layers.get("奥术",0)+layers.get("远见",0))//3)
     extra_arts = (.2+.004*layers.get("奥术",0)) if "奥术" in act and "奥术" in bonds else 0
+    vi_damage,knife=(victoria.attack_effects(u,act,layers) if victoria.enabled(s) else (1.,0.))
     scale = s.get("scale",1.1)
-    return dict(name=name, skill=equipped_name(u), pos=pos, box=reach(u,pos), med=is_healer(u),
+    return dict(name=name, victoriaDamage=vi_damage, skill=equipped_name(u), pos=pos, box=reach(u,pos), med=is_healer(u),
                 elite=elite,baseAtk=(v["atk"]+flat.get("atk",0))*scale,bonus=atk-1,
                 solo="独行" in bonds and act.get("独行")==1,
                 air=ranged or info["branch"]=="领主", arts=info["profession"]=="术师" or info["branch"]=="术战者",
-                atk=(v["atk"]+flat.get("atk",0))*scale*atk, extra_arts=extra_arts,
+                atk=(v["atk"]+flat.get("atk",0))*scale*atk, extra_arts=extra_arts+knife,
                 iberiaDot=iberia_dot(bonds,act,layers),
                 rate=speed/100/v["baseAttackTime"], pierce=.7 if prec and act["精准"]>=3 else 1,
                 defense=(v["def"]+flat.get("def",0))*scale,
@@ -222,7 +224,7 @@ def unit_work(team, enemy, lane, path, seconds=45, terrain=None):
         raw = a["atk"]
         dmg = raw*(1-pierce*enemy["res"]/100) if a["arts"] else raw-pierce*enemy["def"]
         extra = a["extra_arts"]*raw*max(.05,1-enemy["res"]/100)
-        dps = (max(.05*raw,dmg)+extra)*a["rate"]
+        dps = (max(.05*raw,dmg)+extra)*a["rate"]*a.get("victoriaDamage",1.)
         holds = any((g is a or path[path.index(g["pos"])-1] in a["box"]) for g in guards)
         contact = 1 if holds else min(1, len(tiles)/(3*max(.5,enemy["speed"])))
         k1,k2 = SKILLS.get(a["skill"],(.95,1.8))

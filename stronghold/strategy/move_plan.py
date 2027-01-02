@@ -31,6 +31,12 @@ def shortest(board,roster,target,limit=8):
     def frozen(state):
         return tuple(sorted(state.items()))
 
+    from stronghold.strategy.operator_traits import member_bonds
+    solo={i:u["name"] for i,u in units.items() if "独行" in member_bonds(u)}
+    def conflict(uid,other,on_field):
+        # 允许同一拖动直接交换独行，禁止先上新人再撤旧人的中间状态。
+        return uid in solo and any(i!=other and solo[i]!=solo[uid] for i in solo if i in on_field)
+
     facing={u["uid"]:u.get("facing") or "右" for u in target}
     turns={i for i in goal if units[i].get("pos") and units[i].get("facing")!=facing[i]}
 
@@ -46,6 +52,8 @@ def shortest(board,roster,target,limit=8):
             if other==uid:
                 continue
             src=loc.get(uid)
+            if src is None and conflict(uid,other,loc):
+                continue
             if src is None and other is None and len(now)>=limit:
                 continue
             if other is not None and src is not None and not board.legal(units[other],src):
@@ -86,7 +94,7 @@ def shortest(board,roster,target,limit=8):
             for uid in goal:
                 if units[uid].get("pos") or units[uid]["name"]==units[other]["name"]:
                     continue
-                if goal[uid]==src or not board.legal(units[uid],src):
+                if conflict(uid,other,start.values()) or goal[uid]==src or not board.legal(units[uid],src):
                     continue
                 nxt=start.copy()
                 nxt[src]=uid

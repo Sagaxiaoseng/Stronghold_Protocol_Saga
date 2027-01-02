@@ -8,7 +8,7 @@ from math import ceil
 from pathlib import Path
 from time import time
 
-from stronghold.core.board import OPS, RULES, TILES
+from stronghold.core.board import OPS, RULES, TILES, shop
 from stronghold.core.planner import personal_difficulty
 from stronghold.live.local_turn import atomic, read
 from stronghold.market.roll_policy import names
@@ -18,9 +18,10 @@ from stronghold.strategy.ratings import activated, counts
 # 跨回合只保留长效数据。出怪、临时层数、开店、倒计时等都必须重新观察。
 CARRY = ("map", "mode", "actualDifficulty", "protocol", "openingProtocol", "currentCommand",
          "bans", "banned", "custom", "types", "boss", "hidden", "players", "closed", "opened",
-         "maxBoard", "roster", "inventory", "gearHeld", "layers", "seen", "route", "strategy",
+         "maxBoard", "roster", "inventory", "gearHeld", "layers", "seen", "route", "strategy", "courtyard",
          "bondGoals", "transferTargets", "artilleryCenters", "hornUses", "others", "previousRoute",
-         "extras", "capabilities", "reconstructions", "autoScout", "birdcages")
+         "extras", "capabilities", "reconstructions", "autoScout", "birdcages",
+         "victoriaPurchases", "victoriaPending")
 IDENTITY = ("map", "actualDifficulty", "bans", "banned", "custom", "types", "openingProtocol")
 PHASES = ("shop", "deploy", "ready", "battle", "transition", "finished")
 
@@ -123,7 +124,7 @@ def lock_matches(target, current, store):
         return False
     previous, slot = target.get("store"), target.get("slot")
     if (not isinstance(previous, list) or not number(slot, 1, len(previous))
-            or target.get("name") not in OPS or previous[slot - 1] != target["name"]):
+            or (target.get("name") not in OPS and target.get("name") not in shop.GEAR) or previous[slot - 1] != target["name"]):
         return False
     if not store:
         return True  # 商店尚未展开，实际交易仍需双帧核对
@@ -239,6 +240,10 @@ class GameState:
         else:
             self.past.append(self.stats())
             self.turn = counters()
+            # 人工修正跨轮局面时可能沿用旧快照。历史敌人可保留，旧轮的已预览标记不能占用本轮。
+            if (s.get("scouted") == self.data.get("scouted")
+                    and not (s.get("seen") or {}).get(str(s["round"]))):
+                s.pop("scouted", None)
         keep_lock(self.data, s)
         self.data = s
         self.max_uid = max(self.max_uid, max(roster_key(s), default=0))
@@ -394,7 +399,7 @@ class GameState:
         elif op == "freeze":
             require(after.get("frozen") is True, "冻结未确认")
             store, slot = names(after.get("store", [])), action.get("slot")
-            if (number(slot, 1, len(store)) and action.get("name") in OPS
+            if (number(slot, 1, len(store)) and (action.get("name") in OPS or action.get("name") in shop.GEAR)
                     and store[slot - 1] == action["name"]):
                 after["lockIntent"] = dict(round=before["round"], name=action["name"], slot=slot,
                                            store=store, why=action.get("why", ""))

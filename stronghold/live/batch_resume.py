@@ -3,6 +3,7 @@ from stronghold.core.board import OPS, RULES
 from stronghold.market.batch import acquisition
 from stronghold.market.roll_policy import after_buy, prepare
 from stronghold.strategy.ratings import activated, counts
+from stronghold.strategy import victoria
 
 
 PASSIVE={"精准狙击镜","灵巧涡轮手套","迅捷作战粮","奥术法阵","萨尔贡浓茶",
@@ -20,7 +21,11 @@ def eligible(plan, *, standalone=False):
 
 def can_track_gear(state,plan,card):
     bag=state.get("inventory")
-    return (eligible(plan) and card["kind"]=="gear" and card["name"] in PASSIVE
+    luo=card.get("victoria") and victoria.enabled(state) and (
+        victoria.wearable(card["name"]) or card["name"]==victoria.TOY)
+    if luo and (state.get("victoriaPending") or victoria.names_of_gear(state)[card["name"]]):
+        return False  # 赠品或同名合成会改变槽位，核实后再继续
+    return (eligible(plan,standalone=bool(luo)) and card["kind"]=="gear" and (luo or card["name"] in PASSIVE)
             and not card.get("recruit") and not card.get("firstPart")
             and isinstance(bag,list) and all(isinstance(n,str) for n in bag)
             and len(bag)<RULES["maxInventory"] and card["name"] not in bag)
@@ -28,7 +33,9 @@ def can_track_gear(state,plan,card):
 
 def rebuild_state(state,plan,card,post,*,reward=None,standalone=False):
     """调用者已核实双帧、扣款、原店售空与槽位。每个已知获得事件只计一次。"""
-    if not eligible(plan,standalone=standalone and reward is not None) or post["coins"]!=plan["coins"]-card["cost"]:
+    permitted=(eligible(plan,standalone=standalone) if reward is not None
+               else can_track_gear(state,plan,card))
+    if not permitted or post["coins"]!=plan["coins"]-card["cost"]:
         return
     s=dict(state,coins=post["coins"],free=plan["free"],store=post["store"],frozen=False)
     for key in ("_routes","postMoveVerified","expectedFormation","benchFull","eliteChoices","sellPlan"):
@@ -37,9 +44,12 @@ def rebuild_state(state,plan,card,post,*,reward=None,standalone=False):
         s["coinSlots"]=post["coinSlots"]
     order=dict(plan["orders"],free=plan["free"])
     if reward is None:
-        if not can_track_gear(state,plan,card):
-            return
         s["inventory"]=[*state["inventory"],card["name"]]
+        if victoria.enabled(state):
+            from stronghold.core.board import shop
+            held=shop.amounts(s.get("gearHeld"),True)
+            held[card["name"]]+=1
+            s["gearHeld"]=dict(held)
         order["weights"]={**order["weights"],card["name"]:0}
     else:
         info=card["promotion"]
@@ -82,6 +92,8 @@ def rebuild_state(state,plan,card,post,*,reward=None,standalone=False):
                 s["hornUses"]=s.get("hornUses",0)+1
             s.update(roster=roster,active=activated(counts(roster)),hires=s["hires"]+1)
             order=after_buy(order,unit)
+        victoria.purchase(s,card["name"])
+        victoria.acquisition_gift(s,name)
         if slots(s)!=occupied|{reward["slot"]}:
             return
     return s,order

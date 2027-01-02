@@ -187,6 +187,11 @@ def boss_equipment(name, ratings, cost):
 
 def gear_score(name, ratings, pairs, cost=None):
     """付费候选按目标转职、定向招募或佩佩的初动需求筛选。"""
+    if getattr(ratings,"victoria",None):
+        from stronghold.strategy.victoria import equipment
+        result=equipment(ratings,name,shop.GEAR.get(name,{}).get("basePrice",2) if cost is None else cost)
+        if result:
+            return result
     if name in RECRUIT:
         price=shop.GEAR[name]["basePrice"] if cost is None else cost
         offer=recommend(ratings,name,price)
@@ -196,6 +201,22 @@ def gear_score(name, ratings, pairs, cost=None):
             if not offer["affordable"]:
                 result.update(defer="资金不足以支付装备和后续买牌费",buyScore=0)
             return result
+    if getattr(ratings,"court",None):
+        from stronghold.strategy.courtyard import recipe
+        goal=ratings.court["transfer"]
+        choice=recipe(ratings,bringing=name)
+        if choice and (choice["ready"] or name==ORB or ratings.court["online"]):
+            # 先开两远见。已有转职球时直接找缺件；只有材料时为寻球留钱。
+            score=93 if choice["ready"] else 83 if name==ORB else 68
+            return dict(name=name,buyScore=score,focusDelta=choice["bonus"],weight=1.,
+                        reason=choice["reason"],target=choice["target"],transfer=choice,
+                        courtGear=True,lockGear=choice["ready"])
+        if goal and (name in (ORB,goal["material"])) and not choice:
+            return dict(name=name,buyScore=0,focusDelta=0,weight=0.,target=None,
+                        reason="空弦已有组件，先核对背包和转职",defer="不重复购买已有组件")
+        if goal and goal["action"]!="保留" and cost!=0 and shop.GEAR[name].get("mimicBond"):
+            return dict(name=name,buyScore=0,focusDelta=0,weight=0.,target=None,
+                        reason="给空弦预留变形同构体",defer="当前优先转"+goal["bond"])
     option=transfer_purchase(name,ratings)
     if option:
         return dict(name=name,buyScore=59+option["bonus"],focusDelta=option["bonus"],

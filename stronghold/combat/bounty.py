@@ -97,10 +97,11 @@ def rank(p, choices, r, *, covered=(), **context):
             unknown.append(str(exc))
             continue
         x=score(p, key, r, **context)
-        # 阵容已达标的三金加入可复核候选，保留逐敌风险和硬性克制缺口。
+        # 加入对应赏金档位的可复核候选，保留逐敌风险和硬性克制缺口。
         if (r==3 and key in covered and x["enemy"]!=CATAPULT and x["tier"]!="极高"
                 and not any(t.startswith("缺") or t=="阻挡数不足" for t in x["reasons"])):
-            x["reasons"].append("在场阵容达到三金输出参考线，仍需核对机制")
+            tier = "两金" if ACTIONS[key][2] == 2 else "三金"
+            x["reasons"].append(f"在场阵容达到{tier}输出参考线，仍需核对机制")
             if x["advice"]=="避选":
                 x["advice"]="核对克制"
         rows.append(x)

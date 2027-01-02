@@ -141,6 +141,21 @@ class LiveIteration(TestCase):
         self.assertNotEqual(choose(GameState.start(dict(s,autoScout=False)),frames).action["op"],"scout")
         self.assertNotIn("scouted",new_round(game.data,dict(round=11,level=4,life=4,coins=12,actualDifficulty=20)))
 
+    def test_scout_does_not_survive_copying_yesterdays_shop(self):
+        s=initial(round=5,level=3,coins=9,autoScout=True,scouted="confirmed",
+                  seen={"5":["enemy_1267_nhpbr"]})
+        game=GameState.start(s)
+        game.sync(dict(game.data))
+        self.assertEqual(game.data["scouted"],"confirmed")
+        game.sync(dict(game.data,round=6))
+        self.assertNotIn("scouted",game.data)
+        self.assertEqual(game.data["seen"],s["seen"])
+        cards=["盟约之币","地灵","镜匠","卡达","云迹"]
+        self.assertEqual(choose(game,[view(game.data,cards) for _ in range(2)]).action["op"],"scout")
+        fresh=GameState.start(s)
+        fresh.sync(dict(s,round=6,seen={"6":["enemy_1267_nhpbr"]}))
+        self.assertEqual(fresh.data["scouted"],"confirmed")
+
     def test_cages_require_two_readings_and_owner(self):
         p=[[5,3],[6,1],[7,1]]
         s=initial(map="m05",round=11,level=4,roster=[unit("夜莺",pos=[2,4])])

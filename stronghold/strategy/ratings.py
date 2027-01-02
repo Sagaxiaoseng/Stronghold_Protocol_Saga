@@ -11,6 +11,7 @@ from stronghold.core.board import RULES, OPS, TILES, DIRECTIONS, Board, shop
 from stronghold.strategy.operator_traits import DATA, BONDS, CORE, REFERENCE, affiliations, estimate, extra_bond
 from stronghold.strategy.team_routes import partnerships, with_plan, route_bonus
 from stronghold.strategy.stack_plan import AGILITY, early_agility, second_archer, legal as legal_slot
+from stronghold.strategy import courtyard, victoria
 from stronghold.strategy.roster_value import intentions, adjust_trial, lineup_profile
 from stronghold.combat.combat_rules import frenzy
 from stronghold.strategy import yu
@@ -319,6 +320,7 @@ class Ratings:
             self.five=five_window(s,market(dict(s,active=self.active,layers=self.layers)),pairs)
         self.solo = {n for n in self.held if "独行" in affiliations(n)}
         self.limit = s.get("maxBoard",RULES["maxBoard"])
+        self.victoria=victoria.snapshot(self) if victoria.enabled(s) else None
         self.board = Board(s["map"],s.get("closed",[]),s.get("opened",[])) if s.get("map") in TILES else None
         self.reserves={}
         candidates={b for u in self.bench for b in member_bonds(u)
@@ -381,6 +383,7 @@ class Ratings:
             self.ctx["focusNeed"] = self.focus.need
             self.ctx["focusWeight"] = self.focus.weights
         self.hold = {id(u):self.current(u) for u in self.roster}
+        self.court = courtyard.snapshot(self) if courtyard.enabled(s) else None
         self.stack_core = None
         if not self.danger and r<14 and self.held["华法琳"]:
             # 优先保住在场、能开出更多有效层的那一张。重复同档仍可替换。
@@ -555,7 +558,9 @@ class Ratings:
             penalty += .23*self.hold[id(old)]["plainScore"]
             source = role(old["name"],old.get("elite",False))
             dest = role(n,merge)
-            if source[4]>=2 and dest[4]<2 and (self.frontline<=2 or self.shortage["front"]):
+            relief=swap and swap[0].get("pos")==old.get("pos") and role(
+                swap[0]["name"],bool(swap[0].get("elite")))[4]>=2
+            if source[4]>=2 and dest[4]<2 and not relief and (self.frontline<=2 or self.shortage["front"]):
                 penalty += 22
                 tags.append("减少前排")
             if source[3] and not dest[3] and self.healers==1:
@@ -814,9 +819,19 @@ class Ratings:
             if n in SKIP:
                 best.update(excluded="不再选用能天使",buyScore=0,plainBuyScore=0,use="跳过")
                 best["reasons"].insert(0,best["excluded"])
-            elif self.solo and "独行" in affiliations(n) and n not in self.solo:
-                best.update(excluded="已有独行干员",buyScore=0,use="跳过")
-                best["reasons"].append("已有独行干员，不再考虑另一名")
+            elif self.solo and "独行" in affiliations(n):
+                from stronghold.strategy.solo_swap import replacement
+                # 新旧独行可以同时持有，部署与追牌只取一种。让位的散牌不再反复买回。
+                changing=n not in self.solo
+                retired=(len(self.solo)>1 and self.victoria and victoria.W in self.solo
+                         and n!=victoria.W and not any(u["name"]==n and u.get("keep") for u in self.field))
+                if changing or retired:
+                    swap=replacement(self,n) if changing else None
+                    if swap:
+                        best=swap
+                    else:
+                        best.update(excluded="已有独行干员",buyScore=0,plainBuyScore=0,use="跳过")
+                        best["reasons"].append("已有独行干员，缺少可行且有收益的替换方案")
             if self.s["round"]<=2 and self.s["life"]>3 and not best.get("excluded"):
                 first=bool(n in OPENING and not self.held[n] and best["use"]!="整备区"
                            and not best["breaks"] and not best["replace"])
@@ -852,6 +867,10 @@ class Ratings:
                 activate_wind(self,n,best)
             if n in INVESTORS:
                 score_investor(self,n,best)
+            if self.victoria:
+                victoria.adjust(self,n,best)
+            if self.court:
+                courtyard.adjust(self, n, best)
             self.cache[n] = best
         return self.cache[n]
 

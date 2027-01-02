@@ -57,6 +57,14 @@ def equipment_names(items):
     return [(i.get("name","") if isinstance(i,dict) else i).rstrip("★") for i in items or () if i]
 
 
+def material_bond(name):
+    """商店只有基础锤，凯瑟琳和维多利亚结算还能给不能直接购买的特效锤。"""
+    if name in ("战栗维式重锤", "坚固维式重锤", "加速维式重锤", "灼燃维式重锤", "电流维式重锤", "终极维式重锤"):
+        return "维多利亚"
+    from stronghold.core.board import shop
+    return shop.GEAR.get(name, {}).get("mimicBond")
+
+
 def extra_bond(u):
     """只有已确认的转职或同一人身上已成套的装备生效。"""
     if u.get("extraBond"):
@@ -65,8 +73,7 @@ def extra_bond(u):
         return u["extraBond"]
     kit = equipment_names(u.get("equipment"))
     if "变形同构体" in kit:
-        from stronghold.core.board import shop
-        return next((shop.GEAR[n]["mimicBond"] for n in kit if shop.GEAR.get(n,{}).get("mimicBond")),None)
+        return next((b for n in kit if (b := material_bond(n))), None)
 
 
 def member_bonds(u):

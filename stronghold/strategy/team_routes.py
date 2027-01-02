@@ -158,6 +158,12 @@ def select(s,pool=None):
         s=with_opening(s)
     route = s.get("route","自动")
     route=ALIASES.get(route,route)
+    from stronghold.strategy import victoria
+    if victoria.enabled(s):
+        return victoria.route(s, pool or market(s))
+    if route == victoria.ROUTE:
+        # 选择其他协议后，旧路线不能误触发六维共享。
+        route = "自动"
     previous = s.get("previousRoute")
     previous=ALIASES.get(previous,previous)
     if route not in (*LINES,*MAGE_LINES,"炎迅捷","自动","关闭"):

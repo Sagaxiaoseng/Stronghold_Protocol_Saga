@@ -165,6 +165,16 @@ def comparison(s, combat, pool, q, pairs, routes, *, refresh=None):
         out.append(dict(level=lv,upgrade=upgrade,wallet=wallet,
                         net=round(ev-GOLD*upgrade+credit,2) if ev is not None else None,
                         cards=units[:5],gear=equips[:2],new=more[:3],focus=focus[:3]))
+        if local.victoria and lv==s["level"] and depth:
+            from stronghold.strategy.victoria import TOY
+            # 投资品不占用整轮找牌机会。用扣费后的实际钱包、原刷新上限重算，
+            # 排除刚拿到的玩偶，不能把未消耗的回款提前算成现钱。
+            toy=next((x for x in items if x["name"]==TOY),None)
+            if toy:
+                left=wallet-toy["cost"]
+                follow=min(depth,free+max(0,left-floor)) if refresh is not None else depth
+                rest=[x for x in items if x["name"]!=TOY]
+                out[-1]["afterToy"]=max(0,search_value(pool,lv,rest,left,free,follow) or 0)
         if credit:
             out[-1]["futureShops"]=credit
         if lock_value:
@@ -199,6 +209,8 @@ def compact(o):
             ans[k]=eco[k]
     if eco.get("fiveTiming"):
         ans["fiveTiming"]={k:v for k,v in eco["fiveTiming"].items() if k!="defense"}
+    if eco.get("courtPlan"):
+        ans["courtPlan"]=eco["courtPlan"]
     if eco.get("courtyard"):
         ans["courtyard"]=eco["courtyard"]
     if eco.get("routePlan"):

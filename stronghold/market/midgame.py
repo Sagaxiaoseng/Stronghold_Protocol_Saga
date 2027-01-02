@@ -48,9 +48,16 @@ def local_weight(q, n, row, order):
     """名单省略时，只为明确的首张主力和有兑现价值的三连生成动态目标。"""
     if (not order.get("autoWeights") or not order.get("dynamicTargets",True)
             or n in order["weights"] or row.get("defer") or row.get("excluded")
-            or row.get("checkFit") or row.get("breaks")):
+            or row.get("checkFit")):
         return
     p=row["lineup"]
+    court=row.get("courtyard")
+    # 有整备空位时，留白华/空弦对子不会立即换下任何人，仍保留上场前的换位检查。
+    if row.get("breaks") and not (court and court["reserve"] and len(q.bench)<RULES["maxDeck"]
+                                  and not q.s.get("benchFull")):
+        return
+    if court and court["priority"]>=order["low"]:
+        return row["buyScore"]
     if p["filler"] or p.get("rewardOnly") or p.get("triple",{}).get("rewardOnly"):
         return
     if (p["role"] in ("输出核心","备选输出") and p["ownedCopies"]==1 and not row["elite"]

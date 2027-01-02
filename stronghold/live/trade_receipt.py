@@ -25,6 +25,24 @@ def open_slots(frame,r):
             wood=(red>160)&(green>118)&(red-green>15)&(green-blue>12)
             if wood.mean()>.92 and base.std(axis=(0,1)).mean()<28:
                 continue
+            # 冰面左缘在第一格右上角形成斜亮边。只有暗底连续、没有居中
+            # 等级数字且脚下确认为完整蓝冰时才滤掉，其他疑似角标仍按占用处理。
+            if slot==1:
+                light=icon.max(axis=2)
+                ice=((blue>120)&(blue>green+10)&(green>red+10)).mean()
+                if r in (14,15):
+                    # 首领镜头右移半格，此处露出冰面阴影的右上角。真角标中间
+                    # 有亮色等级笔画，或下方有干员遮挡，任一不确定均保留占位。
+                    if (ice>.92 and base.std(axis=(0,1)).mean()<39
+                            and light.max()<132 and light[:4,:5].mean()<88
+                            and (light[:8,10:]>=100).mean()>.90
+                            and light[-4:].max()<100):
+                        continue
+                elif (light[:,:6].max()<104 and light[8:,3:10].max()<104
+                        and (light[:5,11:]>145).mean()>.80 and light[-3:,11:14].mean()<115
+                        and ice>.82
+                        and base.std(axis=(0,1)).mean()<33):
+                    continue
             result.add(slot)
     return result
 

@@ -381,15 +381,21 @@ def hire_outlook(s,n,elite,actual,active,danger):
     return dict(known=known,includingPurchase=current,additional=future,possible=possible,bonus=points)
 
 
-def transfer_layers(q, field, u, bond):
+def transfer_layers(q, field, u, bond, *, replace=False):
     """在既定站位下，只估受益者新增那一条盟约。首轮获得特质不追溯。"""
     if (u not in field or not BONDS[bond]["canStack"] or bond in member_bonds(u)
-            or extra_bond(u)):
+            or extra_bond(u) and not replace):
         return {}
     count=q.before[bond]+1
     if bond not in q.active and count not in q.thresholds[bond]:
         return {}
     active={**q.active,bond:count}
+    if replace and (previous:=extra_bond(u)) and previous in active:
+        if not any(a is not u and a["name"]==u["name"] and previous in member_bonds(a) for a in field):
+            if active[previous]<=q.thresholds[previous][0]:
+                del active[previous]
+            else:
+                active[previous]-=1
     sources=[a for a in field if a["name"] in CAP_SOURCES]
     target=dict(u,extraBond=bond)
     ctx=dict(q.ctx,sourcePos=u.get("pos"),extraBond=bond,capSources=sources)
@@ -401,6 +407,12 @@ def transfer_layers(q, field, u, bond):
     if not u.get("pos"):
         return parts
     seen=set()
+    court=bool(getattr(q,"court",None) and u["name"]=="空弦")
+    if court:
+        from stronghold.strategy.courtyard import attack_uses, AMIYA
+        from stronghold.strategy.operator_traits import amiya_extra
+        in_aura=any(agility_sources(u["pos"],active,q.layers,[a for a in field if a is not u]))
+        uses=attack_uses(target,ctx["waveSeconds"],active,q.layers,in_aura=in_aura)
     for src in field:
         n=src["name"]
         if n not in LINK and n not in ("华法琳","佩佩"):
@@ -416,7 +428,8 @@ def transfer_layers(q, field, u, bond):
             if grade in seen:
                 continue
             seen.add(grade)
-            uses=own_casts(target,ctx["waveSeconds"],active,q.layers)
+            if not court:
+                uses=own_casts(target,ctx["waveSeconds"],active,q.layers)
             amount=warfarin_gain(target,grade,uses,sources)
         elif n=="佩佩":
             amount=capped(target,9*grade,ctx.get("stuns",0)*grade,sources)
@@ -426,6 +439,11 @@ def transfer_layers(q, field, u, bond):
             amount=LINK[n]*grade
         if amount:
             parts[n]=parts.get(n,0)+amount
+    if court and seen:
+        extra=sum(amiya_extra(target,2 if a.get("elite") else 1,uses,seen,sources,ctx)
+                  for a in field if a["name"]==AMIYA and faces(a,u["pos"]))
+        if extra:
+            parts[AMIYA]=extra
     return parts
 
 
@@ -489,6 +507,15 @@ def transfer(q,field,*,orb_owned=False):
         q.before.update(counts([*field,*q.bench]))
         q.active=activated(q.before)
         q.field=field
+    if getattr(q,"court",None):
+        from stronghold.strategy.courtyard import recipe
+        item=recipe(q,bringing=None if orb_owned else orb,field=field)
+        if item and item["ready"]:
+            actor=next(u for u in field if u["name"]==item["target"] and u.get("uid")==item["uid"])
+            parts=transfer_layers(q,field,actor,item["bond"],replace=bool(item["replace"]))
+            return dict(item,layerSources=parts,layerDelta=sum(parts.values()))
+        if q.court["transfer"] and q.court["transfer"]["action"]!="保留":
+            return dict(bonus=6,reason="预留给空弦，先确认上场与转职材料")
     choices=[]
     for u in field:
         n=u["name"]
