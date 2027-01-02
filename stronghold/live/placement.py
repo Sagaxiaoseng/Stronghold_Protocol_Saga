@@ -632,7 +632,18 @@ class Verified:
                 frame,img=self.frame()
             if not in_detail(img):
                 raise ValueError("同名干员详情已关闭，取消核验")
-            self.observe(img,modal=True)
+            try:
+                self.observe(img,modal=True)
+            except ValueError:
+                # 投影晋升/打开详情动画会短暂遮住标题。只在同回合仍可解释且无弹窗时只读重采。
+                vision=Vision(self.pilot.reader)
+                h=vision.header(img)
+                if (not self.header or attempt==3 or facing_prompt(img) or vision.decision_overlay(img)
+                        or any(h.get(k) not in (None,v) for k,v in
+                               zip(("actualDifficulty","round","life"),self.header))):
+                    raise
+                last=previous_direction=None
+                continue
             try:
                 value=copy_reading(self.pilot.reader,img)
                 signature=identify(peers,value)
@@ -642,7 +653,7 @@ class Verified:
                 previous_direction=None
                 continue
             direction=(range_direction(img,value["name"]) if self.guard and not isinstance(pos,int)
-                       and getattr(self.board,"key",None)=="m05" else None)
+                       and getattr(self.board,"key",None) in ("m05","m06") else None)
             if last is not None and last!=signature:
                 raise ValueError("同名干员两帧精锐或装备发生变化，禁止调位")
             if last==signature:
@@ -711,7 +722,7 @@ class Verified:
             raise ValueError(f"{pos} 实际为{actual}，预期{name}，中止")
         if retry_name and self.guard:
             self.guard.events.append(dict(event="detailReread", at=pos, name=name))
-        if not gear and not isinstance(pos,int) and getattr(self.board,"key",None)=="m05":
+        if not gear and not isinstance(pos,int) and getattr(self.board,"key",None) in ("m05","m06"):
             direction=range_direction(img,name)
             if not direction and not local_blocker(name):
                 # 排阵从展开动画取到第一帧时，范围着色尚不完整。只复读同一个详情。
@@ -754,12 +765,14 @@ class Verified:
         self.stable()
         return seen[2]
 
-    def equip(self,index,dst,name,new,old=None):
+    def equip(self,index,dst,name,new,old=None,*,expected_before=None):
         if not 1<=index<=5:
             raise ValueError("装备栏编号须为从左至右 1～5")
         if not isinstance(dst,int) and not self.board.legal({"name":name},dst):
             raise ValueError("目标干员与地形不符，请核对地图和格子")
         slots=self.inspect(dst,name,gear=True)
+        if expected_before is not None and sorted(x for x in slots if x)!=sorted(expected_before):
+            raise ValueError("穿戴前实际装备与已核实名单不符，未拖动")
         if old:
             if not all(slots) or slots.count(old)!=1 or new in slots:
                 raise ValueError("必须先核实满装、唯一待挤掉装备和另一件保留装备")
@@ -770,8 +783,19 @@ class Verified:
         frame,img=self.stable()
         self.click(frame,source)
         frame,img=self.frame()
-        if not in_detail(img) or read_label(self.pilot.reader,img,(10,213,158,240))!=norm(new):
-            raise ValueError("未核实装备栏物品，停止拖动")
+        for attempt in range(3):
+            if in_detail(img):
+                if self.header:
+                    self.observe(img,modal=True)
+                label=read_label(self.pilot.reader,img,(10,213,158,240))
+                if label and label!=norm(new):
+                    raise ValueError("装备槽已变化，未拖动")
+                if label==norm(new):
+                    break
+            if attempt==2:
+                raise ValueError("未核实装备栏物品，停止拖动")
+            time.sleep(.16)
+            frame,img=self.frame()
         self.dismiss(frame)
         frame,pt=self.at(dst)
         self.drag(frame,source,gear_drop_point(dst,pt),720)
@@ -780,6 +804,10 @@ class Verified:
             self.confirm(name,new,old,slots)
         after=self.inspect(dst,name,gear=True)
         expected=sorted([n for n in slots if n and n!=old]+[new])
+        if not old and after==slots and self.guard:
+            # 回执可能晚到。只检查一次原对象，禁止把未见装备当作允许再拖的证据。
+            time.sleep(.22)
+            after=self.inspect(dst,name,gear=True)
         if sorted(n for n in after if n)!=expected:
             raise ValueError(f"{dst} {name} 穿戴后读到{after}，预期{expected}，请核对相邻格，禁止自动重试")
         return dict(verified=True,unit=name,at=dst,removed=old,equipment=after)

@@ -31,14 +31,21 @@ def space_options(plan, *, funding=False):
         return []
     copies=Counter(u["name"] for u in roster)
     slots=Counter(u.get("slot") for u in roster if not u.get("pos"))
-    protected=CORE | set(order.get("lockTargets",())) | set(book["protect"])
+    protected=set(order.get("lockTargets",())) | set(book["protect"])
+    from stronghold.strategy.courtyard import enabled
+    if enabled(s) and 11<=s["round"]<=13 and s.get("transferTargets")!={}:
+        from stronghold.market.market_guards import investment
+        inv=investment(s)
+        if not inv["need"] or (s.get("layers",{}).get("远见",0)>=100 and s.get("life",0)>6):
+            protected.update(inv["names"])
     protected.update(n for group in order.get("alternatives",()) for n in group)
     protected.update((book.get("stackCore"),s.get("target")))
     result=[]
     for row in book["rows"]:
         u=roster[row["index"]]
         n,uid,slot=u["name"],u.get("uid"),u.get("slot")
-        if (n in protected or n in (s.get("targets") or ()) or copies[n]!=1
+        if (n in protected or (n in CORE and not row.get("growthExpired"))
+                or n in (s.get("targets") or ()) or copies[n]!=1
                 or type(slot) is not int
                 or not 1<=slot<=RULES["maxDeck"] or slots[slot]!=1 or row["field"] or row["keep"]
                 or u.get("elite") is not False or u.get("copies",1)!=1 or row.get("lowPairBonus")

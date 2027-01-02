@@ -24,7 +24,7 @@ from stronghold.strategy.opening_roster import SKIP
 from stronghold.combat.estimate import cases, gate, plan
 from stronghold.combat.gun_shield import shield_window, yan_projection
 from stronghold.strategy.lineup_value import agility_bonus, blue_poison_bonus, wind_settlement
-from stronghold.strategy.finishers import BLAZE, BRANCHES, CHEN, MAGE, SWIFT_TARGET, QIU, QIU_RATIO, main_plan
+from stronghold.strategy.finishers import BLAZE, BRANCHES, CHEN, MAGE, SWIFT_TARGET, QIU, QIU_RATIO, main_plan, courtyard_terminals
 from stronghold.strategy import yu
 from stronghold.combat.boss_aggro import covered_pairs
 from stronghold.strategy.move_plan import NoDirectRoute, shortest
@@ -129,6 +129,26 @@ def place_pair(poses, i, j, pairs, legal, pinned):
             yield linked
 
 
+def contact_pairs(poses, gun, guard, lane, legal, pinned, boxes):
+    """同时试挡位和狙击镜站位。首接敌距离必须大于三格，挡位本身也应可打。"""
+    def candidates():
+        for contact, block in zip(lane, lane[1:-1]):
+            if block not in legal[guard]:
+                continue
+            # 只试已有朝向和正对来路，不为预期首领额外展开四向穷举。
+            incoming = (contact[0] - block[0], contact[1] - block[1])
+            fronts = [d for d, delta in DIRECTIONS.items() if tuple(delta) == incoming]
+            for pos in legal[gun]:
+                if pos == block or not scope_range(pos, contact):
+                    continue
+                for direction in DIRECTIONS:
+                    hit = boxes[gun, (pos, direction)]
+                    if contact in hit and block in hit:
+                        for face in dict.fromkeys([poses[guard][1], *fronts]):
+                            yield (pos, direction), (block, face)
+    yield from place_pair(poses, gun, guard, candidates(), legal, pinned)
+
+
 def split_finishers(poses, attackers, medics, boss, boxes, legal, pinned):
     """胄的刺骨之弹可能同时控制两名终端。把其中一人的命中格与华法琳对位一起换。"""
     for i in sorted(set(attackers)-pinned):
@@ -185,6 +205,43 @@ def courtyard_links(poses, medics, rabbits, targets, rank, legal, pinned):
             if all(slot[0] in legal[i] and (i not in pinned or poses[i] == slot)
                    for i, slot in zip(sources, slots)):
                 yield {**poses, **dict(zip(sources, slots))}
+
+
+def courtyard_relay(poses, start, archers, medics, rabbits, hammers, rank, legal, pinned):
+    """从现有空弦出发找一条直线。空弦朝医兔，医兔回头，佩佩再朝外，金白华分两侧。"""
+    if not (rabbits and hammers and medics):
+        return
+    back={"右":"左","左":"右","上":"下","下":"上"}
+    sources=[min(i for i in medics if rank[i]==k) for k in sorted({rank[i] for i in medics})]
+    rabbit=max(rabbits,key=lambda i:(rank[i],-i))
+    hammer=max(hammers,key=lambda i:(rank[i],-i))
+    for archer in sorted(archers):
+        if archer not in start:
+            continue
+        other=sorted(rabbits-{rabbit})
+        helper=other[0] if other else None
+        fixed=set(poses)-{archer,rabbit,hammer,helper,*sources}
+        for base in (start,poses):
+            rest={i:base.get(i,poses[i]) for i in fixed}
+            if len({p for p,_ in rest.values()})!=len(rest):
+                continue
+            x,y=start[archer][0]
+            for d,(dx,dy) in DIRECTIONS.items():
+                mid=(x+dx,y+dy)
+                head=(x+2*dx,y+2*dy)
+                chain={archer:((x,y),d),rabbit:(mid,back[d]),hammer:(head,d)}
+                around=[((x-u,y-v),f) for f,(u,v) in DIRECTIONS.items() if (x-u,y-v)!=mid]
+                for slots in permutations(around,len(sources)):
+                    seed={**rest,**chain,**dict(zip(sources,slots))}
+                    # 第二名医兔优先覆盖佩佩，也可指向第一名医兔。不叠算同档同一目标。
+                    options=[None] if helper is None else [((a-u,b-v),f)
+                             for a,b in (head,mid) for f,(u,v) in DIRECTIONS.items()]
+                    for slot in options:
+                        proposal=seed if slot is None else {**seed,helper:slot}
+                        if (len({p for p,_ in proposal.values()})==len(poses)
+                                and all(p in legal[i] and (i not in pinned or poses[i]==(p,f))
+                                        for i,(p,f) in proposal.items())):
+                            yield proposal
 
 
 def courtyard_safe(before, after):
@@ -260,6 +317,10 @@ def finisher_value(name,bonds,have,layers,route,cautious):
         return (42+8*(route=="炎迅捷") if ready else 0),0
     agile=have.get("灵巧",0)>=2
     aura=8+min(14,layers.get("灵巧",0)*.1) if agile else 0
+    if name=="维什戴尔":
+        precision=have.get("精准",0)>=3
+        return (26 + 10*(have.get("协防干员",0)>=2)
+                + (12+min(18,layers.get("精准",0)*.08) if precision else 0)),aura
     if name==victoria.M and route==victoria.ROUTE:
         return 44+16*(have.get(victoria.VI,0)>=3),aura
     if name==CHEN:
@@ -326,7 +387,9 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     reserve_needed=(s["life"]<=9 or forecast["verdict"]=="高危" or s["round"]<=8 and not spare)
     rear_path=rear_cells(s,board,load) if reserve_needed else ()
     corners=bends(board,load) if 7<=s["round"]<=13 else ()
-    air_check=flights if board.key=="m05" and 7<=s["round"]<=13 else ()
+    # 已查明的空路从前期开始检验，未侦察的特训标签本身不足以推断当轮有飞机。
+    observed_air=bool(s.get("groups") or s.get("seen",{}).get(str(s["round"])))
+    air_check=flights if board.key=="m05" and not late and (observed_air or 7<=s["round"]<=13) else ()
     # 未侦察时要防备候选飞机，但不因为推测存在重盾就拆掉正常的叠层站位。
     known_ground=bool(s.get("groups") or s.get("seen",{}).get(str(s["round"])) or s.get("laneLoads"))
     urgent=s["life"]<=9 or forecast["verdict"]=="高危"
@@ -341,7 +404,8 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     limit=s.get("maxBoard",RULES["maxBoard"])
     units={u["uid"]:u for u in roster}
     scope_center=s.get("bossStop") or (spec[0] if spec else None)
-    scoped={i for i,u in units.items() if late and scope_center and (u["name"] in (CHEN,QIU) or q.victoria and u["name"]==victoria.M)
+    scoped={i for i,u in units.items() if late and (scope_center or moving) and (
+            u["name"] in (CHEN,QIU,"维什戴尔") or q.victoria and u["name"]==victoria.M)
             and "精准狙击镜" in kit(u)}
     start={i:(tuple(u["pos"]),u.get("facing") or "右") for i,u in units.items() if u.get("pos")}
     keep={i for i in start if units[i].get("keep")}
@@ -351,6 +415,11 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     keep.update(pinned)
     eligible=[i for i,u in units.items() if not u.get("benchOnly") and not u.get("unavailable")
               and (i in start or u["name"] not in SKIP)]
+    if (_exact is None and s["round"]==15 and courtyard.enabled(s)
+            and len(roster)>=limit+RULES["maxDeck"]):
+        # 末轮即使把出战位全用完也没有召唤物整备槽。先比较能实际换入的前排，
+        # 避免刚召回 Mon3tr 又要求把它从满仓换回。已在场的主人仍可留场。
+        eligible=[i for i in eligible if i in start or units[i]["name"] not in ("机械师","Mon3tr")]
     size=min(limit,len(eligible))
     if not size:
         raise ValueError("尚无可部署干员")
@@ -422,6 +491,17 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     # 只有缺少可用火陈时才把仇白按替补终端计，避免两者叠加同一份主核收益。
     backup=qius if fire_team and not chens_available else set()
     finishers={i for i,n in names.items() if n in FINISHERS}|backup
+    court_targets=courtyard_terminals(q) if late else {}
+    if "维什戴尔" in court_targets:
+        finishers.update(i for i in eligible if names[i]=="维什戴尔")
+        preferred=["维什戴尔", *preferred]
+    # 持有但还没穿的镜子只参与选位，不能计入已命中和实战伤害。
+    scope_plan=set()
+    if court_targets and "精准狙击镜" in (s.get("inventory") or ()):
+        from stronghold.market.closing_shop import _carrier, SCOPE
+        pending_scope=_carrier(s,SCOPE)
+        if pending_scope:
+            scope_plan.add(pending_scope["targetUid"])
     # 宽裕局保住休整末的叠层位，终端提前上场只看原有基础战力。
     if luo and luo.terminal(eligible) is not None:
         finishers=luo.morphis
@@ -472,6 +552,10 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     pallas={i for i in eligible if names[i]=="帕拉斯" and not late}
     bard_ids={i for i in eligible if names[i]=="魔王"}
     heavy_guards={i for i in tank if moving and blocking(units[i])>=leader["blockRequired"]}
+    fin=bool(moving and leader.get("needsContact"))
+    # 末轮满整备区边缘时，选向还需要一次撤回、再部署。先搜索能保留朝向的接敌方案。
+    tight_turns=(fin and court_targets and
+                 len(roster)-len(start)+sum(isinstance(p,int) for p in summons.values()) >= RULES["maxDeck"]-1)
     compare_bard=bool(moving and bard_ids and chens_available)
     # 初筛只保留可能组成的联动，最终必须按真实格子、朝向、射程重算。
     copy_options={}
@@ -657,6 +741,16 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                             nominate("双华医兔",ids,value,potential)
                         if owners.intersection(ids):
                             nominate("双华上限",ids,value,potential)
+                # 伪双路可在合流处共用前排。只新增候选，仍须同样的路线、治疗和风险验收。
+                if (court and not urgent and len(amiyas.intersection(ids))>=2 and load
+                        and len(court_archers.intersection(ids))==1 and medics.intersection(ids)
+                        and {rank[i] for i in medics.intersection(ids)}=={rank[i] for i in medics}
+                        and any(names[i]=="佩佩" for i in ids)):
+                    arcane=len({names[i] for i in ids if "奥术" in bonds[i]})
+                    if all(i in start or i in amiyas for i in ids) and arcane>=min(2,q.active.get("奥术",0)):
+                        nominate("双医兔原阵",ids,value,potential)
+                    nominate("双医兔佩佩",ids,value,potential+60*sum(i in start for i in ids)
+                             +100*(arcane>=2 and "奥术" in q.active))
                 if (court and not medics and court_archers.intersection(ids) and vision_peers.intersection(ids)
                         and len(tank.intersection(ids))>=min(front_demand,len(tank))):
                     nominate("双远见",ids,value,potential)
@@ -691,8 +785,17 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                         # 兼顾原有对空火力，不能将两个保命方案都交给同一支纯地面队。
                         nominate("叠层兼顾对空",ids,value,potential+sum(
                             24*rank[k] for k in ids if k in anti_air and k in start and k not in chens_available))
+                if (court_targets and late and final_cores.intersection(ids) and tank.intersection(ids)
+                        and foxes.intersection(ids) and medics.intersection(ids)
+                        and len({names[i] for i in ids if "精准" in bonds[i]}) >= 3
+                        and len({names[i] for i in ids if "灵巧" in bonds[i]}) >= 2):
+                    nominate("聚合与狐火保终端", ids, value, potential)
                 if compare_shelter and len({names[i] for i in ids if i in care_ids})>=3:
                     nominate("三聚合",ids,value,potential)
+                    if court_targets and final_cores.intersection(ids) and tank.intersection(ids):
+                        kinds={names[i] for i in ids if "精准" in bonds[i]}
+                        if len(kinds)>=3 and len({names[i] for i in ids if "灵巧" in bonds[i]})>=2:
+                            nominate("三聚合三精准保终端",ids,value,potential)
                     if chens_available and chens_available.issubset(ids):
                         nominate("三聚合保火陈",ids,value,potential)
                         if qius.intersection(ids) and (not sarias or sarias.intersection(ids)):
@@ -766,8 +869,11 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     choices=[]
     single_swap=None
     before=None
+    fixed_pins = pinned
     for preliminary,team in pool:
         ids=set(team)
+        # 已放重构体时保留主人原格和朝向。撤下主人的另一组候选须先完成召回复核。
+        pinned = fixed_pins | {i for i in team if court_targets and i in start and isinstance(summons.get(i), tuple)}
         out=ids-heal
         med=ids&heal
         fronts=ids&tank
@@ -977,7 +1083,15 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
             # 移动矩兽按路径上第一名过载后也能拦住的前排估算。格子用于近战覆盖，
             # 非实测中心，不能据此给狙击镜加伤，也不假设提前被束缚的位置。
             guard_at=next((p for p in boss_path if at.get(p) in heavy_guards),None) if moving else None
-            contact={guard_at} if guard_at else set()
+            # 鳍的接触点按挡位朝红门的前一格估计，脚下与再退一格只计容错。
+            # 矩兽仍按原过载规则。实测 bossStop 永远优先于两种估计。
+            boss_point=guard_at
+            fallback=()
+            if fin and guard_at:
+                idx=boss_path.index(guard_at)
+                boss_point=board.paths[leader["lane"]][idx]
+                fallback=boss_path[idx:idx+2]
+            contact={boss_point} if boss_point else set()
             if moving:
                 if not guard_at:
                     score-=145
@@ -987,6 +1101,28 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                     score-=sum(36 for p in forward if at.get(p) in priority or at.get(p) in med)
             reached={i for i in priority if (not moving or guard_at) and area[i] & (stop_area or boss or contact or (
                      contacts_area if i in air_dps else ground_area))}
+            if fin and guard_at:
+                # 在重构体之后才接敌会把它误当成空地，无法预知它延迟首领的时间。
+                # 起点之后尽早拦截，保留第二段攻击窗口，避免压到出口。
+                score-=5*max(0,idx-3)
+                if any(p in boss_path[:idx] for p in summons.values() if isinstance(p,tuple)):
+                    score-=27
+                for i in priority:
+                    if i in reached:
+                        score+=9*sum(p in area[i] for p in fallback)
+                        if (i in scoped or i in scope_plan) and scope_range(m[i][0],boss_point):
+                            score+=18
+                    else:
+                        score-=56
+                for i in fox:
+                    covers=suzuran_covers(m[i][0],contact)
+                    score+=16 if covers else -14
+                    if explain:
+                        suzuran.append(dict(uid=i,skill3Hit=covers,approxRadius=3,estimated=True))
+                # 链式伤害不宜同时波及所有直接治疗与终端。三聚合仍单独核算覆盖。
+                for i in reached:
+                    near=sum(sum((a-b)**2 for a,b in zip(m[i][0],m[h][0]))<=2.25 for h in med)
+                    score-=4*near+10*bool(med and near==len(med))
             if layout:
                 fixed_area=stop_area or boss or contact
                 extra_score,luo_report=layout.score(m,area,reached,fixed_area or ground_area,
@@ -1123,6 +1259,16 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                     score+=bonus
                 else:
                     score+=support_check.evaluate(m,area,at,engaged=engaged)
+            if (flights and not late and (observed_air or
+                    s.get("scouted")=="unresolved" and s["round"]<=4 and "飞行" in s.get("types",()))):
+                # 逐航线相交。不能把 m05 的 (1,1) 当成所有地图的出口，也不能用地面火力抵消缺口。
+                uncovered=sum(w for track,w in flights if not cells.intersection(track))
+                score-=120*uncovered
+                if explain:
+                    lane_support=lane_support or {}
+                    lane_support["uncertainAir"]=not observed_air
+                    lane_support["flightPaths"]=[dict(shooters=sorted(i for i in air_dps if area[i]&track),
+                                                      weight=round(w,4)) for track,w in flights]
             burn_count={}
             if burns:
                 for lane,point in stops.items():
@@ -1176,8 +1322,12 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                 score+=care_weight*min(34,bonus)*(1+min(.3,care_gain/100))
             healed=(set().union(*(area[i] for i in med))-{m[i][0] for i in terrain.banned}) | protected
             shelter=[]
+            if court_targets and priority and active.get("聚合",0)>=2 and med:
+                score+=10
             if active.get("聚合",0)>=3 and (late or explain):
                 shelter=[i for i in team if m[i][0] in protected]
+                if late and court_targets and priority:
+                    score+=(4 if fin else 2)*len(shelter)+12*sum(i in priority for i in shelter)
                 if late and not survival:
                     score+=sum(1+2*(i in fronts or i in primary) for i in shelter)*(1 if s["round"]==14 else .45)
             if survival:
@@ -1218,7 +1368,7 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                 if not covered:
                     unhealed.append(i)
                     score-=(13 if late else 7) if i in fronts or late else 2
-                target_box=(stop_area or contact) if i in priority and (stop_area or moving) else boss
+                target_box=(stop_area or contact) if (i in priority or fin and i in range_dps) and (stop_area or moving) else boss
                 if target_box and i in fox:
                     # 狐火渺然期间停止普攻，技能覆盖另算，不和火陈等主输出抢近身格。
                     if not area[i]&target_box:
@@ -1255,7 +1405,7 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
             for i in reached:
                 base,aura=priority[i]
                 bonus=base+(0 if i in aura_miss else aura)
-                if i in scoped and scope_range(m[i][0],scope_center):
+                if i in scoped and scope_center and scope_range(m[i][0],scope_center):
                     bonus+=base*.30
                 score+=bonus
                 if explain:
@@ -1278,7 +1428,11 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
             extra_links=[]
             if s["round"]<=14 or support_amiya or any(names[i] in ("华法琳","塞雷娅","旅骨","霍尔海雅","砾") for i in team):
                 sources=[make(m,i) for i in buffs]
+                # 同一候选站位只估一次锤击窗口，给阿米娅和佩佩共用，避免按技能次数虚算眩晕。
+                impacts={i:opportunities(board,load,ground,peps[i],i,m,area,
+                                          damage,stops,guards,healed,approx) for i in peps if not late}
                 seen=set()
+                enhanced=set()
                 aimed=defaultdict(set)
                 if support_amiya:
                     for w in eligible_aim:
@@ -1295,7 +1449,16 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                                 contacts_area if j in air_dps else ground_area):
                             usable=0
                         if i in support_amiya:
-                            add=amiya_extra(make(m,j),rank[i],usable,aimed[j],sources,q.ctx)
+                            if (j,rank[i]) in enhanced:
+                                continue
+                            enhanced.add((j,rank[i]))
+                            context=q.ctx
+                            if j in impacts:
+                                opportunities_now=(s.get("events") or {}).get("stuns",impacts[j][0])
+                                context=dict(context,stuns=opportunities_now)
+                            add=amiya_extra(make(m,j),rank[i],usable,aimed[j],sources,context)
+                            if court and add and j in center_ids and aimed[j]:
+                                score+=court_scale*(10+3*len(aimed[j]))
                             if explain and add:
                                 extra_links.append(dict(uid=i,target=j,warfarinRanks=sorted(aimed[j]),
                                                         gain={b:add for b in gain_tags[j]}))
@@ -1381,13 +1544,15 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                                                     nextRest=dict(Counter({b:per for b in gain_tags[i]})+
                                                                   Counter({b:per for b in target}))))
                     if i in peps and not late:
-                        events,unsafe,details=opportunities(board,load,ground,peps[i],i,m,area,
-                            damage,stops,guards,healed,approx)
+                        events,unsafe,details=impacts[i]
                         lane=details["lane"]
                         contact=cleared.get(lane)
                         screen=(contact[0] if contact and contact[2] and contact[0]!=i
                                 and stops.get(lane) in area[i] else None)
                         stuns=(s.get("events") or {}).get("stuns",events)
+                        if court and j is not None and stuns>0 and not unsafe:
+                            useful=gain_tags[j]&{"奇迹","灵巧","远见","奥术","谢拉格","维多利亚"}
+                            score+=court_scale*min(9,stuns)*min(3,len(useful))
                         for dst in (i,j):
                             if dst is not None:
                                 gain=capped(make(m,dst),9*rank[i],stuns*rank[i],sources)
@@ -1465,7 +1630,14 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                             chenLanes=windows,wallStranded=sorted(stranded),pallas=pallas_links,
                             bardTargets=sorted(bard_targets) if bards else [],
                             movingBoss=(dict(required=leader["blockRequired"],lane=leader["lane"],
-                                        blocker=at.get(guard_at),estimatedContact=guard_at) if moving else None),
+                                        blocker=at.get(guard_at),estimatedContact=boss_point,
+                                        guard=guard_at, fallback=list(fallback),
+                                        fallbackHits={i:sum(p in area[i] for p in fallback) for i in sorted(priority)},
+                                        scopePossible=sorted(i for i in reached if (i in scoped or i in scope_plan) and boss_point
+                                                             and scope_range(m[i][0],boss_point))) if moving else None),
+                            scopePossible=sorted(i for i in reached if (i in scoped or i in scope_plan)
+                                                 and (scope_center or boss_point)
+                                                 and scope_range(m[i][0], scope_center or boss_point)),
                             contacts=cleared,sharedGuard=shared,backlineFirst=exposed,routeRisks=sorted(route_risks),
                             archers=archers,alchemy=alchemy,slowLanes=slow_lanes,casters=caster_rows,redeploy=redeploy,
                             pepe=pepper,visionLayers=future,visionGold=funds,
@@ -1479,7 +1651,7 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                             amiya=extra_links,precisionTargets=sorted(hits),sheltered=shelter,
                             finishers=[dict(uid=i,name=names[i],hit=i in reached,
                                             agile=bool(factor and i not in aura_miss),
-                                            scope=bool(i in scoped and i in reached and scope_range(m[i][0],scope_center)),
+                                            scope=bool(i in scoped and i in reached and scope_center and scope_range(m[i][0],scope_center)),
                                             score=finisher_scores.get(i,0))
                                        for i in sorted(priority)],
                             bluePoison=[dict(uid=i,attackBonus=v,precision=active.get("精准",0)>=3
@@ -1488,6 +1660,9 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                             uncoveredStops=[g for g,_,_,ok in stalls if not ok],
                             terrain=terrain_report,
                             artilleryExposed=sorted(row["uid"] for row in terrain_report["exposed"] if row["artillery"]))
+            if tight_turns:
+                # 只影响搜索方向。完整评分在上面的 explain 分支返回，最终按实际步骤计费一次。
+                score -= 14 * sum(m[i][1] != start[i][1] for i in ids if i in start)
             return score
 
         if _exact is not None:
@@ -1807,6 +1982,12 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                         if value>top+1e-6:
                             best,top=linked,value
                 for a in sorted(support_amiya|set(fox)):
+                    if court and a in support_amiya and peps:
+                        for j in sorted(peps):
+                            for linked in front_link(poses,a,j,legal,pinned):
+                                value=quality(linked)
+                                if value>top+1e-6:
+                                    best,top=linked,value
                     if a in fox:
                         for j in sorted(focus_qiu):
                             for linked in front_link(poses,a,j,legal,pinned):
@@ -1905,6 +2086,18 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
             if not changed:
                 break
         result=quality(poses,True)
+        if court and support_amiya and peps and load and _exact is None and s["round"]<=13:
+            options=courtyard_relay(poses,start,arch_ids,eligible_aim,support_amiya,peps,rank,legal,pinned)
+            relay=max(options,key=quality,default=None)
+            if relay and relay!=poses:
+                linked=quality(relay,True)
+                aimed=[make(relay,k) for k in team]
+                try:
+                    path=shortest(board,roster,aimed,limit)
+                except NoDirectRoute:
+                    pass
+                else:
+                    choices.append((linked["score"]-.5*len(path),linked,aimed,path))
         if layout and layout.gains and not late:
             relay=layout.relay(poses,legal,pinned,fronts,guard_map,place_pair,quality)
             if relay:
@@ -1952,13 +2145,48 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
                         choices.append((trial["score"]-.5*len(path),trial,option,path))
         if survival and survival.aggro and survival.aggro.code=="boss_7" and med:
             targets=result["survival"]["aggro"].get("half",[])
-            if set(targets).intersection(result["survival"]["noHealing"]):
+            if (set(targets).intersection(result["survival"]["noHealing"])
+                    or court_targets and len(set(result["survival"]["aggro"].get("columns", ()))) < 2):
                 top=result["score"]
                 for option in covered_pairs(poses,targets,med,pinned,legal,boxes):
                     value=quality(option)
                     if value>top+1e-6:
                         poses,top=option,value
                 result=quality(poses,True)
+        if fin and court_targets and s.get("remainingSeconds",99)>8:
+            # 只动一人时经常无法同时满足射程和距离。以合法摆法为种子，仍按完整阵容比较。
+            for gun in sorted(priority.keys() & (scoped | scope_plan)):
+                seeds = {}
+                for guard in sorted((heavy_guards & ids) - {gun}):
+                    for trial in contact_pairs(poses, gun, guard, board.paths[leader["lane"]], legal, pinned, boxes):
+                        value = quality(trial)
+                        key = (guard, trial[guard][0])
+                        if key not in seeds or value > seeds[key][0]:
+                            seeds[key] = value, trial
+                # 每个挡位仅取一个方案，最多为三个不同接敌点重排灵巧、治疗和脆弱。
+                for (guard, _), (value, candidate) in nlargest(3, seeds.items(), key=lambda row: row[1][0]):
+                    for i in sorted(ids - pinned - {guard, gun}, key=lambda k: (k not in auras, k in med, k)):
+                        taken = {v[0] for j, v in candidate.items() if i != j}
+                        chosen = candidate[i]
+                        for p in legal[i]:
+                            if p in taken:
+                                continue
+                            for direction in DIRECTIONS:
+                                candidate[i] = p, direction
+                                score = quality(candidate)
+                                if score > value + 1e-6:
+                                    value, chosen = score, (p, direction)
+                        candidate[i] = chosen
+                    report = quality(candidate, True)
+                    if (gun in report["scopePossible"] and not report["backlineFirst"]
+                            and gun in report["precisionTargets"]
+                            and not report["unblocked"] and set(report["unhealed"]) <= set(result["unhealed"])):
+                        alt_target = [make(candidate, i) for i in team]
+                        try:
+                            alt_steps = shortest(board, roster, alt_target, limit)
+                        except NoDirectRoute:
+                            continue
+                        choices.append((report["score"]-.5*len(alt_steps), report, alt_target, alt_steps))
         target=[make(poses,i) for i in team]
         try:
             steps=shortest(board,roster,target,limit)
@@ -2003,18 +2231,33 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     if not choices:
         raise ValueError("六炎无法确认击破碎铳之簧元素盾，需复核固定站位")
     if _exact is None:
-        from stronghold.strategy.move_plan import space_ok
-        reserved=sum(isinstance(p,int) for p in summons.values())
-        feasible=[c for c in choices if space_ok(roster,c[3],reserved=reserved)]
+        from stronghold.strategy.move_plan import mechanic_slot, reserve_last, space_ok
+        reserved=sum(isinstance(p,int) for p in summons.values())+len(mechanic_slot(s))
+        final=s["round"]==15
+        if final:
+            choices=[(v,a,t,reserve_last(board,roster,path)) for v,a,t,path in choices]
+        # 有重构体待召回的只是阵容意图，召回后按实际落格重算执行顺序。
+        feasible=[c for c in choices if space_ok(roster,c[3],reserved=reserved,
+                  final=final and not any(r["status"]=="withdraw" for r in c[1]["reconstructions"]))]
         if feasible:
             choices=feasible
-    if (corners or air_check or (boss and board.key=="m05")) and _exact is None:
+    if (corners or air_check or (boss and board.key=="m05") or (late and court_targets)) and _exact is None:
         # 大致等价的布局优先少动，首接敌与重排后的风险仍在最终核对中优先。
         step_cost=4 if urgent or late else 7
         def workload(steps):
             # 原地选向实际需要撤回、再部署。互换同名卡还要逐格辨认。
             return sum(1+(step["op"]=="turn")+5*(step.get("otherName")==step["name"]) for step in steps)
         choices=[(v-step_cost*workload(steps),a,t,steps) for v,a,t,steps in choices]
+        if court_targets:
+            # 相同射程和保命条件下优先能直接落地的方案。离场召回仍须独立核验。
+            def reserve_cost(a):
+                cost = 24 * any(row["status"] != "placed" for row in a["reconstructions"])
+                aggro = (a.get("survival") or {}).get("aggro") or {}
+                cols = aggro.get("columns", ())
+                if len(cols) == 2 and cols[0] == cols[1]:
+                    cost += step_cost   # 与安全分列相差一次调位以内时，优先分列
+                return cost
+            choices=[(v-reserve_cost(a),a,t,steps) for v,a,t,steps in choices]
     def web_risk(a):
         # 解茧优先级只在有网的首领上生效。保留核心得到治疗且能命中的方案。
         web=(a.get("survival") or {}).get("web")
@@ -2029,7 +2272,7 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
         check,_=plan(dict(s,roster=proposed,active=audit["active"]),combat_only=True)
         risk=check["mass"].get("高危",0)
         verified.append((risk,value,audit,target,steps,check))
-        if (not single_swap and risk==0 and not audit['unblocked'] and not audit["terrain"]["unsafe"]
+        if (not single_swap and not (court and amiyas and medics) and risk==0 and not audit['unblocked'] and not audit["terrain"]["unsafe"]
                 and (not spare or surplus(check)) and not any(web_risk(audit))):
             break
     selected_risk,_,audit,target,steps,check=min(verified,key=lambda v:(
@@ -2041,7 +2284,8 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     if (court and not urgent and not s.get("uncertain") and not spare
             and check["verdict"]!="高危" and _exact is None and not single_swap):
         current=next(row for row in verified if row[2] is audit)
-        selected_risk,_,audit,target,steps,check=courtyard.prefer_stack(verified,current,reveal=reveal)
+        selected_risk,_,audit,target,steps,check=courtyard.prefer_stack(verified,current,reveal=reveal,
+            healthy=s["life"]>10 and 8<=s["round"]<=13 and bool(amiyas and medics))
     # 仅健康、同风险档、守路和对空不退步时，在相邻预测区间比较第二位风絮。
     if (compare_winds and yan_focus and not late and not urgent and not s.get("uncertain")
             and check["verdict"]!="高危" and _exact is None and not single_swap):
@@ -2117,6 +2361,8 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
     if audit["sharedGuard"] and front_demand>=2:
         flags.append("两路共用一名阻挡，复核并发接敌数")
     support_report=audit.get("laneSupport") or {}
+    if any(not p["shooters"] for p in support_report.get("flightPaths",())):
+        flags.append("实见空路缺少有效对空射线")
     if (air:=support_report.get("air")) and not air["end"]:
         flags.append("缺少覆盖蓝门末格的对空火力，检查最后两格射线")
     if (ground_report:=support_report.get("ground")) and known_ground:
@@ -2139,8 +2385,8 @@ def formation_plan(s,*,width=5,passes=2,_exact=None):
             flags.append("佩佩 "+pep["reason"])
     if moving:
         contact=audit["movingBoss"]["estimatedContact"]
-        flags.append(f"矩兽过载需要阻挡{leader['blockRequired']}，"+
-                     (f"按前排格{contact}估算射程，束缚后复核" if contact else "缺少可持续阻挡的前排"))
+        need="鳍需要前排接敌以解除减伤" if fin else f"矩兽过载需要阻挡{leader['blockRequired']}"
+        flags.append(need+"，"+(f"按接敌格{contact}估算射程，位移后复核" if contact else "缺少可持续阻挡的前排"))
     elif late and not spec and not stop_area:
         flags.append("未指定首领判定框，需复核移动路线和射程")
     if any(not u.get("facing") for u in roster if u.get("pos")):

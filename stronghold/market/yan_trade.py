@@ -110,6 +110,14 @@ def investor_window(q,pool):
     court=getattr(q,"court",None)
     courtyard=bool(court and court["online"] and court["visionLayers"]>=80
                    and s["round"]<=12 and s["level"]>=4)
+    # R11 起允许分步建仓。四本本轮只能拿已开放的卡，五本留到下一轮计入。
+    staging=bool(court and court["online"] and 11<=s["round"]<=13
+                 and court["visionLayers"]>=100 and s["level"] in (4,5)
+                 and s.get("transferTargets")!={} and not q.held["缪尔赛思"]
+                 and not (court.get("transfer") or {}).get("orb")
+                 and "缪尔赛思" in pool.cards and not pool.cards["缪尔赛思"].banned
+                 and pool.cards["缪尔赛思"].remaining>0)
+    courtyard=courtyard or staging
     if (s.get("route")=="关闭" or not (yan or miracle or pair or courtyard)
             or q.danger or s["round"]>=15 or s["level"]<3
             or s.get("target") or s.get("targets") or s.get("benchFull")
@@ -118,12 +126,25 @@ def investor_window(q,pool):
     inv=investment(s)
     need=inv["need"]
     slots=RULES["maxDeck"]-len(q.bench)
-    if not need or slots<need+1 or (s["round"]==14 and need>1):
+    if staging and s["round"]==13 and need>1:
+        staging=False
+    if not need or slots<(1 if staging else need+1) or (s["round"]==14 and need>1):
         return
     choices=[n for n in investor_candidates(s,pool) if n not in getattr(q,"noRecruit",())]
+    future=None
+    if staging and s["level"]==4:
+        cost=s.get("upgradeCost")
+        if not cost or s["coins"]<cost or s["round"]>=13:
+            return
+        from stronghold.strategy.miracle import market
+        projected=dict(s,level=5,active=q.active)
+        future=market(projected)
+        future_names=[n for n in investor_candidates(projected,future) if n not in getattr(q,"noRecruit",())]
+        if len(future_names)<need:
+            return
     links=list(_links(s))
     base=sum(links)
-    if len(choices)<need or not (base or miracle or pair or courtyard or any(
+    if (not choices or (not future and len(choices)<need)) or not (base or miracle or pair or courtyard or any(
             (c:=pool.cards.get(n)) and not c.banned and c.remaining>0 and c.tier<=s["level"]
             for n in (QIU,SWIRE))):
         return
@@ -143,7 +164,17 @@ def investor_window(q,pool):
         if any(u["name"]=="空弦" for u in q.field) and any(u["name"]=="华法琳" for u in q.field):
             gain=court.get("window",{}).get("total",0)
             window["futureVision"]=min(5,gain//10)
+    if staging:
+        window["staging"]=True
+        window["slotDebt"]=max(0,need+1-slots)
+        if future:
+            # 扣掉升级费用后再算未来店。明确区分现有候选和升级后才解锁的候选。
+            window["floor"]=max(window["floor"],cost)
+            window["futureNames"]=future_names
     window["model"]=model(q,pool,window,yan=bool(yan),miracle=miracle)
+    if future:
+        from stronghold.market.investor_odds import snapshot
+        window["nextPool"]=snapshot(future,future_names)
     return window
 
 

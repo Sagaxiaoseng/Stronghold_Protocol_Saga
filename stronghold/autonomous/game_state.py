@@ -88,10 +88,13 @@ def normalized(raw):
             "需唯一在场夜莺和三只已确认鸟笼")
         points={tuple(p) for p in cages}
         require(len(points)==3 and not points.intersection(places),"鸟笼与原位重叠")
-    if "reconstructions" in s:
+    if "reconstructions" in s or "mechanicReserve" in s:
+        from stronghold.strategy.move_plan import mechanic_slot
         from stronghold.strategy.reconstruction import observed
         try:
             recon=observed(s)
+            require(not set(mechanic_slot(s).values()).intersection(recon.values()),
+                    "额外占位与重构体重叠")
             if s.get("birdcages"):
                 require(not points.intersection(recon.values()),"鸟笼与重构体重叠")
         except ValueError as exc:
@@ -149,6 +152,10 @@ def new_round(s, obs):
     require(obs.get("level") == s["level"], "跨回合等级变化，需复核")
     require(number(obs.get("life"), 1) and number(obs.get("coins")), "新回合费用或生命未确认")
     base = {k: deepcopy(s[k]) for k in CARRY if k in s}
+    from stronghold.market.closing_shop import PROJECT
+    due=[u["uid"] for u in s["roster"] if not u.get("elite") and PROJECT in u.get("equipment",())]
+    if due:
+        base["projectionDue"]=due
     if obs["round"] == 15 and "hidden" in obs:
         base["hidden"] = obs["hidden"]
     if obs.get("birdcages"):
@@ -259,8 +266,8 @@ class GameState:
         require(not self.pending and not self.pause and self.phase != "finished", "仍在等待核对")
         require(action["revision"] == self.revision, "操作来自旧局面")
         require(action.get("round", self.data["round"]) == self.data["round"], "操作来自其他回合")
-        allowed = dict(shop=("buy", "roll", "upgrade", "freeze", "skill", "close", "deploySource", "scout"),
-                       deploy=("place",), ready=("ready",), battle=("watch",), transition=("arrive", "bounty"))
+        allowed = dict(shop=("buy", "roll", "upgrade", "freeze", "skill", "close", "deploySource", "scout","verifyProjection"),
+                       deploy=("place","recall"), ready=("ready","equip"), battle=("watch",), transition=("arrive", "bounty"))
         require(action["op"] in allowed[self.phase], "操作与阶段不符")
         self.pending = deepcopy(action)
 
@@ -327,8 +334,25 @@ class GameState:
         if op == "close":
             self.phase = "deploy"
             return
+        if op == "recall":
+            from stronghold.autonomous.recall import confirm
+            self.data = normalized(confirm(before, action, receipt))
+            self.formation = None
+            self.turn["actions"] += 1
+            return
+        if op in ("equip","verifyProjection"):
+            from stronghold.autonomous.closing_equipment import confirm
+            self.data=normalized(confirm(before,action,receipt,self.formation))
+            self.turn["actions"]+=1
+            return
         after = normalized(receipt["state"])
         compatible(before, after)
+        reserve = after.get("mechanicReserve")
+        if reserve != before.get("mechanicReserve"):
+            proof = receipt.get("reserveProof") or {}
+            require(op == "place" and reserve and "mechanicReserve" not in before
+                    and any(u["uid"] == reserve["owner"] and not u.get("pos") for u in before["roster"])
+                    and proof == dict(reserve, checks=2), "整备区新增占位缺少对应的换入和双帧回执")
         require(all(before[k] == after[k] for k in ("round", "life", "actualDifficulty")), "操作跨回合")
         require(after["level"] == before["level"] + int(op == "upgrade"), "升本结果不符")
         require(before.get("reconstructions",[]) == after.get("reconstructions",[]),
@@ -462,7 +486,8 @@ class GameState:
                     and receipt.get("reward") in OPS, "合成继承或奖励有误")
             reward = receipt["reward"]
             tier = OPS[reward].get("tier") or before.get("custom", {}).get(reward)
-            require(tier and tier == action["promotion"]["tier"], "三连奖励等级与本次选择不符")
+            require(tier == action["promotion"]["tier"] == shop.promotion_tier(before["level"]),
+                    "三连奖励等级与调度中心或本次选择不符")
             events.append(reward)
             require(next(u for u in after["roster"] if u["uid"]==uid).get("copies",required)==required,
                     "精锐消耗份数与合成规则不符")

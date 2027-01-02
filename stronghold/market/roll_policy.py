@@ -166,8 +166,12 @@ def prepare(s,orders,*,previous=None):
                             lockGear=bool(raw.get("lockGear")))
         if raw.get("bossGear") and not reject and weights.get(n)!=0:
             table[n].update(bossGear=True,targetUid=raw["targetUid"],targetPos=raw["targetPos"],basis=raw["reason"])
-            if n not in weights and orders.get("dynamicTargets",True):
+            if raw.get("endItem") and orders.get("autoWeights") and orders.get("dynamicTargets",True):
+                table[n].update(endItem=True,score=raw["buyScore"] if n not in weights else table[n]["score"])
+            elif n not in weights and orders.get("dynamicTargets",True):
                 table[n].update(score=raw["buyScore"],reviewOnly=raw["reason"])
+        if raw.get("mimicReview") and not reject and weights.get(n)!=0:
+            table[n].update(basis=raw["reason"],reviewOnly=raw["reason"],mimicReview=raw["options"])
         if raw.get("mimic") and not reject and weights.get(n)!=0:
             table[n].update(mimic=True,basis=raw["reason"])
             if n not in weights and orders.get("dynamicTargets",True):
@@ -467,6 +471,10 @@ def freeze_target(plan,obs,rolls,*,ending=False):
     store=names(obs.get("store") or [])
     for slot,n in enumerate(store,1):
         v=plan["table"].get(n)
+        if v and plan["round"]==14 and plan.get("economyState"):
+            from stronghold.market.closing_shop import late_use
+            if late_use(plan["economyState"],v) and n not in order.get("lockTargets",()):
+                continue
         if (v and v.get("lockGear") and v["kind"]=="gear" and v["cost"]>cash
                 and not v["reason"] and v["score"]>=high):
             wanted.append((False,True,v["score"],slot,n))
@@ -476,9 +484,15 @@ def freeze_target(plan,obs,rolls,*,ending=False):
         # 本轮无法调入时仍可留到下轮，买入路径另行校验可用位置。
         v=shop_pair(v,store,order.get("low",LOW),for_lock=True)
         explicit=n in order.get("lockTargets",[])
-        if (v.get("courtyard",{}).get("lock") and order.get("dynamicTargets",True)
+        path = v.get("lineup") or {}
+        context = plan.get("economyState") or {}
+        core = (context.get("courtyard") or context.get("route") == "四合院") and (
+                path.get("seek") and not path.get("filler") and not (path.get("triple") or {}).get("rewardOnly")
+                and not v.get("hireTrade") and v.get("dynamic",0) >= high
+                and (v.get("merge") or path.get("routePriority") or path.get("role") == "叠层核心"))
+        if ((v.get("courtyard",{}).get("lock") or core) and order.get("dynamicTargets",True)
                 and order.get("weights",{}).get(n,100)>=60 and v["cost"]>cash
-                and not plan["free"] and plan["round"]<=12):
+                and plan["round"]<=13):
             wanted.append((explicit,True,max(v["score"],v["dynamic"]),slot,n))
             continue
         if (v.get("hireTrade") or v.get("lineup",{}).get("triple",{}).get("rewardOnly")) and not explicit:

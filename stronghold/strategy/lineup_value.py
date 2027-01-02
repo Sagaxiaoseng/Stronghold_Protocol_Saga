@@ -494,6 +494,13 @@ def finisher_reason(q,b):
 def transfer(q,field,*,orb_owned=False):
     """仅查可直接装配的组合，已有转职、重复盟约、无空位均跳过。"""
     bag=equipment_names(q.s.get("inventory"))
+    if q.s["round"]>=14 and getattr(q,"court",None) and not q.s.get("transferTargets"):
+        # 已为上场终端预留的装备不能再给别人计算转职收益。同名第二件仍可用。
+        from stronghold.market.closing_shop import _carrier, SCOPE, RATION
+        bag=list(bag)
+        for name in (SCOPE,RATION):
+            if name in bag and _carrier(q.s,name):
+                bag.remove(name)
     orb="变形同构体"
     if not orb_owned and orb in bag:
         return dict(bonus=0,reason="已有未使用的转职球，先分配现有材料")

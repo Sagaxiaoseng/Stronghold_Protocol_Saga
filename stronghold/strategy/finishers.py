@@ -27,6 +27,28 @@ def main_plan(routes):
     return {}
 
 
+def courtyard_terminals(q):
+    """能在本局利用叠层的终端，按实际持牌筛选。整备区预留不算上场。"""
+    if not getattr(q, "court", None) or q.s["round"] < 8:
+        return {}
+    available = [u for u in q.roster if not (u.get("benchOnly") or u.get("unavailable"))]
+    def count(bond):
+        return len({u["name"] for u in available if bond in member_bonds(u)})
+    precision = count("精准") >= 3 or q.active.get("精准", 0) >= 3
+    agile = count("灵巧") >= 2
+    arcane = count("奥术") >= 2
+    names = {u["name"] for u in available}
+    result = {}
+    if "维什戴尔" in names and (precision or agile or count("协防干员") >= 2):
+        result["维什戴尔"] = "四合院远程终端，保留三精准或灵巧覆盖及协防选择"
+    for home, (name, _) in BRANCHES.items():
+        if name in names and (arcane or count(home) >= 3):
+            result[name] = f"保留可用奥术或{home}叠层的首领终端"
+    if "莫菲丝" in names and count("维多利亚") >= 3:
+        result["莫菲丝"] = "保留能用维多利亚叠层的终端"
+    return result
+
+
 def qiu_fallback(q):
     """是否应该保住仇白作为当前终端。整备区能上场的火陈也要参与比较。"""
     line=main_plan(q.routes).get("name") or q.s.get("route")

@@ -62,6 +62,11 @@ def coverage_gaps(s, formation):
     coverage = formation.get("laneSupport") or {}
     air, ground = coverage.get("air"), coverage.get("ground")
     gaps = []
+    if any(not p.get("shooters") for p in coverage.get("flightPaths", ())):
+        if coverage.get("uncertainAir"):
+            gaps.append("飞行特训预览未能核实且候选空路缺少火力，开战前复核")
+        else:
+            gaps.append("已查明空路缺少对空火力，先换上能命中航线的干员")
     if air and not ground and not air.get("end") and (
             s.get("groups") or s.get("seen", {}).get(str(s["round"]))):
         gaps.append("已知空路，蓝门前最后一格没有独立对空火力")
@@ -94,6 +99,12 @@ def placement(s):
         if (ground := support.get("ground")) and ground.get("unhealedFront"):
             reasons.append("第一接敌点缺少直接治疗")
         choice = review("survival", "。".join(reasons), coverage=support, units=layout["units"])
+    elif any(u.get("status") == "withdraw" for u in layout.get("reconstructions", ())):
+        from stronghold.autonomous.recall import propose
+        recall = propose(s, layout)
+        choice = Decision(recall) if recall else review(
+            "placement", "须先核实 Mon3tr 和重构体召回，再按实际空格重排，尚未调位",
+            summons=layout["reconstructions"], units=layout["units"])
     else:
         choice = Decision(dict(op="place", units=layout["units"], why="按完整持牌计算站位和换位顺序"))
         if conflict:
@@ -121,7 +132,8 @@ def readiness(s, formation):
             actor=next((u for u in s["roster"] if u["name"]==ARCHER and u.get("uid")==goal["uid"]),None)
             if actor and extra_bond(actor)!=goal["bond"]:
                 kit=equipment_names(actor.get("equipment"))+equipment_names(s.get("inventory"))
-                if ORB in kit and goal["material"] in kit:
+                from stronghold.market.closing_shop import transfer_step
+                if ORB in kit and goal["material"] in kit and not transfer_step(s,formation):
                     return review("equipment",f"核对空弦#{goal['uid']}转{goal['bond']}的组件和落点",
                                   gearPlan=[goal])
     if victoria.enabled(s):
@@ -147,6 +159,17 @@ def readiness(s, formation):
     if s["round"] >= 14:
         if s["round"] not in from_state(s).leaders:
             issues.append("首领编号待确认")
+        mobile=formation.get("movingBoss")
+        if mobile:
+            stop=(formation.get("contacts") or {}).get(mobile.get("lane"))
+            if (not mobile.get("estimatedContact") or not stop or not stop[2]
+                    or stop[0]!=mobile.get("blocker")):
+                issues.append("移动首领的第一阻挡位与预计接敌点不符")
+        from stronghold.market.closing_shop import established
+        if established(s):
+            for u in formation.get("finishers",()):
+                if u["name"]=="维什戴尔" and (not u.get("agile") or u["uid"] not in formation.get("precisionTargets",())):
+                    issues.append("维什戴尔未同时吃到灵巧与三精准")
         if not formation.get("finishers") or not all(v.get("hit") for v in formation["finishers"]):
             issues.append("首领不在终端输出范围内或未确认终端")
         summons = (formation.get("survival") or {}).get("summons") or {}
@@ -154,6 +177,12 @@ def readiness(s, formation):
             issues.append("械的召唤可能击杀关键干员")
     if issues:
         return review("placement", "、".join(dict.fromkeys(issues)))
+    from stronghold.market.closing_shop import equipment_step
+    equip=equipment_step(s,formation)
+    if equip:
+        if s.get("remainingSeconds",99)<12:
+            return review("equipment","核验穿戴剩余时间不足",gearPlan=[equip])
+        return Decision(equip)
     return Decision(dict(op="ready", why="费用、落格、前排与首领覆盖已核对，仍需实机战前检查"))
 
 
@@ -181,7 +210,8 @@ def _choose(game, frames):
             shop_view(fresh, a, b)
             return Decision(dict(op="arrive", why="本轮敌情和店面作废，新一轮休整已确认"),
                             context=dict(observedLayers=b["layers"]), payload=dict(view=b))
-        if (s.get("autoScout") is True and s["round"]>=5 and not s.get("scouted")
+        if (s.get("autoScout") is True and (s["round"]>=5 or "飞行" in s.get("types",()))
+                and not s.get("scouted")
                 and not s.get("seen",{}).get(str(s["round"])) and not b.get("protocolSkill")
                 and not b.get("frozen") and s.get("remainingSeconds",99)>=12):
             shop_view(s,a,b)
@@ -189,6 +219,12 @@ def _choose(game, frames):
                             payload=dict(reference=b))
         if s["round"] >= 14 and s["round"] not in from_state(s).leaders:
             return review("boss", "未确认本回合首领，先读取预览")
+        if s.get("projectionDue"):
+            from stronghold.autonomous.closing_equipment import pending_projection
+            shop_view(s,a,b)
+            if s.get("remainingSeconds",99)<10:
+                return review("equipment","核对投影晋升的时间不足")
+            return Decision(pending_projection(s))
         return score_shop(game, a, b)
     if game.phase == "deploy":
         return placement(s)
@@ -289,6 +325,10 @@ class Controller:
                                     note=receipt.get("note"))
             if receipt.get("copyProof"):
                 entry.update(copyProof=receipt["copyProof"], corrected=receipt.get("corrected",[]))
+            if receipt.get("equipmentProof"):
+                entry["equipmentProof"]=receipt["equipmentProof"]
+            if receipt.get("recallProof"):
+                entry["recallProof"]=receipt["recallProof"]
             if receipt.get("mergeProof"):
                 entry["mergeProof"]=receipt["mergeProof"]
         except (RuntimeError, ValueError, OSError, KeyError, IndexError, TypeError) as exc:

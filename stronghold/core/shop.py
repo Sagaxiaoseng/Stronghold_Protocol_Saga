@@ -22,6 +22,15 @@ CUSTOM = {a["unit"]["name"]: a for a in DB["customCandidates"] + [p for p in DB[
 GEAR = {g["name"]:g for g in DB["equipment"] if g.get("directShop")}
 PAY = STATIC["refreshPrice"]
 
+
+def promotion_tier(level):
+    """晋升奖励最多六阶。五本和六本都从六阶奖励中选择。"""
+    rule = RULES["refresh"]["eliteReward"]
+    if type(level) is not int or not 1 <= level <= rule["maxTier"]:
+        raise ValueError("晋升前未确认调度中心等级")
+    return min(rule["maxTier"], level + rule["extraTier"])
+
+
 def key(s):
     return unicodedata.normalize("NFKC",str(s)).strip().casefold().replace(" ","").replace("“","").replace("”","")
 

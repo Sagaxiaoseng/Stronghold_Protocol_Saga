@@ -186,6 +186,11 @@ def amiya_extra(target, factor, uses, warfarin_ranks=(), sources=(), ctx=None):
     n=target["name"]
     grade=2 if target.get("elite") else 1
     events=0
+    if n=="佩佩":
+        # 每次成功眩晕是一次触发，精锐改变每次层数，不能把两层计成两次。
+        stuns=max(0,(ctx or {}).get("stuns",0))
+        paid=capped(target,9*grade,stuns*grade,sources)
+        events=paid/grade
     if n in CAST or n in EVENT:
         if n in CAST:
             inc,count=CAST[n]

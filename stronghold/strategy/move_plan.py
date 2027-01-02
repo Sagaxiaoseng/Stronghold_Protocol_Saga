@@ -2,7 +2,23 @@
 from functools import lru_cache
 
 
-def space_ok(roster, steps, *, reserved=0):
+def mechanic_slot(state):
+    """只保留末轮实测新增占位，不据此创建可买卖、可装备的干员。"""
+    if "mechanicReserve" not in state:
+        return {}
+    from stronghold.core.board import RULES
+    rec = state["mechanicReserve"]
+    owners = [u for u in state["roster"] if u["name"] == "机械师"]
+    if (state["round"] != 15 or not isinstance(rec, dict)
+            or type(rec.get("owner")) is not int or type(rec.get("slot")) is not int
+            or len(owners) != 1 or not owners[0].get("pos") or owners[0]["uid"] != rec["owner"]
+            or not 1 <= rec["slot"] <= RULES["maxDeck"]
+            or any(u.get("slot") == rec["slot"] for u in state["roster"])):
+        raise ValueError("机械师额外占位与在场实体或整备区不符")
+    return {("机械师", rec["owner"]): rec["slot"]}
+
+
+def space_ok(roster, steps, *, reserved=0, final=False):
     """顺序核对整备槽。原地转向由撤回再部署完成，也要求一个临时空位。"""
     from stronghold.core.board import RULES
     free = RULES["maxDeck"] - sum(not u.get("pos") for u in roster) - reserved
@@ -11,7 +27,35 @@ def space_ok(roster, steps, *, reserved=0):
         if op in ("bench", "turn") and free <= 0:
             return False
         free += int(op == "deploy") - int(op == "bench")
+        if final and step.get("name") == "机械师" and op in ("deploy", "replace"):
+            # 新出现的机械单位会占整备槽。没有空位或之后还要借格转向时不能承诺自动完成。
+            free -= 1
+            if free < 0:
+                return False
     return True
+
+
+def reserve_last(board, roster, steps):
+    """末轮等人数换机械师时，让将离场的干员先走到目标格，再原位互换。
+
+    保留旧槽上的被换者，避免把立即补在机械师原槽的召唤物误判为拖动失败。
+    不借用新格、不改动目标站位，也不增加步数。
+    """
+    if len(steps) < 2:
+        return steps
+    out, new = steps[-2:]
+    if (out["op"] != "bench" or new["op"] != "deploy" or new["name"] != "机械师"
+            or out["name"] == new["name"]):
+        return steps
+    old = next(u for u in roster if u["uid"] == out["uid"])
+    dst = tuple(new["dest"])
+    if old.get("fixed") or old.get("keep") or not board.legal(old, dst):
+        return steps
+    path = steps[:-2]
+    if tuple(out["src"]) != dst:
+        path.append(dict(out, op="move", dest=dst))
+    path.append(dict(new, op="replace", other=out["uid"], otherName=out["name"]))
+    return path
 
 
 class NoDirectRoute(ValueError):

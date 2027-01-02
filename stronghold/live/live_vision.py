@@ -370,6 +370,29 @@ class Vision:
                     break
             else:
                 return OPERATORS[key]
+        # 全行可能带进立绘。两种足宽框须一致，别把前缀认成另一名干员。
+        if key=="阿米娅" or (score<.88 and (not key or key in OPERATORS or key.startswith("空"))):
+            a,ca=self.text(small,(7,211,124,244))
+            b,cb=self.text(small,(7,211,150,244))
+            match=norm(a)
+            if min(ca,cb)>=.96 and match==norm(b):
+                if match=="阿米娅":
+                    alias=shop_operator_alias(text,score,a,ca)
+                    if alias:
+                        return alias
+                if (match in OPERATORS and 2<=len(match)<=4 and (not key or key==match)
+                        and not any(k!=match and k.startswith(match) for k in OPERATORS)):
+                    return OPERATORS[match]
+            # 长框均受立绘干扰时，只对库内唯一的原生双盟约组合补读。
+            # 有其他合法姓名或高置信矛盾时一律不替换，不向函数传入预期人名。
+            if (key not in OPERATORS and (not key or score<.88)
+                    and not any(norm(t) in OPERATORS and norm(t)!="空弦" for t in (a,b))
+                    and [n for n,u in OPS.items() if tuple(u.get("bonds",()))==("精准","远见")]==["空弦"]
+                    and all(norm(t)==label and c>=.96 for label,box in (
+                        ("空弦",(7,211,60,244)),("空弦",(7,211,79,244)),
+                        ("精准",(160,301,220,328)),("远见",(211,301,275,328)))
+                        for t,c in (self.text(small,box),))):
+                return "空弦"
         if score < .88 or norm(text) not in OPERATORS:
             raise ValueError("详情姓名无法核实，未学习模板")
         return OPERATORS[norm(text)]
@@ -471,6 +494,7 @@ class Vision:
             return
         # 第一次点击只会预览下一等级。按钮变蓝再读文字，避免每次扫店多做 OCR。
         b,g,r=cv2.split(small[659:678,cx-34:cx+34].astype(np.int16))
+        maxed=False
         if np.mean((b-g>20)&(b-r>20))>.55:
             label,conf=self.text(im,(cx-39,655,cx+39,684))
             if conf>=.85 and norm(label)=="确认升级":
@@ -478,6 +502,10 @@ class Vision:
                 out["upgradeX"]=cx
                 out["issues"].append("等待确认升级，未核实扣款前不能买牌")
                 # 继续读旧等级和原店。只有专用升级指令允许在预览页确认。
+            elif cx==168 and conf>=.90 and norm(label)=="已满级":
+                # 六本仍是蓝色按钮。必须再核实 VI 和六格布局，不能把满级字样
+                # 当成一次升本回执，尤其不能在预览页把五本误改成六本。
+                maxed=True
             elif conf<.85 or norm(label)!="升级":
                 out["issues"].append("升级按钮处于过渡状态，待文字恢复后核对")
                 return
@@ -507,6 +535,9 @@ class Vision:
                 left,right=spans[0][0],36-spans[-1][1]
                 if (level==4 and left>right+1) or (level==6 and right>left+1):
                     level=None
+        if maxed and (level!=6 or pending or conf<.85):
+            out["issues"].append("已满级与 VI 等级标识未同时确认")
+            return
         if out.get("screen")=="upgradePending" and level:
             # 紫色预览卡的罗马数字已经是下一等级，店内槽数仍按旧等级。
             out["upgradeTo"]=level
@@ -520,6 +551,8 @@ class Vision:
             out["issues"].append("等级和商店槽数不符")
             return
         out["level"] = level
+        if maxed:
+            out["maxLevel"]=True
         store = []
         for i in range(total):
             x = cx+76+131*i

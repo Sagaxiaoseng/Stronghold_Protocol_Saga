@@ -7,6 +7,7 @@ from stronghold.market.roll_policy import names
 from stronghold.strategy.operator_traits import sale_refund
 from stronghold.strategy.reconstruction import observed
 from stronghold.core.board import OPS
+from stronghold.core.shop import promotion_tier
 
 
 def open_slots(frame,r):
@@ -48,8 +49,10 @@ def open_slots(frame,r):
 
 
 def slots(state):
+    from stronghold.strategy.move_plan import mechanic_slot
     occupied=[u.get("slot") for u in state["roster"] if not u.get("pos")]
     occupied.extend(p for p in observed(state).values() if isinstance(p,int))
+    occupied.extend(mechanic_slot(state).values())
     if any(type(x) is not int or not 1<=x<=10 for x in occupied) or len(set(occupied))!=len(occupied):
         raise ValueError("整备区槽号缺失或重复，先核实 b1～b10")
     return set(occupied)
@@ -225,7 +228,16 @@ def sell_existing(session,state,d,post_frame,post):
             if budget>=d["cost"] or rest[0] not in ids:
                 raise ValueError("第二笔筹资无必要或未找到预排实体")
             budget+=sale_refund(roster[ids.index(rest[0])])
-    if (d.get("kind")!="unit" or d.get("merge") or d.get("cycle") or d.get("name") not in OPS
+    if d.get("merge"):
+        from stronghold.market.promotion import capacity
+        cap=capacity(roster,d.get("name"))
+        info=d.get("promotion") or {}
+        ids_to_merge=[u.get("uid") for u in roster if u["name"]==d.get("name") and not u.get("elite")]
+        if (funding or not sale.get("recheckSolo") or not cap or not ids_to_merge
+                or ids_to_merge!=info.get("ids") or any(info.get(k)!=v for k,v in cap.items())
+                or info.get("tier")!=promotion_tier(state["level"])):
+            raise ValueError("三连腾位前合成对象或奖励档位不符")
+    if (d.get("kind")!="unit" or d.get("cycle") or d.get("name") not in OPS
             or type(d.get("cost")) is not int or not 0<=d["cost"]<=budget
             or not same_round(post,state,state["coins"]) or post.get("level")!=state["level"]
             or type(pos) is not int or not 1<=pos<=len(store) or not isinstance(store[pos-1],dict)

@@ -1,5 +1,6 @@
 """辨别展开商店中的免费三选一。来源和是否可点击仍须由交易流程核对。"""
 import numpy as np
+from stronghold.core.shop import promotion_tier
 
 from stronghold.live.live_vision import OPERATORS, OPS, crop, norm, normalized
 
@@ -102,7 +103,7 @@ def refine_reward(reader, frame, obs):
         name = _candidate(raw)
         data = OPS.get(name, {})
         bonds = data.get("bonds")
-        if not bonds or data.get("tier") != min(6, level+1):
+        if not bonds or data.get("tier") != promotion_tier(level):
             continue
         # 首次读名来自 Vision.level_shop 的标准框。只在原分数不足时增加复读次数。
         scores = [item["score"]] if item.get("score", 0) >= .90 else []

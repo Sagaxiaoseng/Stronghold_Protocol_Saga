@@ -52,6 +52,16 @@ class Single:
             require(new.action.get(key) == self.action.get(key), "提交前统一评分变化")
         return new.payload["card"]
 
+    def after_space(self, plan, first, second):
+        """预演与真实腾位共用原来的单步评分。无法复现目标就停，不接着卖。"""
+        from stronghold.autonomous.decision import _score
+        state=shop_view(plan["economyState"], first, second)
+        turn=dict(self.game.turn,sales=self.game.turn["sales"]+1)
+        result=_score(state,plan,first,second,turn)
+        if result.action.get("op")!="buy" or result.action.get("spaceSale"):
+            return dict(op="review",why="腾位后原目标不再单独领先")
+        return result.payload["card"]
+
 
 def _observation(pilot, state, *, transition=False):
     from stronghold.live.trade_receipt import slots
@@ -257,6 +267,12 @@ class PilotPort:
         require(not (pilot.work / "solo" / "PAUSE").exists(), "已请求暂停")
         if op in ("roll", "buy", "freeze"):
             return self._shop(game, decision)
+        if op in ("equip", "verifyProjection"):
+            from stronghold.autonomous.closing_equipment import execute
+            return execute(pilot, game, action)
+        if op == "recall":
+            from stronghold.autonomous.recall import execute
+            return execute(pilot, game, decision)
         if op == "scout":
             from stronghold.autonomous.scout import observe_preview
             return observe_preview(pilot, game.data, decision.payload["reference"])
@@ -282,7 +298,7 @@ class PilotPort:
                 if reply is not None and reply.get("target") == action.get("units") and action.get("units"):
                     # 供接管者只读核对。最终事务提交前，不改动 checkpoint 中的名单。
                     fields = ("progress", "inFlight", "pendingCheck", "corrected", "uncertain", "turns",
-                              "rangeFacing", "occludedFacing", "equivalentFacing")
+                              "rangeFacing", "occludedFacing", "equivalentFacing", "reserveProof")
                     self.placement_review = dict(revision=game.revision, round=s["round"], checkOnly=True,
                                                  **{k:deepcopy(reply[k]) for k in fields if k in reply})
                 if hasattr(pilot,"records") and reply is not None:
@@ -291,7 +307,8 @@ class PilotPort:
                            revision=game.revision,**reply))
             require(reply.get("op") == "placed", reply.get("why") or "未完成实名排阵")
             return dict(verified=True, state=read(pilot.work / "placed_state.json"), formation=hint,
-                        copyProof=reply.get("copyProof"), corrected=reply.get("corrected",[]))
+                        reserveProof=reply.get("reserveProof"), copyProof=reply.get("copyProof"),
+                        corrected=reply.get("corrected",[]))
         if op == "ready":
             from stronghold.live.ready import ready
             pilot.layout_hint = game.formation

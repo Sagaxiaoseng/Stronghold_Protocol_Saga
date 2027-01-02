@@ -21,11 +21,15 @@ def eligible(plan, *, standalone=False):
 
 def can_track_gear(state,plan,card):
     bag=state.get("inventory")
+    from stronghold.market.closing_shop import ITEMS, closing_offer
+    end=card.get("endItem") and card["name"] in ITEMS and closing_offer(state,card["name"],card["cost"])
+    if card.get("endItem") and (not end or end["targetUid"]!=card.get("targetUid")):
+        return False
     luo=card.get("victoria") and victoria.enabled(state) and (
         victoria.wearable(card["name"]) or card["name"]==victoria.TOY)
     if luo and (state.get("victoriaPending") or victoria.names_of_gear(state)[card["name"]]):
         return False  # 赠品或同名合成会改变槽位，核实后再继续
-    return (eligible(plan,standalone=bool(luo)) and card["kind"]=="gear" and (luo or card["name"] in PASSIVE)
+    return (eligible(plan,standalone=bool(luo or end)) and card["kind"]=="gear" and (luo or end or card["name"] in PASSIVE)
             and not card.get("recruit") and not card.get("firstPart")
             and isinstance(bag,list) and all(isinstance(n,str) for n in bag)
             and len(bag)<RULES["maxInventory"] and card["name"] not in bag)

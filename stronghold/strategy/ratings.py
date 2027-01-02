@@ -376,6 +376,12 @@ class Ratings:
         flags=combat.get("flags",())
         self.front_pressure="前排承压" in flags
         self.heal_pressure=self.front_pressure or any("缺治疗" in f for f in flags)
+        # 折射波也会拖长接敌。只在整队确实无奶且没有现成替补时计入缺口。
+        self.exposed_wave = (courtyard.enabled(s) and 5 <= r <= 13
+                             and combat["verdict"] != "宽裕" and not healers
+                             and (self.danger or any("折射" in f for f in flags))
+                             and not any(role(u["name"],bool(u.get("elite")))[3] for u in self.bench
+                                         if not (u.get("benchOnly") or u.get("unavailable"))))
         self.healers = healers
         self.frontline = frontline
         self.aerial = aerial
@@ -795,7 +801,7 @@ class Ratings:
             # 拜松的获得层在入手时结算，不需要替换前排，也不能按持有回合重复计分。
             if n=="拜松" and (self.frontline<2 or self.front_pressure or yan_line(self)):
                 return
-            if n=="哈洛德" and not self.healers and self.heal_pressure:
+            if n=="哈洛德" and not self.healers and (self.heal_pressure or self.exposed_wave):
                 return
             return "已有足够阻挡，先用现有前排换位" if n=="拜松" else "未发现具体治疗缺口，保留买核心的费用"
 

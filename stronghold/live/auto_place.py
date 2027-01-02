@@ -2,7 +2,7 @@
 from stronghold.live.identity import ambiguous_copies, ambiguous_moves, deployment_checks, position, reconcile, verifiable
 import time
 
-from stronghold.core.board import Board, DIRECTIONS
+from stronghold.core.board import Board, DIRECTIONS, RULES
 from stronghold.core.planner import from_state, personal_difficulty
 from stronghold.live.local_turn import atomic
 from stronghold.live.maa_session import SessionError
@@ -13,6 +13,7 @@ from stronghold.live.terrain_guard import map_profile
 from stronghold.live.trade_receipt import slots, same_round, open_slots
 from stronghold.market.roll_policy import names
 from stronghold.strategy.end_turn import closing
+from stronghold.strategy.move_plan import mechanic_slot, reserve_last, space_ok
 from stronghold.strategy.reconstruction import observed
 
 
@@ -39,17 +40,33 @@ def require_view(obs,state,opened):
         raise ValueError("未确认同回合、费用、生命或备战视角")
 
 
+class ShopStillOpen(ValueError):
+    """连续四帧原店，未发生收店动画。只有刚执行收店的调用方可使用该证据。"""
+
+
 def check_view(pilot,state,opened):
+    # 只有刚刚亲自收店、且等待期间每一帧仍是原店时，才允许补一次开关。
+    unchanged=not opened and bool(state.get("store"))
+    if unchanged:
+        baseline=dict(state,remaining=state.get("maxBoard",RULES["maxBoard"])-
+                      sum(bool(u.get("pos")) for u in state["roster"]))
     for attempt in range(4):
         frame,obs=pilot.shop.scan()
-        if obs.get("screen")==("shop" if opened else "shopClosed") and not obs.get("issues"):
+        if obs.get("screen")==("shop" if opened else "shopClosed") and not obs.get("issues") and same_round(obs,state,state["coins"]):
             break
+        if unchanged:
+            from stronghold.live.roll_runner import same_shop
+            unchanged=(obs.get("screen")=="shop" and same_shop(baseline,obs)
+                       and pilot.shop.freeze_state(frame) is state.get("frozen",False)
+                       and open_slots(frame,state["round"])==slots(state))
         # 收店动画、光标遮挡时先等画面稳定。回合、费用或界面改变时不点第二次。
         if (obs.get("screen") not in (None,"shop","shopClosed")
                 or any(obs.get(k) not in (None,state[k]) for k in ("actualDifficulty","round","life","coins"))):
             break
         if attempt<3:
             time.sleep(.19)
+    if (unchanged and obs.get("screen")=="shop" and state.get("remainingSeconds",99)>=8):
+        raise ShopStillOpen("收店后仍为原店")
     require_view(obs,state,opened)
     if opened and (obs.get("level")!=state["level"] or not state.get("store")
                    or pilot.shop.freeze_state(frame) is not state.get("frozen",False)
@@ -97,11 +114,31 @@ def occupied(mover,locations):
         return img,check_markers(img,mover.board,locations)
 
 
+def confirm_reserve(mover, locations, owner):
+    """已确认机械师换入后，仅接受最后一个空槽连续两次出现橙色角标。"""
+    import cv2
+    slots=set(range(1,11))-set(locations.values())
+    if len(slots)!=1 or not isinstance(locations.get(owner),tuple):
+        raise ValueError("无法唯一确定换入后的额外整备位")
+    slot=slots.pop()
+    expected={**locations,("机械师",owner):slot}
+    for _ in range(2):
+        _,img=mover.stable()
+        points=check_markers(img,mover.board,expected)
+        # 只读取原本空的整备格。姓名由换位的落格回执确认，不能凭颜色认干员。
+        x,y=points[slot]
+        tag=img[y-55:y-41,x-34:x-20]
+        orange=cv2.inRange(cv2.cvtColor(tag,cv2.COLOR_BGR2HSV),(6,130,110),(22,255,255))
+        if cv2.countNonZero(orange)<32:
+            raise ValueError("换入后新增槽的角标未确认，保留已完成换位")
+    return dict(owner=owner,slot=slot), (img,points)
+
+
 def preflight_frame(state,frame,reader):
     """单帧离线核对收店入口。仅检查状态和占格，不能代替实机实名、朝向与动作回执。"""
     loc=validate(state,{})
     board=Board(state["map"],state.get("closed",()),state.get("opened",()))
-    occupied_locs={**loc,**{("Mon3tr",uid):pos for uid,pos in observed(state,board).items()}}
+    occupied_locs={**loc,**mechanic_slot(state),**{("Mon3tr",uid):pos for uid,pos in observed(state,board).items()}}
     require_view(Vision(reader).scan(frame,shop_only=True),state,False)
     img=normalized(frame)
     points=check_markers(img,board,occupied_locs)
@@ -183,6 +220,8 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         raise ValueError("同名预检与实际调位不符")
     summons=observed(state,board)
     reserved=set(summons.values())
+    extra=mechanic_slot(state)
+    reserved.update(extra.values())
     cages={("鸟笼",i):tuple(p) for i,p in enumerate(state.get("birdcages",[]))}
     reserved.update(cages.values())
     if cages:
@@ -198,6 +237,7 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         report["reconstructions"]=hint["reconstructions"]
     # 重构体仍在整备区时允许主人在场上调位。已经落格或主人将离场时先核实召回。
     protected={uid for uid,p in summons.items() if isinstance(p,tuple) or uid not in goal}
+    protected.update(owner for _,owner in extra)
     if cages:
         protected.update(i for i,u in units.items() if u["name"]=="夜莺" and u.get("pos"))
     if any(step.get("uid") in protected or step.get("other") in protected
@@ -205,8 +245,9 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         return dict(report,why="调位涉及 Mon3tr 和重构体，请先单独核实占位与召回")
     if hint["risk"][-1]=="高危":
         return dict(report,why="调位后仍为高危，先复核目标阵型")
-    from stronghold.strategy.move_plan import space_ok
-    if not space_ok(state["roster"], steps, reserved=sum(isinstance(p,int) for p in summons.values())):
+    def enough_space(roster, steps):
+        return space_ok(roster,steps,reserved=sum(isinstance(p,int) for p in reserved),final=state["round"]==15)
+    if not enough_space(state["roster"], steps):
         return dict(report,why="调位需要临时整备位，已在移动前暂停，请先确认可腾位的干员")
     if time.monotonic()-start+4>state.get("remainingSeconds",180):
         return dict(report,why="备战时间不足，停止调位")
@@ -215,10 +256,20 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         frame=check_view(pilot,state,True)
         mover.click(frame,(1073,674),.75)
     mover.guard=guard
-    check_view(pilot,state,False)
-    def verify_occupied():
+    try:
+        check_view(pilot,state,False)
+    except ShopStillOpen:
+        if not from_shop:
+            raise
+        frame=check_view(pilot,state,True)
+        mover.click(frame,(1073,674),.75)
+        guard.events.append(dict(event="closeShopRetry"))
+        check_view(pilot,state,False)
+    def expected_locations():
         # 临时编号只用于核对角标，不让召唤物进入干员换位表或计入出战位。
-        return occupied(mover,{**loc,**cages,**{("Mon3tr",uid):p for uid,p in summons.items()}})
+        return {**loc,**cages,**extra,**{("Mon3tr",uid):p for uid,p in summons.items()}}
+    def verify_occupied():
+        return occupied(mover,expected_locations())
     img,points=verify_occupied()
     if certified:
         from stronghold.strategy.move_plan import shortest
@@ -232,7 +283,9 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
             # 目标仍是已评分的同一批 uid，纠正起点后旧路径立即作废。
             target=[dict(units[i],pos=p,facing=d) for i,(p,d) in goal.items()]
             steps=shortest(board,roster,target,state.get("maxBoard",8))
-            if not space_ok(roster, steps, reserved=sum(isinstance(p,int) for p in summons.values())):
+            if state["round"]==15:
+                steps=reserve_last(board,roster,steps)
+            if not enough_space(roster, steps):
                 raise ValueError("核对身份后新路径缺少临时整备位，未拖动")
             if (set(ambiguous_moves(roster,steps))-set(certified) or any(
                     q["uid"] in protected or q.get("other") in protected
@@ -244,7 +297,12 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
     def motion(uid, dst, other=None, *, turning=False):
         src=loc[uid]
         name=units[uid]["name"]
-        direction=goal[uid][1] if isinstance(dst,tuple) else None
+        # 为最后一次原位替换平移待下场成员时沿用已知朝向，不推测新朝向。
+        direction=goal[uid][1] if isinstance(dst,tuple) and uid in goal else None
+        if isinstance(dst,tuple) and uid not in goal:
+            if not isinstance(src,tuple) or dirs[uid] not in DIRECTIONS:
+                raise ValueError("临时平移成员缺少起始朝向")
+            direction=dirs[uid]
         if guard:
             guard.begin()
             report["inFlight"]=dict(uid=uid,src=src,dest=dst,other=other)
@@ -278,7 +336,15 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         if guard:
             report["progress"].append(dict(report.pop("inFlight"),facing=dirs[uid]))
             report["pendingCheck"]=dict(uid=uid,at=dst,other=other)
-        view=verify_occupied()
+        if (guard and state["round"]==15 and name=="机械师" and isinstance(src,int) and other is not None
+                and not extra and sum(v["name"]==name for v in units.values())==1
+                and len(set(range(1,11))-set(expected_locations().values()))==1):
+            record,view=confirm_reserve(mover,expected_locations(),uid)
+            extra[("机械师",uid)]=record["slot"]
+            reserved.add(record["slot"])
+            report["reserveProof"]=dict(record,checks=2)
+        else:
+            view=verify_occupied()
         report.pop("pendingCheck",None)
         return view
 
@@ -420,7 +486,7 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
                         if face(img,points[pos])==direction:
                             guard.events.append(dict(event="arrowReread",uid=uid,at=pos))
                             continue
-                if (state["map"]=="m05" or guard.equivalent(units[uid]["name"])):
+                if (state["map"] in ("m05","m06") or guard.equivalent(units[uid]["name"])):
                     if inspect_facing(uid,pos,direction):
                         key="rangeFacing" if uid in range_proofs else "equivalentFacing"
                         report.setdefault(key,[]).append(uid)
@@ -450,6 +516,9 @@ def execute(pilot,state,*,from_shop=False,repair_turns=False,check_names=()):
         roster.append(updated)
     from stronghold.strategy.ratings import activated,counts
     after=dict(state,roster=roster,active=activated(counts(roster)))
+    if report.get("reserveProof"):
+        after["mechanicReserve"]={k:report["reserveProof"][k] for k in ("owner","slot")}
+        slots(after)
     for k in ("_routes","expectedFormation","postMoveVerified","remainingSeconds"):
         after.pop(k,None)
     atomic(pilot.work/"placed_state.json",after)

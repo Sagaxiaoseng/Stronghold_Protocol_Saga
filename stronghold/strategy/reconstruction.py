@@ -38,8 +38,9 @@ def observed(state, board=None):
 
 
 def bench_count(q):
-    """整备区里的重构体也会占用一个槽位。"""
-    return len(q.bench)+sum(isinstance(p,int) for p in observed(q.s).values())
+    """重构体和已核验的额外占位不能用来临时撤回或买牌。"""
+    from stronghold.strategy.move_plan import mechanic_slot
+    return len(q.bench)+sum(isinstance(p,int) for p in observed(q.s).values())+len(mechanic_slot(q.s))
 
 
 def options(board, area, avoid, lanes):

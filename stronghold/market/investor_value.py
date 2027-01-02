@@ -65,6 +65,13 @@ def _forecast(w,held,cash):
     seen=0
     # R14 只评估当下最后一名，不把未来盲刷算作开投资人的机会。
     for step in range(max(1,14-w["round"])):
+        if step==1 and w.get("nextPool"):
+            # 升本后的保底、分母和可选名单都发生变化。忽略本轮其余店，保守计算。
+            data=w["nextPool"]
+            remain=set(w["futureNames"])-held
+            stock=dict(data,total=data["total"]-len(held),
+                       top=data["top"]-sum(data["cards"][n][2] for n in held))
+            seen=0
         if step:
             future=w.get("futureVision",0)
             shops=1+int((2+future//2)*factor)
@@ -97,6 +104,8 @@ def _value(w,base,held,cash,cost,*,gear=False):
     lee=m["lee"]["present"] if "老鲤" in held else 0.
     # 未来可卖回的单张只参与比较。电话落空不保证回收任何一金。
     opportunity=cost-len(held)+after["followCost"]-base["followCost"]
+    if held and w.get("slotDebt"):
+        opportunity+=.5*w["slotDebt"]
     # 流动资金越接近底线，用一笔钱买掉下次刷新机会的代价越高。
     spare=max(0,cash-cost-w["floor"])
     pressure=max(0,3-spare)*min(1,cost/3)*.5
@@ -128,6 +137,8 @@ def card_value(w,name,cash,price):
     base=_forecast(w,(),cash)
     info=_describe(base,_value(w,base,(name,),cash,price))
     info["affordable"]=cash-price>=w["floor"]
+    if w.get("staging"):
+        info.update(staging=True,need=w["need"],slotDebt=w["slotDebt"],nextLevel=bool(w.get("nextPool")))
     if not info["affordable"]:
         info["score"]=0
     if name=="老鲤":

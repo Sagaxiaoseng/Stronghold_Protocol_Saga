@@ -161,7 +161,14 @@ def _same_target(previous, target):
     expected=previous["spaceSale"].get("remainingSales",[])
     sale=target.get("spaceSale")
     actual=[sale["uid"],*sale.get("remainingSales",[])] if sale else []
-    return (target["op"]=="buy" and not target.get("cycle") and not target.get("merge")
+    upgrade=bool(previous.get("promotion") and previous["spaceSale"].get("recheckSolo"))
+    if upgrade:
+        if not target.get("merge") or not target.get("promotion"):
+            return False
+        # 腾位改变 room/after，不得改变合成对象、在场人数或奖励档位。
+        if any(previous["promotion"].get(k)!=target["promotion"].get(k) for k in ("ids","field","tier")):
+            return False
+    return (target["op"]=="buy" and not target.get("cycle") and bool(target.get("merge"))==upgrade
             and all(target.get(k)==previous[k] for k in ("name","slot","cost","kind"))
             and actual==expected)
 
@@ -285,8 +292,9 @@ class RollSession:
     def retry_ready(self,state,item,original,observed,*,selected=False):
         """只有原店、所有过渡帧、最终两帧完全一致才允许补点，任何扣款痕迹都否决。"""
         from stronghold.live.trade_receipt import open_slots,slots
+        free_roll=(item.get("op")=="roll" and item.get("cost")==0 and state.get("free",0)>0)
         if (not self.confirm_purchase or len(observed)<2 or len(original)!=2
-                or item.get("merge") or item.get("cost",0)<=0 or not self.foreground()):
+                or item.get("merge") or (item.get("cost",0)<=0 and not free_roll) or not self.foreground()):
             return False
         if item["op"]=="buy" and item.get("kind")!="unit":
             return False
@@ -298,6 +306,9 @@ class RollSession:
             expected=slots(state)
             for checked,slot in ((original,None),(observed,target)):
                 for frame,obs in checked:
+                    # 免费刷新不扣钱。原店、每个过渡画面都必须仍显示同一个正数免费次数。
+                    if free_roll and self.refresh_quote(frame)!=(0,state["free"]):
+                        return False
                     if (not same_shop(before,obs,slot) or open_slots(frame,before["round"])!=expected
                             or (obs["frozen"] if "frozen" in obs else self.freeze_state(frame)) is not False):
                         return False
@@ -535,8 +546,10 @@ class RollSession:
                     if batch:
                         a["frozen"],b["frozen"]=self.freeze_state(first),self.freeze_state(frame)
                     status=refresh_receipt(previous_view,(a,b),p["coins"])
-                    if (status=="unchanged" and self.retry_ready(
-                            state,dict(op="roll",cost=1),previous_frames,seen)):
+                    free_retry=(status=="uncertain" and single is not None and
+                                previous_view["coins"]==p["coins"] and state.get("free",0)==p["free"]+1)
+                    if ((status=="unchanged" or free_retry) and self.retry_ready(
+                            state,dict(op="roll",cost=0 if free_retry else 1),previous_frames,seen)):
                         self.retry_input("roll",frame,1096,508)
                         for delay in (.52,.32):
                             time.sleep(delay)
@@ -578,11 +591,14 @@ class RollSession:
                     self.dry_rolls=p["dryRolls"]
                 previous_view=None
             selected = single is not None and pending_buy is None and previous is None
+            rescore = bool(single is not None and pending_buy and pending_buy["spaceSale"].get("recheckSolo"))
             if selected:
                 # reference 已在输入前核过两帧和实名占位。这里仍需检查本次标价、时限和成交回执。
                 d=single.verify(p,a,b)
                 if d["op"] not in ("roll","buy","freeze"):
                     return dict(op="review",why="自主决策已变化，未提交",verified=False)
+            elif rescore:
+                d=single.after_space(p,a,b)
             if batch and (d["op"] in ("roll","buy","freeze") or d.get("compareBuy") or d.get("salePlan")):
                 if b.get("frozen") is not False:
                     d=dict(op="review",why="已锁店或无法确认冻结状态")
@@ -613,7 +629,7 @@ class RollSession:
                     self.log(freeRefresh=True,n=n)
                 elif prices!=[d["cost"]]*2:
                     d=dict(d,op="review",why="费用未核实 "+str(prices))
-            if not selected:
+            if not selected and not rescore:
                 d=resolve(p,_legacy_shop(b),n,d)
             if pending_buy:
                 if cards!=pending_buy["store"] or not _same_target(pending_buy,d):
@@ -646,7 +662,12 @@ class RollSession:
                     # 先在内存里移除旧牌，只有同一商品在新阵容下仍能自动买入才真的出售。
                     projected,updated=after_sale(p,sale,b["store"])
                     future=dict(b,coins=projected["coins"])
-                    target=resolve(updated,future,n,_matched(updated,future,future,n))
+                    if sale.get("recheckSolo"):
+                        if single is None:
+                            raise ValueError("腾位计划缺少自主预演")
+                        target=single.after_space(updated,future,dict(future))
+                    else:
+                        target=resolve(updated,future,n,_matched(updated,future,future,n))
                     if not _same_target(d,target):
                         raise ValueError("试算腾位后不再优先买入原目标")
                     if target.get("spaceSale"):

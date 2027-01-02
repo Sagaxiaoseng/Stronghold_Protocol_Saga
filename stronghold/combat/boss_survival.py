@@ -23,6 +23,9 @@ def load_boss(s, options):
     if planner.BOSS_BY_KEY[enemy]=="boss_17":
         # 矩兽过载后增加阻挡需求，低阻挡位不能当作全程接敌点。
         result["blockRequired"]=stats["block"]+stats.get("talent",{}).get("Overload.block_volume",0)
+    elif planner.BOSS_BY_KEY[enemy]=="boss_16":
+        # 鳍在未被阻挡时有减伤。它是移动目标，不能套用巨型首领的固定判定框。
+        result.update(blockRequired=max(1,stats["block"]),needsContact=True)
     if "AcidRain" in skills:
         result["poison"]=stats.get("talent",{}).get("Poison.attack@damage",0)
         result["maxHit"]=stats.get("talent",{}).get("Passive.attack@max_target",4)

@@ -7,12 +7,14 @@ from stronghold.autonomous.game_state import require, number, lock_matches
 from stronghold.core.board import Board, OPS, RULES, blocker, planner, shop
 from stronghold.live.review_resume import clean, same_view
 from stronghold.market.auto_purchase import space_options
+from stronghold.market.closing_shop import established, late_use
 from stronghold.market.economy import evaluate
 from stronghold.market.hire_budget import fresh_refund, gift_quote
 from stronghold.market.midgame import live_order
 from stronghold.market.offer_value import GOLD, value
 from stronghold.market.promotion import promotion
 from stronghold.market.roll_policy import confirmed, freeze_target, names, prepare, split_offer
+from stronghold.strategy.courtyard import enabled as courtyard_enabled
 from stronghold.strategy.miracle_opening import FUND, canonical, opening
 from stronghold.strategy.ratings import activated, counts
 
@@ -94,7 +96,7 @@ def local_order(state, turn):
     cash = state["coins"] - state.get("upgradeReserve", 0)
     rolls = min(room, max(0, cash) + state["free"])
     return live_order(state, dict(autoWeights=True, autoResume=False, rolls=rolls,
-                                floor=2 if state["round"] <= 4 else 3, maxBuys=1,
+                                floor=2 if state["round"] <= 4 or established(state) else 3, maxBuys=1,
                                 reserve=state.get("upgradeReserve", 0),
                                 maxTrades=max(0, min(2, 8 - turn["sales"]))))
 
@@ -130,6 +132,7 @@ def fit_trial(s, card):
     ok = (not old or (gains >= 0 and RISK[new["risk"][-1]] <= RISK[old_risk]
                       and (delta > 0 or safer or gains > 0)))
     return dict(fits=ok, dest=used[2:4], delta=delta, lanes=gains, safer=safer,
+                healed=max(0,len(pre.get("unhealed",[]))-len(post.get("unhealed",[]))),
                 why="实际可上场并改善防线" if ok else "换人后未改善防线")
 
 
@@ -142,10 +145,42 @@ def _window(s, plan, dry):
               dict(slot=i, name=n, cost=plan["table"][n]["cost"])
               for i, n in enumerate(names(s["store"]), 1)]
     limit = 2 if (plan.get("hireProgress") or {}).get("stackFirst") else 3
+    if established(s):
+        limit = 8 if s["round"]==15 and s["coins"]-order["reserve"]>=5 else 6
+    elif (4 <= s["round"] <= 12 and courtyard_enabled(s) and s["life"]>3
+          and not (plan.get("hireProgress") or {}).get("stackFirst")
+          and s.get("remainingSeconds",99) >= 12
+          and (s["coins"]-order["reserve"] == order["floor"]+1
+               or s["round"]==4 and s["level"]==2 and "灵巧" in s.get("active",{})
+               and any(u.get("pos") and u["name"]=="镜匠" for u in s["roster"])
+               or plan["bench"] >= RULES["maxDeck"] and space_options(plan)
+               and plan["combat"]["verdict"]=="高危" and s["coins"]-order["reserve"]>=6)):
+        # 最多多看一店，是否值得刷仍由该店的期望、买牌、升本和锁牌共同决定。
+        limit = 4
+    if (courtyard_enabled(s) and 6<=s["round"]<=13 and s["life"]>3
+            and s.get("remainingSeconds",99)>=14 and not s.get("sellPlan")
+            and not (plan.get("hireProgress") or {}).get("stackFirst")
+            and (plan["bench"]<RULES["maxDeck"] or space_options(plan))):
+        # 每次仍要重算期望，最多追加三家。资金接近购牌底线时不放宽。
+        spare=s["coins"]-order["reserve"]-order["floor"]
+        limit=max(limit,3+min(3,max(0,spare//2)))
     budget = dict(left=order["rolls"], floor=order["floor"], skip=skip, lock=set(),
-                  streakLeft=max(0, limit-dry) + plan["free"], canMakeSpace=bool(space_options(plan)))
+                  streakLeft=max(0, limit-dry) + plan["free"], canMakeSpace=bool(space_options(plan)),
+                  scoreVisible=True)
     state = dict(plan["economyState"], store=offers, frozen=False)
     return evaluate(state, plan["combat"], refresh=budget), limit
+
+
+def _ration_fit(state,card):
+    """仅在末轮商店确有作战粮、铃兰待上场时试排。不得把背包当成已穿戴。"""
+    from stronghold.strategy.end_turn import closing
+    if state.get("remainingSeconds",99)<16 or state["round"]!=15:
+        return False
+    layout=closing(dict(state,inventory=[*state.get("inventory",()),card["name"]]))
+    return bool(layout and not layout.get("review") and (layout.get("risk") or ["高危"])[-1]!="高危"
+                and not layout.get("unblocked") and not layout.get("backlineFirst")
+                and any(row.get("uid")==card["targetUid"] and row.get("skill3Hit")
+                        for row in layout.get("suzuran",())))
 
 
 def _offer(plan, item, legacy):
@@ -172,6 +207,25 @@ def _offer(plan, item, legacy):
     trade = item.get("hireTrade") or card.get("hireTrade") or {}
     # 决定能否直接留第二张时，只计现有一名场上核心，绝不预支双人叠层。
     owned = [u for u in plan["economyState"]["roster"] if u["name"] == name]
+    court=card.get("courtyard",{})
+    # 入备不预支上场收益。金卡不占普通副本计数，金+白再来一张才是第二组对子。
+    if (card["kind"]=="unit" and courtyard_enabled(plan["economyState"]) and 6<=plan["round"]<=13
+            and not any(card.get(k) for k in ("merge","cycle","opportunity","excluded","spaceSale"))
+            and not row.get("excluded") and not trade and not item.get("avoidSale")
+            and plan["coins"]-plan["orders"]["reserve"]>=card["cost"]+plan["orders"]["floor"]
+            and not any(u.get("unavailable") or u.get("fixed") for u in owned)):
+        plain=sum(not u.get("elite") for u in owned)
+        part=name=="承曦格雷伊" and bool(court.get("priority")) and not plan.get("orbReview")
+        strategic=(name in ("空弦","华法琳","佩佩","阿米娅（医疗）","圣聆初雪") or part)
+        pair_reason=reason in (None,"","核对叠层位置、换人代价和触发次数","先上整备区同名干员，再核对留对预算")
+        if (plain==1 and strategic and pair_reason and not lineup.get("rewardOnly")
+                and not row.get("breaks") and (not row.get("checkFit") or
+                    court.get("reserve") and row.get("checkFit")=="核对叠层位置、换人代价和触发次数")):
+            card.update(keepPair=True,courtPair=True)
+            reason=None
+        if (not owned and court.get("reserve") and (row.get("investor") or {}).get("staging")
+                and not reason and not row.get("checkFit")):
+            card["holdInvestor"]=True
     if (not trade and not approved and not reason and not row.get("excluded")
             and (refund := fresh_refund(plan, card))):
         trade=refund
@@ -209,11 +263,13 @@ def _offer(plan, item, legacy):
                     lostRefund=lost_refund)
         card.pop("cycleRefund", None)
     bench_only = (plan["bench"] < RULES["maxDeck"] and not card.get("merge") and
-                  (keep_finisher or card.get("copyTarget") or card.get("cycle") or
+                  (keep_finisher or card.get("courtPair") or card.get("copyTarget") or card.get("cycle") or
                    card.get("courtyard",{}).get("reserve") or
                    card.get("retainHire") or trade.get("hold")))
     if item.get("avoidSale") or (not bench_only and (row.get("breaks") or row.get("lineup", {}).get("filler"))):
         reason = "拆关键联动或仅补低价值羁绊"
+        if (row.get("lineup",{}).get("triple") or {}).get("benchOnly"):
+            reason = "素材限整备区，本体无法出战，随机奖励不足以占用余款"
     if card["cost"] != item["cost"]:
         blocked = "标价与评分表不一致"
     if card["cost"] > plan["coins"] - plan["orders"]["reserve"] and not card.get("spaceSale"):
@@ -222,6 +278,8 @@ def _offer(plan, item, legacy):
         from stronghold.live.batch_resume import can_track_gear
         if not can_track_gear(plan["economyState"], plan, card):
             blocked = "背包、定向检索或装备结算需要核对"
+        if card.get("mimicReview"):
+            blocked = card["basis"]
     elif card.get("merge"):
         info = card.get("promotion") or promotion(plan, card)
         from stronghold.live.batch_resume import eligible
@@ -242,7 +300,7 @@ def _offer(plan, item, legacy):
         blocked = "整备区已满，需确认腾位损失"
     elif (card.get("reviewOnly") or row.get("checkFit")) and not approved:
         # 首发对子与首张终端可以先入整备区。其他依赖指定格或技能的联动保留复核。
-        if not (card.get("openingPair") or keep_finisher or card.get("keepPair")):
+        if not (card.get("openingPair") or keep_finisher or card.get("keepPair") or card.get("holdInvestor")):
             blocked = "需要指定站位或特质联动"
     if card.get("firstPart") or card.get("recruit"):
         blocked = "特殊装备或多步招募"
@@ -366,6 +424,38 @@ def _make_hire_space(state, plan):
                              why=f"场上有空位，先调入{name}，重读本店后再决定是否拿{target}"))
 
 
+def _affordable_pair(state, plan):
+    """没有合适现货时，用不结转的尾款再找一次在场白卡的对子或三连。"""
+    if (not courtyard_enabled(state) or not 6 <= state["round"] <= 12
+            or state["level"] not in (4, 5) or state["life"] <= 3
+            or state.get("uncertain") or plan["combat"].get("coverage", {}).get("unguarded")):
+        return
+    from stronghold.market.economy import pool_hit
+    from stronghold.strategy.miracle import market
+    left = state["coins"] - 1
+    pool = market(state)
+    targets = {}
+    for u in state["roster"]:
+        name = u["name"]
+        if (not u.get("pos") or u.get("elite") or u.get("unavailable") or name not in pool.cards):
+            continue
+        card = plan["table"].get(name, {})
+        role = card.get("lineup") or {}
+        triple = role.get("triple") or {}
+        if (card.get("reason") or card.get("excluded") or card.get("model") == 0
+                or card.get("cost", left+1) > left or not role.get("usable") or role.get("filler")
+                or triple.get("missing") not in (1, 2) or triple.get("rewardOnly")):
+            continue
+        gain = value(card["dynamic"], card["cost"])
+        if gain > 0:
+            targets[name] = gain
+    if targets:
+        # 只计一店至少一张的保守下界，不把两个可能同时发生的收益相加。
+        chance = pool_hit(pool, state["level"], list(targets))
+        if chance > 0:
+            return chance * min(targets.values()), sorted(targets)
+
+
 def _last_roll(state, plan, focus):
     """退回 0 的余款没有跨轮价值。仅在无现货成交时，为下一轮找可冻结的核心或对子。"""
     from stronghold.market.economy import pool_hit
@@ -436,6 +526,8 @@ def _score(state, plan, first, second, turn):
     advice = eco["next"]
     primary = ((eco.get("routePlan") or {}).get("picks") or [{}])[0]
     r, lv, cash = state["round"], state["level"], state["coins"]
+    final_team = established(state)
+    orb_pending = plan.get("orbReview") and "缪尔赛思" in names(state["store"])
     candidates = []
     actions = {}
     lock = state.get("lockIntent") or {}
@@ -457,19 +549,47 @@ def _score(state, plan, first, second, turn):
     gifts = {}
     # 满备战时，未生成自动出售指令的现货也必须计腾位损失。这里只估价，绝不由报价发起出售。
     space = space_options(plan) if plan["bench"] >= RULES["maxDeck"] else []
+    full_court = (plan["bench"] >= RULES["maxDeck"] and eco.get("courtPlan")
+                  and 7<=r<=13 and order.get("autoSpace"))
     for item in eco["offers"]:
         card, skip, check, approved = _offer(plan, item, legacy)
+        if final_team and not skip:
+            skip = late_use(state, card)
+        if (not skip and not check and card.get("endItem") and card["name"]=="迅捷作战粮"
+                and not card.get("targetPos") and not _ration_fit(state,card)):
+            skip="铃兰暂在整备区，未确认上场后能用狐火覆盖首领"
         name = card["name"]
         preferred = (advice.get("name") == name and advice.get("slot", card["slot"]) == card["slot"])
         why = advice["text"] if preferred else (card.get("basis") or card.get("lineup", {}).get("why") or "现货净收益")
         net = item["value"]
         if card.get("spaceSale"):
             net -= card["spaceSale"]["netLoss"]
-        elif space and check == "整备区已满，需确认腾位损失" and not skip:
+        elif (not skip and (check == "整备区已满，需确认腾位损失"
+                           or full_court and card.get("promotion") and not check)):
             quote = next((q for q in space if q["name"] != name), None)
             if quote:
                 net -= max(0, quote["netLoss"])
                 why += f"。计入腾位净损失 {max(0, quote['netLoss']):g} 分"
+            if full_court and card["kind"]=="unit" and not card.get("cycle"):
+                # 三连完成后释放的槽位，不能拿来保证买入按钮现在就能点。
+                important=(card.get("promotion") or card.get("courtPair") or card.get("courtyard",{}).get("priority",0)>=84
+                           or card.get("lineup",{}).get("role")=="输出核心")
+                if (quote and important and turn["sales"]<8 and not state.get("sellPlan")
+                        and not card.get("opportunity") and state.get("remainingSeconds",99)>=14
+                        and net>=max(2*GOLD,(eco["comparison"][0]["net"] or 0)+GOLD)):
+                    card["spaceSale"]=dict(quote,recheckSolo=True,reason="先预演腾位，出售后仍须双帧重算同一槽")
+                    why=f"卖{quote['name']}腾位后重读，"+why
+                    check=None
+                elif (not important and card.get("lineup",{}).get("role")=="羁绊补位"
+                      and not card.get("lineup",{}).get("seek") and not card.get("reviewOnly")
+                      and not item.get("rating",{}).get("healTrial")
+                      and (not item.get("rating",{}).get("unlocks") or
+                       item["rating"]["unlocks"]==["精准"] and state["active"].get("精准",0)>=2
+                       and card.get("score",100)<55 and not item["rating"].get("strong"))
+                      and not card.get("merge") and not quote and not preferred):
+                    skip="无低损失腾位方案，不拆关键牌追补位"
+                elif card.get("promotion"):
+                    check="三连前无低损失腾位方案，先核对整备区"
         if approved and net > 0:
             net += GOLD
         if preferred and advice["op"] in ("buy", "gear", "defend"):
@@ -528,7 +648,10 @@ def _score(state, plan, first, second, turn):
         if card.get("keepPair"):
             why = f"{name}保留对子，按买入全价计费，不计第二名上场收益"
         fit = None
-        if preferred and advice["op"] == "defend" and not (skip or check or card.get("merge")
+        healing = item.get("rating", {}).get("healTrial")
+        late_trial = (final_team and net>0 and card["kind"]=="unit" and name!="缪尔赛思"
+                      and name != state.get("target") and name not in (state.get("targets") or ()))
+        if (healing or late_trial or preferred and advice["op"] == "defend") and not (skip or check or card.get("courtPair") or card.get("holdInvestor") or card.get("merge")
                 or card.get("cycle") or card.get("spaceSale")):
             fit = fit_trial(state, card)
             if not fit["fits"]:
@@ -544,6 +667,11 @@ def _score(state, plan, first, second, turn):
                     skip = fit["why"]
             else:
                 net += GOLD * (1 + int(fit["safer"]) + max(fit["lanes"], 0))
+                if healing and fit["healed"] >= 2:
+                    why = f"试排减少{fit['healed']}个无治疗位，原有阻挡未减少"
+                    net += GOLD * min(3, fit["healed"])
+                if late_trial and not (fit["safer"] or fit["lanes"]>0 or fit["delta"]>=12):
+                    skip = "首领试排收益不足，不挤占装备预算"
         if (carry and name == lock.get("name") and card["slot"] == lock.get("slot")
                 and not (skip or check or card.get("cycle") or card.get("spaceSale")) and net > 0):
             # 确定能买到的正收益目标优先于临近的刷新期望，最多按一次付费刷新。
@@ -557,6 +685,11 @@ def _score(state, plan, first, second, turn):
             net = quote.get("netNow", quote["net"])
             why = f"卖出{'、'.join(x['name'] for x in quote['sell'])}补差价，整组保留价值损失{quote['loss']:g}分"
         tempo=(eco.get("courtPlan") or {}).get("upgrade")
+        if (check and check.startswith("同名两张都在场") and lv<=2 and r<=4 and not skip
+                and courtyard_enabled(state) and not state.get("frozen")
+                and state.get("upgradeCost") and cash-order["reserve"]>=state["upgradeCost"]+card["cost"]
+                and plan["combat"]["verdict"]!="高危" and state.get("remainingSeconds",99)>=18):
+            card["upgradeFirst"]=True
         if (tempo and lv==3 and card.get("merge") and not skip and not check
                 and tempo["left"]>=card["cost"] and not card.get("spaceSale")
                 and advice["op"]=="upgrade" and not state.get("frozen")):
@@ -597,6 +730,13 @@ def _score(state, plan, first, second, turn):
         roll_net = max(roll_net, GOLD)
     roll_why = "扣除费用后的短程发牌期望"
     allow_roll = can_roll and (refresh["net"] is not None or not roll_cost)
+    if (allow_roll and roll_cost and courtyard_enabled(state) and r<=4 and lv<3
+            and cash == order["floor"]+1 and not order["reserve"] and not state.get("coinSlots")
+            and turn["dry"] == 0 and state.get("remainingSeconds",99)>=10
+            and -GOLD < roll_net <= 0 and not legacy.get("salePlan")
+            and not any(c["net"]>0 and not c.get("skip") for c in candidates)):
+        # 已拿过牌、余款不结转。扣除刷新费前有收益且仍可买一张二费，允许看一店。
+        roll_net,roll_why=.01,"剩余一金不结转，保留二费购牌预算，仅看一店"
     if (not allow_roll and r < 15 and order["rolls"] and roll_cost == 1 and 0 < cash <= order["floor"]
             and not order["reserve"] and turn["dry"] < limit and state.get("remainingSeconds", 99) >= 8
             and plan["bench"] < RULES["maxDeck"] and not plan.get("recruitGear") and not plan.get("orbReview")
@@ -607,10 +747,20 @@ def _score(state, plan, first, second, turn):
             roll_net, targets = tail
             allow_roll = True
             roll_why = "余款无合适现货，按剩余卡池找下一轮可锁的" + "、".join(targets)
+        elif cash == order["floor"] and (pair := _affordable_pair(state, plan)):
+            roll_net, targets = pair
+            allow_roll, roll_net = True, max(.01, round(roll_net, 2))
+            roll_why = "无合适现货，保留低费牌预算再找一店" + "、".join(targets) + "的对子或三连"
         elif cash == 1:
             # 不给空刷赋虚构战力。仅打破与收店的平局，任何应锁的目标都排在前面。
             allow_roll, roll_net = True, .01
             roll_why = "最后一金不会结转，刷新后先查目标和锁店"
+    if (final_team and not allow_roll and order["rolls"] and turn["dry"]<limit
+            and not order["reserve"] and not state.get("coinSlots") and not legacy.get("salePlan")
+            and not orb_pending and not plan.get("recruitGear")
+            and (not roll_cost or r==14 and cash>0 or cash>=3)
+            and not any(x["net"]>0 and not x.get("skip") for x in candidates)):
+        allow_roll, roll_net, roll_why = True, .01, "主力齐备，余款再找可用装备，下一店重新比较"
     add(dict(op="roll", cost=roll_cost), roll_net, roll_why, skip=None if allow_roll else "预算或连续空刷上限")
     cost = state.get("upgradeCost")
     if lv < 6 and number(cost) and cost <= cash - order["reserve"]:
@@ -635,12 +785,18 @@ def _score(state, plan, first, second, turn):
                     and sum(blocker(u) for u in state["roster"] if u.get("pos")) >= 2
                     and state.get("remainingSeconds",99) >= 10 and (turn["dry"] or lv == 2))
         reason = advice["text"] if want else "解锁高阶卡池的净期望"
+        pair_upgrade=max((row["net"] for row in candidates if actions[row["index"]].get("upgradeFirst")),default=0)
+        if pair_upgrade>0:
+            best=max(best,pair_upgrade+GOLD)
+            reason="升本后仍买得起原店第三张，先升级再复核三连少一人的防线"
+            want=True
         if catch_up:
             # 低本已满员且本店没有正收益牌。只比较二升三、三升四，不把追赶补分带到五本。
             best = max(best, GOLD * (1 + min(2,turn["dry"])))
             reason = "满员且本店无补强，保留本轮可升本的机会，下一店重算"
         add(dict(op="upgrade", level=lv+1, cost=cost), best, reason,
-            skip=None if want or options or catch_up else "留本收益更高")
+            skip="终端已经到手，保留直接补强预算" if final_team and lv==5 and best<=max(roll_net,0)
+            else None if want or options or catch_up else "留本收益更高")
     lock = freeze_target(plan, second, 0)
     if not lock and legacy["op"] == "freeze":
         lock = legacy
@@ -655,6 +811,8 @@ def _score(state, plan, first, second, turn):
                 and not table.get("excluded") and table.get("model") != 0
                 and table["cost"] > cash and order.get("autoFreeze", True)):
             lock = dict(op="freeze", name=name, slot=store.index(name)+1, why=advice["text"])
+    if lock and final_team and late_use(state, plan["table"].get(lock.get("name"),{"name":""})):
+        lock = None
     if lock and r < 15:
         # 经济模块有时返回目标标价，不是冻结支出。冻结动作本身不扣款。
         lock = dict(lock, cost=0)
@@ -683,7 +841,7 @@ def _score(state, plan, first, second, turn):
         result = review("strategy", "空场无法收尾，请核实开局牌和资金")
     elif chosen["op"] == "close" and cash > order["floor"]:
         result = review("funds", "仍有购牌预算，当前没有正收益交易，复核目标或资金用途")
-    elif chosen["op"] == "close" and (legacy.get("salePlan") or plan.get("recruitGear") or plan.get("orbReview")):
+    elif chosen["op"] == "close" and (legacy.get("salePlan") or plan.get("recruitGear") or orb_pending):
         result = review("strategy", legacy.get("why") or "尚有待处理的筹资、检索或转职")
     else:
         if (chosen["op"]=="buy" and not chosen.get("freezeAfter") and not chosen.get("spaceSale")

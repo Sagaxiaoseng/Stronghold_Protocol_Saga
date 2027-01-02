@@ -670,7 +670,7 @@ def level_value(s,pool,q,rows,wind,base,iberia=None):
     baseline=0.
     for idx,row in enumerate(rows):
         lv=row["level"]
-        reward=min(REWARD["maxTier"],lv+REWARD["extraTier"])
+        reward=shop.promotion_tier(lv)
         count=pool.counts[reward-1]
         odds={}
         access=0
@@ -1141,7 +1141,7 @@ def evaluate(s, combat, *, refresh=None):
         if MIMIC in items and len(pair)>1:
             return finish("check","拟态物质有多个初始对子，先核对可复制对象")
         if MIMIC in items and pair:
-            tier = min(REWARD["maxTier"],lv+REWARD["extraTier"])
+            tier = shop.promotion_tier(lv)
             notes.append("下列普通商店概率用于比较不拿拟态的方案，使用拟态后重新读盘")
             return finish("gear", f"免费拿拟态物质给{pair[0]}，合成后选{tier}阶奖励", name=MIMIC, target=pair[0], tier=tier)
         if result["gearChoices"]:
@@ -1180,7 +1180,7 @@ def evaluate(s, combat, *, refresh=None):
            for x in s["store"]):
         return finish("check","有未确认商品，先核实再刷新")
     if ((s.get("benchFull") or len(s["roster"])>=RULES["maxDeck"]+s.get("maxBoard",RULES["maxBoard"]))
-            and not (refresh and refresh.get("canMakeSpace"))):
+            and not (refresh and (refresh.get("canMakeSpace") or refresh.get("scoreVisible")))):
         return finish("makeSpace","先核对整备区空位，"+(guard["message"] or "保留核心与点亮盟约所需干员"))
     if s.get("remainingSeconds",99)<=2 or s.get("setupPending"):
         return finish("hold","先完成站位和装备，不连续刷新")

@@ -37,13 +37,27 @@ def protected_growth(q):
     """只要求保住最后一张，重复牌仍能用于筹资。后备组件是换位潜力，不是已生效的加成。"""
     from stronghold.strategy.victoria import protected
     keep=protected(q) if getattr(q,"victoria",None) else {}
+    from stronghold.strategy.finishers import courtyard_terminals
+    keep.update(courtyard_terminals(q))
+    if q.s["round"]>=11 and "维什戴尔" in keep:
+        # 最后一名搭档还在整备区时，当前激活数不能反映卖掉后的损失。
+        for bond,needed in (("协防干员",2),("精准",3),("聚合",3)):
+            options={u["name"] for u in q.roster if not (u.get("unavailable") or u.get("benchOnly"))
+                     and bond in member_bonds(u)}
+            if len(options)==needed or bond=="聚合" and len(options)==2:
+                for n in sorted(options):
+                    keep.setdefault(n,f"保留{bond}首领阵容的不同名搭档")
+        guards={u["name"] for u in q.roster if "协防干员" in member_bonds(u)
+                and not (u.get("unavailable") or u.get("benchOnly")) and blocker(u)}
+        if len(guards)==1:
+            keep.setdefault(next(iter(guards)),"保留唯一能接敌的协防前排")
     plan=main_plan(q.routes)
     if qiu_fallback(q) and q.held[QIU] and ("炎" in q.active or q.s.get("route") in ("炎灵巧","炎")):
         keep[QIU]="没有可用火陈，保留仇白作为终端"
     for n in plan.get("finishers",[])[:1]:
         if any(u["name"]==n and not u.get("benchOnly") and not u.get("unavailable") for u in q.roster):
             keep[n]=plan["name"]+"的主输出，卖出前先复核替代人选"
-    if q.s["round"]>=14 and q.limit>=3:
+    if (q.s["round"]>=14 or getattr(q,"court",None) and q.s["round"]>=12) and q.limit>=3:
         # 保护首领战调入三聚合的选择。金普风絮只算一个名字，留牌不强制上场。
         healers={u["name"] for u in q.roster if not (u.get("unavailable") or u.get("benchOnly"))
                  and "聚合" in member_bonds(u)}
@@ -96,7 +110,11 @@ def reserve_investors(q):
 
 
 def sale_warning(book,selected,*,buy=None,shortage=None,make_space=False,reserve=0,compare_pair=True):
-    left={u["name"] for i,u in enumerate(book["roster"]) if i not in selected and not u.get("benchOnly")}
+    left={u["name"] for i,u in enumerate(book["roster"]) if i not in selected
+          and not (u.get("benchOnly") or u.get("unavailable"))}
+    for i in selected:
+        if i in book.get("terminals", ()):
+            return f"保留{book['roster'][i]['name']}终端本体，低阶或不可用副本不能替代"
     for n,why in book.get("protect",{}).items():
         if n not in left:
             return f"暂停出售最后一张{n}，{why}"
@@ -186,6 +204,17 @@ def sale_values(q,weights=None):
     weights=weights or {}
     rows=[]
     protect=protected_growth(q)
+    from stronghold.strategy.finishers import courtyard_terminals
+    terminals=set()
+    for n in courtyard_terminals(q):
+        live=[i for i,u in enumerate(q.roster) if u["name"]==n
+              and not (u.get("unavailable") or u.get("benchOnly"))]
+        def priority(i):
+            unit=q.roster[i]
+            return bool(unit.get("elite")),bool(unit.get("equipment")),bool(unit.get("pos"))
+        best=max(map(priority,live))
+        if sum(priority(i)==best for i in live)==1:
+            terminals.add(max(live,key=priority))
     yan=yan_line(q)
     supports=[]
     members=[i for i,u in enumerate(q.roster) if yan and "投资人" in member_bonds(u)]
@@ -290,7 +319,7 @@ def sale_values(q,weights=None):
                 floor=max(0,points-PASS)*.8
                 if floor>use:
                     note(floor-use,"可调入"+reason+"，不重复计算赠品")
-        last=n in protect and (q.held[n]==1 or n==QIU and elite and q.held[n]-q.plain[n]==1)
+        last=i in terminals or n in protect and (q.held[n]==1 or n==QIU and elite and q.held[n]-q.plain[n]==1)
         if last:
             note(32,protect[n])
         paired=bool(yan and n=="凛御银灰" and field and
@@ -302,12 +331,20 @@ def sale_values(q,weights=None):
             reasons.append("在场面向仇白，保留灵巧叠层上限")
         if required:
             reasons.append(INVESTOR_RESERVE if reserve else "保留炎队三投资人的获得加成")
+        expired=bool(n=="云迹" and q.court and q.court["online"] and q.s["round"]>=13
+                     and q.layers.get("奇迹",0)==0 and not field and q.held[n]==1
+                     and not elite and not weights.get(n) and "维什戴尔" in protect)
+        if expired:
+            # 道中从未叠出永久奇迹且已有终端。只按替补战力估价，仍需核算退盟损失。
+            use=min(use, .15*power+7)
+            reasons.append("已过奇迹启动期，保留替补战力估值")
         rows.append(dict(index=i,uid=u.get("uid"),name=n,elite=elite,field=field,refund=sale_refund(u),
+                         growthExpired=expired,
                          use=round(use,1),why=reasons,lowPairBonus=pair_bonus,
                          keep=bool(court_keep or last or paired or required or u.get("keep") or u.get("fixed"))))
     return dict(rows=rows,roster=q.roster,active=q.active,layers=q.layers,round=q.s["round"],
                 protectVision=protect_vision,benchFull=bool(q.s.get("benchFull") or bench_count(q)>=RULES["maxDeck"]),
-                danger=q.danger,protect=protect,yanInvestors=investors,yanInvestorReserve=reserve,supportsQiu=supports,
+                danger=q.danger,protect=protect,terminals=sorted(terminals),yanInvestors=investors,yanInvestorReserve=reserve,supportsQiu=supports,
                 yanFunding=yan_funding(q) if investors and q.s["round"]==15 else [])
 
 

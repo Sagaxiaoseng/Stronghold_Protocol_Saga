@@ -229,6 +229,8 @@ def lineup_profile(q,n,row):
         intent,why=35,"无可用位置或替换损失过高"
     elif repeated and n in REPEATS:
         intent,why=50,"缺少额外叠层位置或触发条件"
+    elif repeated and not q.plain[n] and getattr(q,"court",None):
+        intent,why=49,"只有精锐，下一张普通卡尚不成对"
     elif repeated:
         intent,why=72 if main or useful or stacking else 49,"仅留对子，人数不变"
     elif stacking or useful:
@@ -344,9 +346,8 @@ def triple_value(q,n,row,profile,requested):
     if price is None:
         custom=(q.s.get("custom") or {}).get(n,6)
         price=shop.RULES["customPool"]["price"][str(custom)]
-    rule=shop.RULES["refresh"]["eliteReward"]
     level=q.s["level"]
-    tier=min(rule["maxTier"],level+rule["extraTier"])
+    tier=shop.promotion_tier(level)
     missing=required-owned
     cost=missing*fee(n,price,q.layers.get("远见",0))
     available=getattr(q,"tripleCash",max(0,q.s.get("coins",0)-(q.s.get("upgradeReserve") or 0)))
@@ -362,9 +363,17 @@ def triple_value(q,n,row,profile,requested):
             for key in ("buyScore","plainBuyScore"):
                 row[key]=min(100,row[key]+bonus)
     profile["triple"]=triple
+    # 名单明确限制所有合成素材只留整备区时，不能把第三张当作一名能上场的新精锐。
+    # 指定目标、入手效果和转职仍单独比较。未受限的便宜对子不受此规则影响。
+    if (missing==1 and not requested and q.s["round"]>=14 and q.court
+            and not (row.get("excluded") or row["transfer"] or row.get("gearOnHire") or row["layers"]["acquire"])
+            and sum(u["name"]==n and not u.get("elite") and not u.get("pos")
+                    and bool(u.get("benchOnly")) for u in q.roster)==owned):
+        profile.update(usable=False,seek=False,rewardOnly=True,routePriority=False)
+        triple["benchOnly"]=True
     if (requested or q.s["round"]<5 or level<3
             or row.get("excluded") or row.get("defer") or row.get("checkFit")
-            or profile["routePriority"] or row.get("stackFit")):
+            or profile["routePriority"] or (row.get("stackFit") and not triple.get("benchOnly"))):
         return
     # 面板分高但需挤掉现有主力的整备区工具人，不能仅靠精锐面板绕过三连成本。
     combat_use=(row["combat"]>=80 and profile["usable"] and
@@ -378,6 +387,8 @@ def triple_value(q,n,row,profile,requested):
         return
     triple["rewardOnly"]=True
     reason=f"已有{owned}张普通{n}，还差{missing}张共{cost}金，主要收益为{tier}阶随机三选一"
+    if triple.get("benchOnly"):
+        reason+="，合成素材限整备区，不计精锐上场收益"
     if triple.get("yanBonus"):
         reason+="，可碰"+"、".join(q.yanRewards["targets"])
     # 能当场兑现且不挤占下一张主力的预算时，才把高阶奖励放回一般候选。

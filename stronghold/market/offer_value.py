@@ -187,6 +187,11 @@ def boss_equipment(name, ratings, cost):
 
 def gear_score(name, ratings, pairs, cost=None):
     """付费候选按目标转职、定向招募或佩佩的初动需求筛选。"""
+    if getattr(ratings,"court",None):
+        from stronghold.market.closing_shop import closing_offer
+        item=closing_offer(ratings.s,name,cost)
+        if item:
+            return item
     if getattr(ratings,"victoria",None):
         from stronghold.strategy.victoria import equipment
         result=equipment(ratings,name,shop.GEAR.get(name,{}).get("basePrice",2) if cost is None else cost)
@@ -236,6 +241,19 @@ def gear_score(name, ratings, pairs, cost=None):
         if target:
             return dict(name=name,buyScore=91,focusDelta=0,weight=1.,target=target,mimic=True,
                         reason=f"唯一已确认的核心对子{target}，补第三张并核对合成奖励")
+        # 多对时不能承诺补到指定干员。只有所有可能结果都能碰、且有核心对时，
+        # 才报保守的复核价值。指定禁买、普通卡不足、奖励不明均不自动下单。
+        if (getattr(ratings,"court",None) and 5<=ratings.s["level"]<=6
+                and ratings.s["round"]<14 and ratings.s["coins"]-(ratings.s.get("upgradeReserve") or 0)>=4
+                and "空弦" in pairs and name not in equipment_names(ratings.s.get("inventory"))
+                and all(n not in getattr(ratings,"noRecruit",()) and ratings.plain[n]==2
+                        and (DATA[n].get("upgradeCopies") or 3)==3 for n in pairs)):
+            choices=[ratings.next_copy(n) for n in pairs]
+            if all(r["elite"] and not (r.get("excluded") or r.get("defer") or r.get("breaks")
+                       or r["lineup"].get("rewardOnly")) for r in choices):
+                return dict(name=name,buyScore=76,focusDelta=0,weight=1.,target=None,
+                            mimicReview=True,options=list(pairs),
+                            reason="拟态可补"+"/".join(pairs)+"，先核实消耗与奖励，不指定结果")
     # 纯生存装不占付费预算，免费奖励仍按实战价值排序。
     if name in FRONT:
         why="付费防具不占刷新或终端预算"

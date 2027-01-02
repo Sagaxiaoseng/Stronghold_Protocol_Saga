@@ -1,5 +1,6 @@
 """三连前先算合并腾位，三选一只给实际出现的奖励打分。"""
 from stronghold.core.board import OPS, RULES, blocker, role
+from stronghold.core.shop import promotion_tier
 from stronghold.market.economy import evaluate, pairs
 from stronghold.market.offer_value import GOLD
 from stronghold.strategy.ratings import activated, counts
@@ -46,9 +47,13 @@ def promotion(plan, card):
     o,s=plan["orders"],plan["economyState"]
     name=card["name"]
     space=capacity(s["roster"],name)
-    if (not o.get("autoMerge") or not space or space["room"]<1 or plan["level"]>=6
+    if (not o.get("autoMerge") or not space or space["room"]<1
+            or type(plan.get("level")) is not int or not 1 <= plan["level"] <= 6
             or plan.get("orbReview") or s.get("sellPlan") or plan.get("pendingHire")
             or card.get("lineup",{}).get("filler") or card.get("opportunity")):
+        return
+    if plan["level"] == 6 and plan.get("bench",space["after"]+space["freed"]) >= RULES["maxDeck"]:
+        # 先有真实购买位。不能在按钮尚不可用时借用合成后才会释放的空位。
         return
     peers=[u for u in s["roster"] if u["name"]==name and not u.get("elite")]
     if (any(any(u.get(k) for k in ("extraBond","equipment","fixed","keep","unavailable",
@@ -60,9 +65,17 @@ def promotion(plan, card):
     if space["field"]==2:
         spare=any(not u.get("pos") and not u.get("unavailable") and not u.get("benchOnly")
                   for u in s["roster"])
-        if name in {"空弦","旅骨","霍尔海雅","砾"} or not (spare or early_refill(plan,card)):
+        # 双白空弦在四本碰五。另有对空和替补、尚无华法琳联动时再评估合并。
+        from stronghold.strategy.courtyard import enabled
+        archer_merge=(name=="空弦" and enabled(s) and plan["level"]==4 and 5<=plan["round"]<=8
+                      and s.get("life",0)>6 and spare and plan["combat"]["verdict"]!="高危"
+                      and s.get("remainingSeconds",99)>=16 and not s.get("reconstructions")
+                      and plan["coins"]-card["cost"]-o.get("reserve",0)>=4
+                      and not any(u["name"]=="华法琳" for u in s["roster"])
+                      and any(u.get("pos") and u["name"]=="霍尔海雅" for u in s["roster"]))
+        if (name in {"空弦","旅骨","霍尔海雅","砾"} and not archer_merge) or not (spare or early_refill(plan,card)):
             return
-    return dict(space,ids=[u["uid"] for u in peers],tier=plan["level"]+1)
+    return dict(space,ids=[u["uid"] for u in peers],tier=promotion_tier(plan["level"]))
 
 
 def reward_choice(plan, card, choices, *, survivor_uid=None):
